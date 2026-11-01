@@ -15,8 +15,11 @@ import {
   removeElement,
   reorder,
   setContent,
+  setShape,
   setStyle,
 } from "@/lib/slides/freeOps";
+import { checkImage, IMAGE_BUCKET, imagePath, type IMAGE_TYPES } from "@/lib/slides/images";
+import { createClient } from "@/lib/supabase/client";
 
 // 元に戻せる回数。画面を開いている間だけ持つ
 const MAX_HISTORY = 100;
@@ -141,6 +144,67 @@ export function FreeEditor({ id, title, initialSlides }: { id: string; title: st
     commit(next);
     setSelectedId(newId);
     setEditingId(newId);
+  }
+
+  // 図形を足す。四角・丸は淡い青の塗り、線・矢印は白い横線で、足したあとに動かして整える
+  function addShape(shape: "rect" | "ellipse" | "line" | "arrow") {
+    const isLine = shape === "line" || shape === "arrow";
+    const { slides: next, id: newId } = addElement(slides, slideIndex, (elementId) => ({
+      id: elementId,
+      type: "shape",
+      shape,
+      x: 4,
+      y: isLine ? 3.5 : 2.5,
+      w: isLine ? 4 : 3,
+      h: isLine ? 0.3 : 2,
+      ...(isLine ? { line: "FFFFFF", lineWidth: 3 } : { fill: "DCE8FA" }),
+    }));
+    commit(next);
+    setSelectedId(newId);
+  }
+
+  // 画像を取り込む。Storage に保存してから、縦横比を保った大きさで要素として足す
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  async function addImage(file: File) {
+    const problem = checkImage(file);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setUploading(true);
+    setError("");
+    try {
+      const supabase = createClient();
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("ログインしてください。");
+      const path = imagePath(data.user.id, crypto.randomUUID(), file.type as keyof typeof IMAGE_TYPES);
+      const bitmap = await createImageBitmap(file);
+      const aspect = bitmap.width / bitmap.height;
+      bitmap.close();
+      const { error: uploadError } = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type });
+      if (uploadError) throw new Error("画像の保存に失敗しました。");
+      // 幅6インチ・高さ5インチに収まる大きさで、スライドの中央あたりに置く
+      const w = Math.min(6, 5 * aspect);
+      const h = w / aspect;
+      const { slides: next, id: newId } = addElement(latest.current, slideIndex, (elementId) => ({
+        id: elementId,
+        type: "image",
+        path,
+        alt: file.name,
+        aspect,
+        x: Math.round(((13.333 - w) / 2) * 20) / 20,
+        y: Math.round(((7.5 - h) / 2) * 20) / 20,
+        w: Math.round(w * 100) / 100,
+        h: Math.round(h * 100) / 100,
+      }));
+      commit(next);
+      setSelectedId(newId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setUploading(false);
+    }
   }
 
   function duplicateSelected() {
@@ -292,8 +356,27 @@ export function FreeEditor({ id, title, initialSlides }: { id: string; title: st
       <div className="flex flex-col gap-3 rounded-lg border border-[var(--border)] p-3">
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className={btn} onClick={addText} disabled={editingId !== null}>
-            ＋ 文字を足す
+            ＋ 文字
           </button>
+          {(["rect", "ellipse", "line", "arrow"] as const).map((shape) => (
+            <button key={shape} type="button" className={btn} onClick={() => addShape(shape)} disabled={editingId !== null}>
+              ＋ {{ rect: "四角", ellipse: "丸", line: "線", arrow: "矢印" }[shape]}
+            </button>
+          ))}
+          <button type="button" className={btn} onClick={() => fileInput.current?.click()} disabled={editingId !== null || uploading}>
+            {uploading ? "取り込み中…" : "＋ 画像"}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/png,image/jpeg,image/gif"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = ""; // 同じ画像をもう一度選べるように
+              if (file) void addImage(file);
+            }}
+          />
         </div>
 
         {editingId && (
@@ -366,6 +449,43 @@ export function FreeEditor({ id, title, initialSlides }: { id: string; title: st
                   ))}
                 </div>
               </>
+            )}
+            {selected.type === "shape" && (
+              <>
+                {(selected.shape === "rect" || selected.shape === "ellipse") && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-[var(--muted)]">塗り</span>
+                    <button type="button" className={`${btn} ${selected.fill ? "" : btnOn}`} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: undefined, line: selected.line, lineWidth: selected.lineWidth }))}>なし</button>
+                    {SWATCHES.map((hex) => (
+                      <button key={hex} type="button" aria-label={`塗り ${hex}`} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: hex, line: selected.line, lineWidth: selected.lineWidth }))} className={`h-6 w-6 rounded-md border transition-transform active:scale-90 ${selected.fill === hex ? "border-[var(--accent)] ring-2 ring-[var(--accent)]" : "border-black/30"}`} style={{ background: `#${hex}` }} />
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-[var(--muted)]">{selected.shape === "line" || selected.shape === "arrow" ? "色" : "枠線"}</span>
+                  {(selected.shape === "rect" || selected.shape === "ellipse") && (
+                    <button type="button" className={`${btn} ${selected.line ? "" : btnOn}`} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: selected.fill, line: undefined, lineWidth: selected.lineWidth }))}>なし</button>
+                  )}
+                  {SWATCHES.map((hex) => (
+                    <button key={hex} type="button" aria-label={`線の色 ${hex}`} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: selected.fill, line: hex, lineWidth: selected.lineWidth ?? 3 }))} className={`h-6 w-6 rounded-full border transition-transform active:scale-90 ${selected.line === hex ? "border-[var(--accent)] ring-2 ring-[var(--accent)]" : "border-black/30"}`} style={{ background: `#${hex}` }} />
+                  ))}
+                  <span className="ml-1 text-xs text-[var(--muted)]">太さ</span>
+                  <button type="button" className={btn} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: selected.fill, line: selected.line ?? "FFFFFF", lineWidth: Math.max(1, (selected.lineWidth ?? 2) - 1) }))}>－</button>
+                  <span className="w-6 text-center text-sm">{selected.lineWidth ?? 2}</span>
+                  <button type="button" className={btn} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: selected.fill, line: selected.line ?? "FFFFFF", lineWidth: Math.min(20, (selected.lineWidth ?? 2) + 1) }))}>＋</button>
+                </div>
+              </>
+            )}
+            {selected.type === "image" && selected.aspect && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  className={btn}
+                  onClick={() => update((s) => placeRect(s, slideIndex, selected.id, { x: selected.x, y: selected.y, w: selected.w, h: selected.w / selected.aspect! }))}
+                >
+                  縦横比をもとに戻す
+                </button>
+              </div>
             )}
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-[var(--muted)]">重ね順</span>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FreeSlide, SlideElement } from "./elements";
-import { addElement, duplicate, fitRect, newId, placeRect, removeElement, reorder, resizeRect, setContent, setRect, setStyle, SLIDE_H, SLIDE_W } from "./freeOps";
+import { setShape, addElement, duplicate, fitRect, newId, placeRect, removeElement, reorder, resizeRect, setContent, setRect, setStyle, SLIDE_H, SLIDE_W } from "./freeOps";
 
 const style = { fontSize: 20, color: "FFFFFF", bold: false, align: "left" as const, valign: "top" as const };
 const text = (id: string, x = 1, y = 1): SlideElement => ({ id, type: "text", role: "free", x, y, w: 3, h: 1, text: id, style });
@@ -79,5 +79,20 @@ describe("placeRect", () => {
   it("刻みに合わせず、スライドの中に収めるだけ", () => {
     const placed = placeRect(slides(), 0, "a", { x: 1.02, y: 1, w: 11.7, h: 1 });
     expect(placed[0].elements[0]).toMatchObject({ x: 1.02, w: 11.7 });
+  });
+});
+
+describe("setShape", () => {
+  const shapes = (): FreeSlide[] => [
+    { id: "s0", background: "b.png", backgroundColor: "000000", elements: [{ id: "r", type: "shape", shape: "rect", x: 1, y: 1, w: 2, h: 2, fill: "FF0000" }, text("t")] },
+  ];
+
+  it("塗りと線を変え、undefined を渡すと消える", () => {
+    const next = setShape(shapes(), 0, "r", { line: "FFFFFF", lineWidth: 3, fill: undefined });
+    expect(next[0].elements[0]).toEqual({ id: "r", type: "shape", shape: "rect", x: 1, y: 1, w: 2, h: 2, line: "FFFFFF", lineWidth: 3 });
+  });
+
+  it("図形でない要素は変えない", () => {
+    expect(setShape(shapes(), 0, "t", { fill: "00FF00" })[0].elements[1]).toEqual(text("t"));
   });
 });

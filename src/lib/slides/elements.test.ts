@@ -39,4 +39,22 @@ describe("自由編集用のスライド", () => {
     const viaElements = await buildPptxFromSlides(SAMPLE_DECK.title, deckToFreeSlides(SAMPLE_DECK, layout));
     expect(slideFiles(viaElements)).toBe(slideFiles(direct));
   });
+
+  it("図形と画像も描画の形になり、pptx に入る", async () => {
+    const slides = deckToFreeSlides(SAMPLE_DECK, layout).slice(0, 1);
+    slides[0].elements.push(
+      { id: "r", type: "shape", shape: "rect", x: 1, y: 1, w: 2, h: 1, fill: "DCE8FA" },
+      { id: "a", type: "shape", shape: "arrow", x: 1, y: 3, w: 4, h: 0.3, line: "FFFFFF", lineWidth: 3 },
+      { id: "i", type: "image", x: 6, y: 1, w: 2, h: 2, path: "u/x.png" },
+    );
+    const items = toRenderedSlides(slides)[0].items;
+    expect(items.filter((i) => i.kind === "shape").map((i) => i.key)).toEqual(["shape", "shape"]);
+    expect(items.at(-1)).toMatchObject({ kind: "image", path: "u/x.png", box: { x: 6, y: 1, w: 2, h: 2 } });
+
+    const png = "image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    const buffer = await buildPptxFromSlides("t", slides, new Map(), new Map([["u/x.png", png]]));
+    const names = buffer.toString("latin1");
+    expect(names).toContain("ppt/slides/slide1.xml");
+    expect(names).toMatch(/ppt\/media\/image/); // 画像が入っている
+  });
 });

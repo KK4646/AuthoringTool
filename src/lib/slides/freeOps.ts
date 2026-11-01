@@ -156,3 +156,22 @@ export function placeRect(slides: FreeSlide[], slideIndex: number, id: string, r
   const next = fitRect(rect);
   return withElements(slides, slideIndex, patch(id, (el) => ({ ...el, ...next })));
 }
+
+/** 図形の塗り・線の色・線の太さを変える。undefined を渡した項目は消す（塗りなし・枠線なし） */
+export function setShape(
+  slides: FreeSlide[],
+  slideIndex: number,
+  id: string,
+  change: { fill?: string; line?: string; lineWidth?: number },
+): FreeSlide[] {
+  return withElements(
+    slides,
+    slideIndex,
+    patch(id, (el) => {
+      if (el.type !== "shape") return el;
+      const next = { ...el, ...change };
+      for (const key of ["fill", "line", "lineWidth"] as const) if (next[key] === undefined) delete next[key];
+      return next;
+    }),
+  );
+}

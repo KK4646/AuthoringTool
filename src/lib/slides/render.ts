@@ -17,9 +17,15 @@ export type BoxKey =
   | "diagram";
 
 // 1枚のスライドに置く文字。list は箇条書き（1要素が1項目。出典の一覧は点なし）、text は1つの文
+// 図形・画像は自由編集（elements.ts）でだけ足される。位置と大きさだけの枠（Frame）を持つ
+export type Frame = { x: number; y: number; w: number; h: number };
+export type ShapeKind = "rect" | "ellipse" | "line" | "arrow";
+
 export type SlideItem =
-  | { key: BoxKey | "title" | "subtitle"; box: TextBox; kind: "text"; text: string }
-  | { key: BoxKey; box: TextBox; kind: "list"; lines: string[]; bullet: boolean };
+  | { key: BoxKey | "title" | "subtitle" | "free"; box: TextBox; kind: "text"; text: string }
+  | { key: BoxKey | "free"; box: TextBox; kind: "list"; lines: string[]; bullet: boolean }
+  | { key: "shape"; box: Frame; kind: "shape"; shape: ShapeKind; fill?: string; line?: string; lineWidth?: number }
+  | { key: "image"; box: Frame; kind: "image"; path: string; alt?: string };
 
 export type RenderedSlide = {
   background: string; // public/ からの相対パス

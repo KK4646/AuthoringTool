@@ -6,7 +6,7 @@ import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import { splitRuns } from "@/lib/slides/emphasis";
 import { loadLayout, type TextBox } from "@/lib/slides/layout";
 import { toRenderedSlides, type FreeSlide } from "@/lib/slides/elements";
-import { renderDeck, type RenderedSlide } from "@/lib/slides/render";
+import { renderDeck, type RenderedSlide, type SlideItem } from "@/lib/slides/render";
 import type { Deck } from "@/lib/slides/types";
 
 type Slide = ReturnType<PptxGenJS["addSlide"]>;
@@ -63,6 +63,8 @@ function listLines(lines: string[], bullet: boolean) {
 
 // 図解（diagram.ts の diagramKey）→ 保存済みの PNG（pptxgenjs の data の形 "image/png;base64,…"）。無い図は記法の文字のまま入れる
 export type DiagramImages = Map<string, string>;
+// 自由編集で足した画像（images.ts のキー → "image/png;base64,…"）
+export type PlacedImages = Map<string, string>;
 
 // コードの置き方のコード。行番号を付け、エディタ風に色分けする（色の印 [[色|語]] は使わない）
 function codeText(code: string) {
@@ -76,6 +78,30 @@ function codeText(code: string) {
   });
 }
 
+// 図形。四角・丸は塗りと枠線、線・矢印は長い方向の中央を通る線（矢印は終わりに三角）。画面の見た目（SlidePreview の ShapeBox）に合わせる
+function addShape(pptx: PptxGenJS, slide: Slide, item: Extract<SlideItem, { kind: "shape" }>) {
+  const { box, shape, fill, line, lineWidth = 2 } = item;
+  if (shape === "rect" || shape === "ellipse") {
+    slide.addShape(shape === "rect" ? pptx.ShapeType.rect : pptx.ShapeType.ellipse, {
+      x: box.x,
+      y: box.y,
+      w: box.w,
+      h: box.h,
+      fill: fill ? { color: fill } : { type: "none" },
+      line: line ? { color: line, width: lineWidth } : { type: "none" },
+    });
+    return;
+  }
+  const horizontal = box.w >= box.h;
+  slide.addShape(pptx.ShapeType.line, {
+    x: horizontal ? box.x : box.x + box.w / 2,
+    y: horizontal ? box.y + box.h / 2 : box.y,
+    w: horizontal ? box.w : 0,
+    h: horizontal ? 0 : box.h,
+    line: { color: line ?? "FFFFFF", width: lineWidth, ...(shape === "arrow" ? { endArrowType: "triangle" as const } : {}) },
+  });
+}
+
 export async function buildPptx(deck: Deck, diagramImages: DiagramImages = new Map()): Promise<Buffer> {
   return buildPptxFromRendered(deck.title, renderDeck(deck, loadLayout()), diagramImages);
 }
@@ -85,14 +111,16 @@ export async function buildPptxFromSlides(
   title: string,
   slides: FreeSlide[],
   diagramImages: DiagramImages = new Map(),
+  placedImages: PlacedImages = new Map(),
 ): Promise<Buffer> {
-  return buildPptxFromRendered(title, toRenderedSlides(slides), diagramImages);
+  return buildPptxFromRendered(title, toRenderedSlides(slides), diagramImages, placedImages);
 }
 
 async function buildPptxFromRendered(
   title: string,
   rendered: RenderedSlide[],
   diagramImages: DiagramImages,
+  placedImages: PlacedImages = new Map(),
 ): Promise<Buffer> {
   const font = loadLayout().fontFace;
   const pptx = new PptxGenJS();
@@ -103,6 +131,15 @@ async function buildPptxFromRendered(
     const slide = pptx.addSlide();
     setBackground(slide, r.background, r.backgroundColor);
     for (const item of r.items) {
+      if (item.kind === "shape") {
+        addShape(pptx, slide, item);
+        continue;
+      }
+      if (item.kind === "image") {
+        const data = placedImages.get(item.path);
+        if (data) slide.addImage({ data, x: item.box.x, y: item.box.y, w: item.box.w, h: item.box.h });
+        continue;
+      }
       const image = item.kind === "text" && item.key === "diagram" ? diagramImages.get(diagramKey(item.text, item.box)) : undefined;
       if (image) slide.addImage({ data: image, x: item.box.x, y: item.box.y, w: item.box.w, h: item.box.h });
       else if (item.kind === "text" && item.key === "code") slide.addText(codeText(item.text), boxOptions(item.box, font));

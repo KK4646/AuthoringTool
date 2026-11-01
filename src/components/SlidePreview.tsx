@@ -5,7 +5,9 @@ import { DiagramBox } from "@/components/DiagramBox";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import { splitRuns } from "@/lib/slides/emphasis";
 import type { TextBox } from "@/lib/slides/layout";
-import type { RenderedSlide, SlideItem } from "@/lib/slides/render";
+import type { Frame, RenderedSlide, SlideItem } from "@/lib/slides/render";
+import { createClient } from "@/lib/supabase/client";
+import { IMAGE_BUCKET } from "@/lib/slides/images";
 
 // スライドの大きさ（インチ）。config/layout.json の座標はこの比率で % に直す
 const SLIDE_W = 13.333;
@@ -134,7 +136,94 @@ export function SlidePreview({
   );
 }
 
+// 位置・大きさをスライドに対する % にする
+function frameStyle(box: Frame): CSSProperties {
+  return {
+    position: "absolute",
+    left: `${(box.x / SLIDE_W) * 100}%`,
+    top: `${(box.y / SLIDE_H) * 100}%`,
+    width: `${(box.w / SLIDE_W) * 100}%`,
+    height: `${(box.h / SLIDE_H) * 100}%`,
+  };
+}
+
+// pt の太さを、スライドの幅に対する割合（cqw）の数値にする
+const cqw = (pt: number) => (pt / 72 / SLIDE_W) * 100;
+
+// 図形。四角・丸は塗りと枠線、線・矢印は長い方向の中央を通る線（矢印は終わりに三角）
+function ShapeBox({ item }: { item: Extract<SlideItem, { kind: "shape" }> }) {
+  const { box, shape, fill, line, lineWidth = 2 } = item;
+  if (shape === "rect" || shape === "ellipse") {
+    return (
+      <div
+        style={{
+          ...frameStyle(box),
+          borderRadius: shape === "ellipse" ? "50%" : 0,
+          ...(fill ? { backgroundColor: `#${fill}` } : {}),
+          ...(line ? { border: `${cqw(lineWidth)}cqw solid #${line}` } : {}),
+          boxSizing: "border-box",
+        }}
+      />
+    );
+  }
+  const color = `#${line ?? "FFFFFF"}`;
+  const t = `${cqw(lineWidth)}cqw`;
+  const head = `${cqw(lineWidth) * 4}cqw`;
+  const horizontal = box.w >= box.h;
+  const arrow = shape === "arrow";
+  return (
+    <div style={frameStyle(box)}>
+      <div
+        style={{
+          position: "absolute",
+          backgroundColor: color,
+          ...(horizontal
+            ? { left: 0, right: arrow ? head : 0, top: "50%", height: t, transform: "translateY(-50%)" }
+            : { top: 0, bottom: arrow ? head : 0, left: "50%", width: t, transform: "translateX(-50%)" }),
+        }}
+      />
+      {arrow && (
+        <div
+          style={{
+            position: "absolute",
+            backgroundColor: color,
+            width: head,
+            height: head,
+            clipPath: horizontal ? "polygon(0 0, 100% 50%, 0 100%)" : "polygon(0 0, 100% 0, 50% 100%)",
+            ...(horizontal
+              ? { right: 0, top: "50%", transform: "translateY(-50%)" }
+              : { bottom: 0, left: "50%", transform: "translateX(-50%)" }),
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// 画像。非公開のバケットにあるので、読めるリンク（1時間有効）を作ってから出す
+function ImageBox({ item }: { item: Extract<SlideItem, { kind: "image" }> }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .storage.from(IMAGE_BUCKET)
+      .createSignedUrl(item.path, 3600)
+      .then(({ data }) => !cancelled && setUrl(data?.signedUrl ?? ""));
+    return () => {
+      cancelled = true;
+    };
+  }, [item.path]);
+  return (
+    <div style={frameStyle(item.box)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {url && <img src={url} alt={item.alt ?? ""} draggable={false} className="h-full w-full object-fill" />}
+    </div>
+  );
+}
+
 export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
+  if (item.kind === "shape") return <ShapeBox item={item} />;
+  if (item.kind === "image") return <ImageBox item={item} />;
   const editable = editing
     ? {
         contentEditable: true,

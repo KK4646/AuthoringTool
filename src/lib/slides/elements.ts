@@ -6,7 +6,7 @@ import type { Deck } from "@/lib/slides/types";
 /**
  * 自由編集用のスライドの形。スライドを「要素の一覧」で持ち、各要素が位置・大きさ・書式を自分で持つ
  * （置き方 config/layout.json は、最初に要素を並べる雛形になる）。単位はインチ（スライドは幅13.333 × 高さ7.5）。
- * 文字・箇条書き・コード・図解は今の描画（SlideItem）と同じ中身で、図形と画像は段階3で描けるようにする。
+ * 文字・箇条書き・コード・図解は今の描画（SlideItem）と同じ中身で、図形と画像は自由編集で足す。
  */
 
 // 文字の書式と枠の見た目（TextBox から位置と大きさを除いたもの）
@@ -66,7 +66,13 @@ export const ElementSchema = z.discriminatedUnion("type", [
     lineWidth: z.number().optional(),
   }),
   // 画像（段階3）。path は Storage のバケットの中のキー
-  z.object({ ...geometry, type: z.literal("image"), path: z.string(), alt: z.string().optional() }),
+  z.object({
+    ...geometry,
+    type: z.literal("image"),
+    path: z.string(),
+    alt: z.string().optional(),
+    aspect: z.number().optional(), // 取り込んだときの縦横比（幅 ÷ 高さ）。「縦横比を戻す」で使う
+  }),
 ]);
 export type SlideElement = z.infer<typeof ElementSchema>;
 
@@ -108,6 +114,8 @@ export function toFreeSlide(rendered: RenderedSlide, slideIndex: number): FreeSl
     backgroundColor: rendered.backgroundColor,
     elements: rendered.items.map((item, index): SlideElement => {
       const { x, y, w, h } = item.box;
+      // 図形・画像は sections から作る描画には出てこない（自由編集で足すだけ）
+      if (item.kind === "shape" || item.kind === "image") throw new Error("図形・画像は sections から作れません");
       const base = { id: elementId(slideIndex, index), x, y, w, h, role: item.key, style: styleOf(item.box) };
       return item.kind === "text"
         ? { ...base, type: "text", text: item.text }
@@ -123,18 +131,23 @@ export function deckToFreeSlides(deck: Deck, layout: Layout): FreeSlide[] {
 
 /**
  * 自由編集用のスライドを、プレビューと pptx が描く形（SlideItem の並び）に直す。
- * 図形と画像は段階3で描けるようにするまで含めない
  */
 export function toRenderedSlides(slides: FreeSlide[]): RenderedSlide[] {
   return slides.map((slide) => ({
     background: slide.background,
     backgroundColor: slide.backgroundColor,
     items: slide.elements.flatMap((el): SlideItem[] => {
-      if (el.type === "text") return [{ key: el.role as SlideItem["key"], box: boxOf(el, el.style), kind: "text", text: el.text }];
-      if (el.type === "list") {
-        return [{ key: el.role as Extract<SlideItem, { kind: "list" }>["key"], box: boxOf(el, el.style), kind: "list", lines: el.lines, bullet: el.bullet }];
+      const frame = { x: el.x, y: el.y, w: el.w, h: el.h };
+      switch (el.type) {
+        case "text":
+          return [{ key: el.role, box: boxOf(el, el.style), kind: "text", text: el.text }];
+        case "list":
+          return [{ key: el.role === "title" || el.role === "subtitle" ? "free" : el.role, box: boxOf(el, el.style), kind: "list", lines: el.lines, bullet: el.bullet }];
+        case "shape":
+          return [{ key: "shape", box: frame, kind: "shape", shape: el.shape, fill: el.fill, line: el.line, lineWidth: el.lineWidth }];
+        case "image":
+          return [{ key: "image", box: frame, kind: "image", path: el.path, alt: el.alt }];
       }
-      return [];
     }),
   }));
 }

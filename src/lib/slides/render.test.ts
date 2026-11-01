@@ -1,3 +1,4 @@
+import type { TextBox } from "./layout";
 import { describe, expect, it } from "vitest";
 import { loadLayout } from "@/lib/slides/layout";
 import { contentSlideItems, flexDiagramLayout } from "@/lib/slides/render";
@@ -23,7 +24,7 @@ describe("flexDiagramLayout", () => {
 
 describe("contentSlideItems（文字の大きさの調整）", () => {
   const layout = loadLayout();
-  const sizeOf = (items: ReturnType<typeof contentSlideItems>, key: string) => items.find((i) => i.key === key)!.box.fontSize;
+  const sizeOf = (items: ReturnType<typeof contentSlideItems>, key: string) => (items.find((i) => i.key === key)!.box as TextBox).fontSize;
 
   it("短い箇条書きは設定より大きくし、長い箇条書きは設定のまま", () => {
     const base = layout.layouts.content.body!.fontSize;
