@@ -11,7 +11,7 @@ import { changeLayout } from "@/lib/slides/changeLayout";
 import type { Layout } from "@/lib/slides/layout";
 import { renderDeck, type RenderedSlide } from "@/lib/slides/render";
 import { canMove, canRemove, duplicateSlide, moveSlide, removeSlide, type SlidePos } from "@/lib/slides/structure";
-import { SLIDE_LAYOUT_LABELS, SLIDE_LAYOUTS, type Deck, type Section, type SlideLayout, type Subsection } from "@/lib/slides/types";
+import { SLIDE_LAYOUT_LABELS, SLIDE_LAYOUTS, type Deck, type Section, type Source, type SlideLayout, type Subsection } from "@/lib/slides/types";
 
 // 元に戻せる回数。画面を開いている間だけ持つ（閉じると消える）
 const MAX_HISTORY = 50;
@@ -48,14 +48,50 @@ export function DeckSlides({
   // 変更前の sections。「元に戻す」で後ろから取り出す
   const [history, setHistory] = useState<Section[][]>([]);
   const [removing, setRemoving] = useState<SlidePos | null>(null);
+  const [regenerating, setRegenerating] = useState<SlidePos | null>(null); // 作り直しの確認を出しているスライド
+  const [busyKey, setBusyKey] = useState<string | null>(null); // 作り直し中のスライド
+
+  // 1枚だけ調べ直して中身を置き換える（見出しは変えない）。出典は全体の一覧に足す。元に戻せる
+  async function regenerate(pos: SlidePos) {
+    const section = deck.sections[pos.i];
+    const target = pos.j === undefined ? section : (section.subsections ?? [])[pos.j];
+    setBusyKey(pos.j === undefined ? `${pos.i}` : `${pos.i}-${pos.j}`);
+    setError("");
+    try {
+      const res = await fetch("/api/research/slide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: deck.title,
+          heading: section.heading,
+          subheading: pos.j === undefined ? undefined : target.heading,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "作り直しに失敗しました。");
+      const replace = (slide: Subsection): Subsection => ({ heading: slide.heading, sources: slide.sources, ...data.body });
+      const sections = deck.sections.map((s, si) => {
+        if (si !== pos.i) return s;
+        // 古い項目（置き方ごとの右の段・コードなど）は残さず、新しい中身に置き換える
+        if (pos.j === undefined) return { ...replace(s), ...(s.subsections ? { subsections: s.subsections } : {}) };
+        return { ...s, subsections: (s.subsections ?? []).map((sub, sj) => (sj === pos.j ? replace(sub) : sub)) };
+      });
+      const known = new Set(deck.sources.map((src) => src.url));
+      await commit(sections, true, [...deck.sources, ...(data.sources as Source[]).filter((src) => !known.has(src.url))]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusyKey(null);
+    }
+  }
 
   // sections を新しい内容にして保存する。変更前の内容は履歴に積む（undo のときは積まない）
-  async function commit(sections: Section[], record = true) {
+  async function commit(sections: Section[], record = true, sources?: Source[]) {
     if (record) setHistory((h) => [...h.slice(-(MAX_HISTORY - 1)), deck.sections]);
-    setDeck({ ...deck, sections });
+    setDeck({ ...deck, sections, ...(sources ? { sources } : {}) });
     setSaving(true);
     setError("");
-    const save = updateDeckSectionsAction(id, sections).then((result) => {
+    const save = updateDeckSectionsAction(id, sections, sources).then((result) => {
       setSaving(false);
       if (result.error) setError(`${result.error} もう一度変えてから保存してください。`);
       return !result.error;
@@ -173,6 +209,9 @@ export function DeckSlides({
                           <button type="button" aria-label="1つ前へ" className={btn} disabled={!idle || !canMove(deck.sections, src, -1)} onClick={() => commit(moveSlide(deck.sections, src, -1))}>↑</button>
                           <button type="button" aria-label="1つ後ろへ" className={btn} disabled={!idle || !canMove(deck.sections, src, 1)} onClick={() => commit(moveSlide(deck.sections, src, 1))}>↓</button>
                           <button type="button" className={btn} disabled={!idle} onClick={() => commit(duplicateSlide(deck.sections, src))}>複製</button>
+                          <button type="button" className={btn} disabled={!idle || busyKey !== null} onClick={() => setRegenerating(src)}>
+                            {busyKey === keyOf(src) ? "作成中…" : "作り直す"}
+                          </button>
                           <button type="button" className={btn} disabled={!idle || !canRemove(deck.sections)} onClick={() => setRemoving(src)}>削除</button>
                         </>
                       );
@@ -197,6 +236,18 @@ export function DeckSlides({
           );
         })}
       </ol>
+      {regenerating && (
+        <ConfirmDialog
+          message="このスライドの中身を、調べ直して作り直します。Web検索とAIの料金がかかり、1〜2分かかります。「元に戻す」で戻せます。"
+          confirmLabel="作り直す"
+          onConfirm={() => {
+            const pos = regenerating;
+            setRegenerating(null);
+            void regenerate(pos);
+          }}
+          onCancel={() => setRegenerating(null)}
+        />
+      )}
       {removing && (
         <ConfirmDialog
           message="このスライドを削除しますか？（「元に戻す」で戻せます）"

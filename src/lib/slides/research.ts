@@ -13,6 +13,8 @@ const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 // リサーチ全体で Web 検索する上限回数（1回ごとに課金され、結果も入力トークンになる）。
 // 2026-10-08 にスライドごとの並行リサーチ（1枚2回まで）をやめ、全体で1回の依頼にまとめた
 const MAX_SEARCHES = 5;
+// 1枚だけ作り直すときの検索回数の上限
+const SINGLE_SLIDE_SEARCHES = 2;
 
 // AI の返事の長さの上限。スライドの枚数に合わせて増やし、返事が途中で切れないようにする
 // （1枚あたりの量は目安。モデルの出力上限を超えないよう上で止める）
@@ -378,4 +380,19 @@ export async function researchDeck(req: ResearchRequest, onStage?: (stage: Resea
     sections: assembleSections(req.sections, bodies),
     sources,
   };
+}
+
+/**
+ * 本文スライド1枚だけを調べ直して作り直す（Web 検索は2回まで）。見出しは変えず、置き方と中身と出典を返す。
+ * heading は中項目、subheading は小項目（小項目の無い中項目のスライドなら無し）
+ */
+export async function researchSlide(req: {
+  title: string;
+  heading: string;
+  subheading?: string;
+}): Promise<{ body: SlideBody; sources: Source[] }> {
+  const topics = listSlideTopics([{ heading: req.heading, subheadings: req.subheading ? [req.subheading] : [] }]);
+  const { notes, sources } = await researchAll(req.title, topics, SINGLE_SLIDE_SEARCHES);
+  const [body] = await composeSlides(req.title, topics, notes);
+  return { body, sources };
 }

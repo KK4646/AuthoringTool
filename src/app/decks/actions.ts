@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
-import { SectionSchema, type Section } from "@/lib/slides/types";
+import { SectionSchema, SourceSchema, type Section, type Source } from "@/lib/slides/types";
 
 export async function deleteDeckAction(id: string) {
   await requireUser();
@@ -22,14 +22,18 @@ export async function deleteDeckAction(id: string) {
 export async function updateDeckSectionsAction(
   id: string,
   sections: Section[],
+  sources?: Source[],
 ): Promise<{ error?: string }> {
   const parsed = z.array(SectionSchema).safeParse(sections);
   if (!parsed.success) return { error: "スライドの内容が不正です。" };
+  // 出典も一緒に直すときだけ（スライドを作り直したとき）。渡さなければ今の出典のまま
+  const parsedSources = sources === undefined ? undefined : z.array(SourceSchema).safeParse(sources);
+  if (parsedSources && !parsedSources.success) return { error: "出典の内容が不正です。" };
 
   await requireUser();
   const supabase = await createClient();
 
-  const { error } = await supabase.from("decks").update({ sections: parsed.data }).eq("id", id);
+  const { error } = await supabase.from("decks").update({ sections: parsed.data, ...(parsedSources?.success ? { sources: parsedSources.data } : {}) }).eq("id", id);
   if (error) return { error: "置き方の保存に失敗しました。" };
   revalidatePath(`/decks/${id}`);
   revalidatePath(`/edit/${id}`);
