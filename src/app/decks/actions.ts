@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
+import { FreeSlideSchema, type FreeSlide } from "@/lib/slides/elements";
 import { SectionSchema, SourceSchema, type Section, type Source } from "@/lib/slides/types";
 
 export async function deleteDeckAction(id: string) {
@@ -37,5 +38,22 @@ export async function updateDeckSectionsAction(
   if (error) return { error: "置き方の保存に失敗しました。" };
   revalidatePath(`/decks/${id}`);
   revalidatePath(`/edit/${id}`);
+  return {};
+}
+
+/**
+ * 自由編集用のスライドを保存する（切り替えるときの最初の保存も、編集のたびの保存もこれ）。
+ * 失敗は例外ではなく { error } で返し、画面にそのまま出す。
+ */
+export async function saveFreeSlidesAction(id: string, slides: FreeSlide[]): Promise<{ error?: string }> {
+  const parsed = z.array(FreeSlideSchema).safeParse(slides);
+  if (!parsed.success) return { error: "スライドの内容が不正です。" };
+
+  await requireUser();
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("decks").update({ slides: parsed.data }).eq("id", id);
+  if (error) return { error: "スライドの保存に失敗しました。" };
+  // 編集中は画面が自分の状態を持っているので、ここで再取得させない（revalidatePath は切り替え時の画面更新で足りる）
   return {};
 }

@@ -28,6 +28,7 @@ function boxOptions(box: TextBox, fontFace: string): TextProps {
     fontSize: box.fontSize,
     color: box.color,
     bold: box.bold,
+    ...(box.italic ? { italic: true } : {}),
     align: box.align,
     valign: box.valign,
     fontFace: box.fontFace ?? fontFace,

@@ -1,5 +1,5 @@
 import type { Layout, TextBox } from "@/lib/slides/layout";
-import { renderDeck } from "@/lib/slides/render";
+import { renderDeck, type RenderedSlide } from "@/lib/slides/render";
 import type { Deck } from "@/lib/slides/types";
 
 // 図解の置き方（Mermaid の記法から描く図）の画像の置き場所。ブラウザ（描いて保存）とサーバー（pptx に貼る）の両方で使う
@@ -31,7 +31,12 @@ export async function diagramPath(userId: string, code: string, box: TextBox): P
 
 // スライドにある図解の一覧（記法と、描く枠）。置き方ごとに枠が違うので renderDeck から拾う
 export function diagramItems(deck: Deck, layout: Layout): { code: string; box: TextBox }[] {
-  return renderDeck(deck, layout).flatMap((slide) =>
+  return diagramItemsOf(renderDeck(deck, layout));
+}
+
+// 描画済みのスライド（自由編集用のスライドから作ったものも）にある図解の一覧
+export function diagramItemsOf(slides: RenderedSlide[]): { code: string; box: TextBox }[] {
+  return slides.flatMap((slide) =>
     slide.items.flatMap((item) =>
       item.key === "diagram" && item.kind === "text" && item.text ? [{ code: item.text, box: item.box }] : [],
     ),

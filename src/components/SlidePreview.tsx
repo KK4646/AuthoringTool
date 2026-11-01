@@ -20,7 +20,7 @@ const VALIGN: Record<TextBox["valign"], CSSProperties["justifyContent"]> = {
   bottom: "flex-end",
 };
 
-function boxStyle(box: TextBox): CSSProperties {
+export function boxStyle(box: TextBox): CSSProperties {
   return {
     position: "absolute",
     left: `${(box.x / SLIDE_W) * 100}%`,
@@ -30,6 +30,7 @@ function boxStyle(box: TextBox): CSSProperties {
     fontSize: fontSize(box.fontSize),
     color: `#${box.color}`,
     fontWeight: box.bold ? 700 : 400,
+    ...(box.italic ? { fontStyle: "italic" } : {}),
     textAlign: box.align,
     display: "flex",
     flexDirection: "column",
@@ -46,7 +47,7 @@ function boxStyle(box: TextBox): CSSProperties {
 }
 
 // [[色|語]] の印を色に変えて出す。編集中は span に data-color を持たせ、保存時に読み戻す
-function Runs({ text }: { text: string }) {
+export function Runs({ text }: { text: string }) {
   return (
     <>
       {splitRuns(text).map((run, i) => {
@@ -133,7 +134,7 @@ export function SlidePreview({
   );
 }
 
-function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
+export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
   const editable = editing
     ? {
         contentEditable: true,

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { jstDateString, jstTimeString } from "@/lib/date";
+import { parseFreeSlides, type FreeSlide } from "@/lib/slides/elements";
 import { parseSections, parseSources, type Deck } from "@/lib/slides/types";
 
 // 履歴・編集タブの一覧の1行分
@@ -21,11 +22,11 @@ export async function listDeckSummaries(): Promise<DeckSummary[]> {
 }
 
 // スライド案1件。無ければ null
-export async function getDeck(id: string): Promise<{ deck: Deck; createdAt: string } | null> {
+export async function getDeck(id: string): Promise<{ deck: Deck; createdAt: string; slides: FreeSlide[] | null } | null> {
   const supabase = await createClient();
   const { data: row } = await supabase
     .from("decks")
-    .select("title, subtitle, sections, sources, created_at")
+    .select("title, subtitle, sections, sources, slides, created_at")
     .eq("id", id)
     .maybeSingle();
   if (!row) return null;
@@ -37,5 +38,7 @@ export async function getDeck(id: string): Promise<{ deck: Deck; createdAt: stri
       sources: parseSources(row.sources),
     },
     createdAt: row.created_at,
+    // 自由編集に切り替え済みならその内容。null は今までどおり sections から描く
+    slides: row.slides === null ? null : parseFreeSlides(row.slides),
   };
 }

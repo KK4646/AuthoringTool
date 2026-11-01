@@ -11,6 +11,7 @@ export type TextBox = {
   fontSize: number;
   color: string;
   bold: boolean;
+  italic?: boolean; // 斜体（自由編集で付ける。置き方の設定には無い）
   align: "left" | "center" | "right";
   valign: "top" | "middle" | "bottom";
   fontFace?: string; // 枠だけ別のフォントにするとき（コード枠の等幅フォントなど）

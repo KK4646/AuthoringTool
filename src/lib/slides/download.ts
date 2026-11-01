@@ -1,11 +1,20 @@
-import { diagramItems } from "@/lib/slides/diagram";
-import type { Layout } from "@/lib/slides/layout";
+import { diagramItems, diagramItemsOf } from "@/lib/slides/diagram";
+import { toRenderedSlides, type FreeSlide } from "@/lib/slides/elements";
+import type { Layout, TextBox } from "@/lib/slides/layout";
 import type { Deck } from "@/lib/slides/types";
 
 // サーバーで pptx を作ってもらい、ブラウザでダウンロードさせる。失敗したらエラーを投げる。
 // layout を渡すと、先に図解を PNG にして保存し終えてから作る（図が画像で入る）
 export async function downloadPptx(deck: Deck, layout?: Layout): Promise<void> {
-  const diagrams = layout ? diagramItems(deck, layout) : [];
+  await requestPptx(deck.title, deck, layout ? diagramItems(deck, layout) : []);
+}
+
+// 自由編集用のスライドからダウンロードする。図解は同じく先に PNG にして保存してから作る
+export async function downloadFreePptx(title: string, slides: FreeSlide[]): Promise<void> {
+  await requestPptx(title, { title, slides }, diagramItemsOf(toRenderedSlides(slides)));
+}
+
+async function requestPptx(title: string, body: object, diagrams: { code: string; box: TextBox }[]): Promise<void> {
   if (diagrams.length > 0) {
     const { saveDiagrams } = await import("@/components/DiagramBox");
     await saveDiagrams(diagrams);
@@ -13,14 +22,14 @@ export async function downloadPptx(deck: Deck, layout?: Layout): Promise<void> {
   const res = await fetch("/api/pptx", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(deck),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error("pptxの作成に失敗しました。");
 
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${deck.title}.pptx`;
+  a.download = `${title}.pptx`;
   a.click();
   URL.revokeObjectURL(url);
 }
