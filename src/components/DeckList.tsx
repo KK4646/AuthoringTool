@@ -16,11 +16,13 @@ export function DeckList({
   hrefBase = "/decks",
   openLabel = "開く",
   deletable = true,
+  editHref = false,
 }: {
   decks: DeckSummary[];
   hrefBase?: string; // 「開く」の行き先（履歴は /decks、編集タブは /edit）
   openLabel?: string;
   deletable?: boolean; // 削除は履歴でだけ出す
+  editHref?: boolean; // 履歴の行から編集タブの画面へ直接行く「直す」ボタンを出す
 }) {
   const [editing, setEditing] = useState(false);
   const [target, setTarget] = useState<DeckSummary | null>(null);
@@ -72,6 +74,14 @@ export function DeckList({
             >
               {openLabel}
             </Link>
+            {editHref && (
+              <Link
+                href={`/edit/${d.id}`}
+                className="shrink-0 rounded-lg border border-[var(--accent)] px-3 py-1 text-xs text-[var(--accent)] transition-transform active:scale-95"
+              >
+                直す
+              </Link>
+            )}
             {editing && (
               <button
                 type="button"

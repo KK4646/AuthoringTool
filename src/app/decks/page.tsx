@@ -12,7 +12,7 @@ export default async function DecksPage() {
       {decks.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">まだ作ったスライドはありません。</p>
       ) : (
-        <DeckList decks={decks} />
+        <DeckList decks={decks} editHref />
       )}
     </main>
   );

@@ -19,7 +19,12 @@ export function SourceList({ sources }: { sources: Source[] }) {
         <ul className="space-y-1">
           {sources.map((src) => (
             <li key={src.url} className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate">{src.title}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{src.title}</span>
+                {src.usedIn && src.usedIn.length > 0 && (
+                  <span className="block truncate">使ったスライド: {src.usedIn.join("、")}</span>
+                )}
+              </span>
               <a
                 href={src.url}
                 target="_blank"
