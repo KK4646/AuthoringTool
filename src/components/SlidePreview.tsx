@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { DiagramBox } from "@/components/DiagramBox";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import { splitRuns } from "@/lib/slides/emphasis";
@@ -68,6 +68,7 @@ function Runs({ text }: { text: string }) {
  * 文字の大きさは幅に比例させるので、どの幅で出しても見た目は同じ。
  * editing のときは文字枠が contentEditable になり、rootRef から中身を読み戻せる（editDom.ts）。
  * pptx の「あふれたら縮小」は再現しないので、あふれた分は切れて見える。
+ * 切れている枠があるときは、スライドの角に印を出す。
  */
 export function SlidePreview({
   slide,
@@ -78,9 +79,39 @@ export function SlidePreview({
   editing?: boolean;
   rootRef?: RefObject<HTMLDivElement | null>;
 }) {
+  const root = useRef<HTMLDivElement | null>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  // 親が読み戻しに使う rootRef にも同じ要素を渡す
+  const setRoot = useCallback(
+    (el: HTMLDivElement | null) => {
+      root.current = el;
+      if (rootRef) rootRef.current = el;
+    },
+    [rootRef],
+  );
+
+  // 文字枠の中身が枠の高さを超えていたら印を出す。幅が変わると折り返しも変わるので、大きさの変化でも測り直す
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const measure = () => {
+      const over = Array.from(el.querySelectorAll<HTMLElement>("[data-box]")).some((box) => {
+        if (box.scrollHeight > box.clientHeight + 1) return true;
+        // 中身が枠の中央・下寄せのとき、上にはみ出した分は scrollHeight に入らないので中身の高さでも見る
+        const inner = box.firstElementChild;
+        return !!inner && inner.getBoundingClientRect().height > box.getBoundingClientRect().height + 1;
+      });
+      setOverflowing(over);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [slide, editing]);
+
   return (
     <div
-      ref={rootRef}
+      ref={setRoot}
       className="relative w-full select-text overflow-hidden rounded-md shadow-[var(--shadow-card)] [container-type:size]"
       style={{
         aspectRatio: "16 / 9",
@@ -93,6 +124,11 @@ export function SlidePreview({
       {slide.items.map((item) => (
         <Box key={item.key} item={item} editing={editing} />
       ))}
+      {overflowing && (
+        <span className="absolute right-[1.5cqw] top-[1.5cqh] rounded-full bg-red-600 px-[1.2cqw] py-[0.4cqh] text-[1.6cqw] text-white shadow">
+          文字が枠からあふれています
+        </span>
+      )}
     </div>
   );
 }
@@ -113,7 +149,7 @@ function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
   // コード。行番号を付けてエディタ風に色分けする。編集中は文字のまま直せるようにする
   if (item.kind === "text" && item.key === "code" && !editing) {
     return (
-      <div style={boxStyle(item.box)}>
+      <div data-box style={boxStyle(item.box)}>
         {codeLines(item.text).map((line, i) => (
           <div key={i}>
             <span style={{ color: `#${CODE_COLORS.lineNumber}` }}>{line.number}  </span>
@@ -129,7 +165,7 @@ function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
   }
   if (item.kind === "text") {
     return (
-      <div style={boxStyle(item.box)}>
+      <div data-box style={boxStyle(item.box)}>
         <div {...editable} style={{ whiteSpace: "pre-wrap", minHeight: "1em" }}>
           <Runs text={item.text} />
         </div>
@@ -141,7 +177,7 @@ function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
   const placeholder = editing && item.lines.length === 0;
   const lines = placeholder ? [""] : item.lines;
   return (
-    <div style={boxStyle(item.box)}>
+    <div data-box style={boxStyle(item.box)}>
       <div {...editable} style={{ minHeight: "1em" }}>
         {lines.map((line, i) => (
           <div
