@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { downloadPptx, SAMPLE_DECK } from "@/lib/slides/download";
 import {
   countContentSlides,
+  type Deck,
   type Outline,
 } from "@/lib/slides/types";
 import type { Layout } from "@/lib/slides/layout";
@@ -16,6 +17,13 @@ import { Modal } from "@/components/Modal";
 
 const inputClass =
   "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]";
+
+// 進み具合の表示（サーバーから流れてくる段階）
+const STAGE_LABELS = {
+  research: "1/3 Webで調べています。",
+  compose: "2/3 置き方を選んで本文を作っています。",
+  save: "3/3 履歴に保存しています。",
+} as const;
 
 type TextInput = { id: number; text: string };
 // 中項目1つ分の入力欄。subs は小項目（任意）
@@ -35,6 +43,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   const nextId = useRef(1); // 入力欄ごとの識別番号
   const [loading, setLoading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [stage, setStage] = useState<"research" | "compose" | "save">("research");
   const [error, setError] = useState("");
   const [doneId, setDoneId] = useState<string | null>(null); // 作り終えて履歴に入った資料（ポップアップを出す）
 
@@ -149,6 +158,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
   async function handleResearch() {
     setElapsed(0);
+    setStage("research");
     setLoading(true);
     setError("");
     try {
@@ -157,14 +167,35 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, subtitle, sections }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "リサーチに失敗しました。");
-      if (!data.id) {
-        // 履歴に保存できなかったときは、せめてその場でダウンロードできるようにする
-        await downloadPptx(data.deck, layout);
-        throw new Error(`${data.saveError} スライドはダウンロードしました。`);
+      // 入力の誤りやログイン切れは、ふつうの JSON で返ってくる
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "リサーチに失敗しました。");
       }
-      setDoneId(data.id);
+      // 進み具合が1行ずつ流れてくる。最後の行が結果（done）かエラー
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      let finished: { deck: Deck; id: string | null; saveError?: string } | null = null;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (value) buffer += value;
+        const lines = buffer.split("\n");
+        buffer = done ? "" : lines.pop() ?? "";
+        for (const line of lines.filter(Boolean)) {
+          const message = JSON.parse(line);
+          if (message.stage) setStage(message.stage);
+          if (message.error) throw new Error(message.error);
+          if (message.done) finished = message.done;
+        }
+        if (done) break;
+      }
+      if (!finished) throw new Error("リサーチの途中で通信が切れました。もう一度試してください。");
+      if (!finished.id) {
+        // 履歴に保存できなかったときは、せめてその場でダウンロードできるようにする
+        await downloadPptx(finished.deck, layout);
+        throw new Error(`${finished.saveError} スライドはダウンロードしました。`);
+      }
+      setDoneId(finished.id);
       setLoading(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -361,7 +392,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       )}
       {loading && (
         <p className="text-sm text-[var(--muted)]">
-          中項目ごとに並行して検索しています。数分かかることがあります。
+          {STAGE_LABELS[stage]} 数分かかることがあります。
         </p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}

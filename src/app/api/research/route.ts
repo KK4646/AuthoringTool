@@ -18,31 +18,43 @@ export async function POST(request: Request) {
     return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
 
-  let deck;
-  try {
-    deck = await researchDeck(parsed.data);
-  } catch (err) {
-    console.error(err);
-    return Response.json({ error: toMessage(err) }, { status: 500 });
-  }
-
-  // 履歴に残す。保存に失敗しても、調べた内容は画面に返して無駄にしない
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("decks")
-    .insert({
-      title: deck.title,
-      subtitle: deck.subtitle,
-      sections: deck.sections,
-      sources: deck.sources,
-    })
-    .select("id")
-    .single();
-  if (error) {
-    console.error("履歴の保存に失敗", error);
-    return Response.json({ deck, id: null, saveError: "履歴への保存に失敗しました。" });
-  }
-  return Response.json({ deck, id: data.id });
+  // 長い依頼なので、進み具合を1行ずつの JSON（NDJSON）で流す。最後の行は { done } か { error }
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (line: object) => controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+      try {
+        const deck = await researchDeck(parsed.data, (stage) => send({ stage }));
+        send({ stage: "save" });
+        // 履歴に残す。保存に失敗しても、調べた内容は画面に返して無駄にしない
+        const supabase = await createClient();
+        const { data, error } = await supabase
+          .from("decks")
+          .insert({
+            title: deck.title,
+            subtitle: deck.subtitle,
+            sections: deck.sections,
+            sources: deck.sources,
+          })
+          .select("id")
+          .single();
+        if (error) {
+          console.error("履歴の保存に失敗", error);
+          send({ done: { deck, id: null, saveError: "履歴への保存に失敗しました。" } });
+        } else {
+          send({ done: { deck, id: data.id } });
+        }
+      } catch (err) {
+        console.error(err);
+        send({ error: toMessage(err) });
+      } finally {
+        controller.close();
+      }
+    },
+  });
+  return new Response(body, {
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
+  });
 }
 
 // エラーを画面に出す日本語メッセージに変換する

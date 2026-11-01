@@ -363,9 +363,14 @@ export function assembleSections(outlines: Outline[], bodies: SlideBody[]): Sect
 
 // 全スライド分を1回で調べ、1回で置き方を選んで本文を作り、スライド全体の内容を作る。
 // 出典はスライドごとに分けず、全体で1つの一覧にする
-export async function researchDeck(req: ResearchRequest): Promise<Deck> {
+// onStage は、画面に進み具合を出すための通知（調べ始め・本文づくり始め）
+export type ResearchStage = "research" | "compose";
+
+export async function researchDeck(req: ResearchRequest, onStage?: (stage: ResearchStage) => void): Promise<Deck> {
   const topics = listSlideTopics(req.sections);
+  onStage?.("research");
   const { notes, sources } = await researchAll(req.title, topics);
+  onStage?.("compose");
   const bodies = await composeSlides(req.title, topics, notes);
   return {
     title: req.title,
