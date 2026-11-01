@@ -36,9 +36,14 @@ function withElements(slides: FreeSlide[], slideIndex: number, update: (els: Sli
 const patch = (id: string, change: (el: SlideElement) => SlideElement) => (els: SlideElement[]) =>
   els.map((el) => (el.id === id ? change(el) : el));
 
+// 刻みに合わせてスライドの中に収める（ドラッグ中の表示にも、保存する値にも使う）
+export function snapRect(rect: Rect): Rect {
+  return fitRect({ x: round(rect.x), y: round(rect.y), w: round(rect.w), h: round(rect.h) });
+}
+
 /** 位置と大きさを変える。刻みに合わせ、スライドの外に出さない */
 export function setRect(slides: FreeSlide[], slideIndex: number, id: string, rect: Rect): FreeSlide[] {
-  const next = fitRect({ x: round(rect.x), y: round(rect.y), w: round(rect.w), h: round(rect.h) });
+  const next = snapRect(rect);
   return withElements(slides, slideIndex, patch(id, (el) => ({ ...el, ...next })));
 }
 
@@ -125,4 +130,29 @@ export function addElement(
 /** 要素を消す */
 export function removeElement(slides: FreeSlide[], slideIndex: number, id: string): FreeSlide[] {
   return withElements(slides, slideIndex, (els) => els.filter((el) => el.id !== id));
+}
+
+export type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+export const HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+
+/** 掴んだ角・辺に合わせて枠の大きさを変える（dx・dy はインチ）。反対側の辺は動かさず、最小の大きさで止める */
+export function resizeRect(r: Rect, handle: Handle, dx: number, dy: number): Rect {
+  let { x, y, w, h } = r;
+  if (handle.includes("e")) w = Math.max(MIN_SIZE, r.w + dx);
+  if (handle.includes("s")) h = Math.max(MIN_SIZE, r.h + dy);
+  if (handle.includes("w")) {
+    w = Math.max(MIN_SIZE, r.w - dx);
+    x = r.x + r.w - w;
+  }
+  if (handle.includes("n")) {
+    h = Math.max(MIN_SIZE, r.h - dy);
+    y = r.y + r.h - h;
+  }
+  return { x, y, w, h };
+}
+
+/** 位置と大きさをそのまま（スライドの中に収めるだけで）置く。画面側で刻みに合わせ済みの値を保存するときに使う */
+export function placeRect(slides: FreeSlide[], slideIndex: number, id: string, rect: Rect): FreeSlide[] {
+  const next = fitRect(rect);
+  return withElements(slides, slideIndex, patch(id, (el) => ({ ...el, ...next })));
 }

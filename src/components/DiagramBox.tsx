@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { DIAGRAM_BUCKET, DIAGRAM_PX_PER_INCH, diagramKey, diagramPath, quoteEdgeLabels } from "@/lib/slides/diagram";
 import type { TextBox } from "@/lib/slides/layout";
 import { createClient } from "@/lib/supabase/client";
@@ -319,9 +319,15 @@ export async function saveDiagrams(diagrams: { code: string; box: TextBox }[]): 
 export function DiagramBox({ code, box, style }: { code: string; box: TextBox; style: CSSProperties }) {
   const [svg, setSvg] = useState("");
   const [failed, setFailed] = useState(false);
+  // 図の描き方は枠の幅と高さだけで決まる。位置だけが変わったとき（自由編集で動かしたとき）に描き直さないよう、枠は ref で持つ
+  const boxRef = useRef(box);
+  useEffect(() => {
+    boxRef.current = box;
+  });
 
   useEffect(() => {
     let cancelled = false;
+    const box = boxRef.current;
     renderSvg(code, box)
       .then((result) => {
         if (cancelled) return;
@@ -334,7 +340,7 @@ export function DiagramBox({ code, box, style }: { code: string; box: TextBox; s
     return () => {
       cancelled = true;
     };
-  }, [code, box]);
+  }, [code, box.w, box.h]);
 
   if (failed) {
     return (

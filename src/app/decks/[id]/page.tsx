@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { DeckSlides } from "@/components/DeckSlides";
+import { FreeSlidesView } from "@/components/FreeSlidesView";
 import { SourceList } from "@/components/SourceList";
 import { jstDateString } from "@/lib/date";
 import { getDeck } from "@/lib/slides/decks";
@@ -14,7 +15,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
   await requireUser(`/decks/${id}`);
   const found = await getDeck(id);
   if (!found) notFound();
-  const { deck, createdAt } = found;
+  const { deck, createdAt, slides } = found;
   const sources = allSources(deck);
 
   return (
@@ -37,7 +38,11 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
         編集タブで開く
       </Link>
 
-      <DeckSlides id={id} initialDeck={deck} layout={loadLayout()} readOnly />
+      {slides ? (
+        <FreeSlidesView title={deck.title} slides={slides} />
+      ) : (
+        <DeckSlides id={id} initialDeck={deck} layout={loadLayout()} readOnly />
+      )}
 
       {sources.length > 0 && <SourceList sources={sources} />}
     </main>
