@@ -5,7 +5,8 @@ import { diagramKey } from "@/lib/slides/diagram";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import { splitRuns } from "@/lib/slides/emphasis";
 import { loadLayout, type TextBox } from "@/lib/slides/layout";
-import { renderDeck } from "@/lib/slides/render";
+import { toRenderedSlides, type FreeSlide } from "@/lib/slides/elements";
+import { renderDeck, type RenderedSlide } from "@/lib/slides/render";
 import type { Deck } from "@/lib/slides/types";
 
 type Slide = ReturnType<PptxGenJS["addSlide"]>;
@@ -75,13 +76,29 @@ function codeText(code: string) {
 }
 
 export async function buildPptx(deck: Deck, diagramImages: DiagramImages = new Map()): Promise<Buffer> {
-  const layout = loadLayout();
-  const font = layout.fontFace;
+  return buildPptxFromRendered(deck.title, renderDeck(deck, loadLayout()), diagramImages);
+}
+
+// 自由編集用のスライド（elements.ts）から作る。見た目は buildPptx と同じ
+export async function buildPptxFromSlides(
+  title: string,
+  slides: FreeSlide[],
+  diagramImages: DiagramImages = new Map(),
+): Promise<Buffer> {
+  return buildPptxFromRendered(title, toRenderedSlides(slides), diagramImages);
+}
+
+async function buildPptxFromRendered(
+  title: string,
+  rendered: RenderedSlide[],
+  diagramImages: DiagramImages,
+): Promise<Buffer> {
+  const font = loadLayout().fontFace;
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE"; // 16:9（13.333 × 7.5 インチ）
-  pptx.title = deck.title;
+  pptx.title = title;
 
-  for (const r of renderDeck(deck, layout)) {
+  for (const r of rendered) {
     const slide = pptx.addSlide();
     setBackground(slide, r.background, r.backgroundColor);
     for (const item of r.items) {
