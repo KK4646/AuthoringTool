@@ -145,80 +145,94 @@ export function DeckSlides({
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        {readOnly ? (
-          <DownloadButton deck={deck} layout={layout} />
-        ) : (
-          <>
-            {/* 置き方・文字の変更はその場で保存しているので、ここでは保存が終わるのを待ってから作る */}
-            <DownloadButton
-              deck={deck}
-              layout={layout}
-              label="保存してダウンロード"
-              disabled={editing !== null}
-              beforeDownload={() => lastSave.current}
-            />
-            {editing !== null && (
-              <p className="text-xs text-[var(--muted)]">編集中のスライドを「保存」してから押してください。</p>
-            )}
-            <button
-              type="button"
-              onClick={undo}
-              disabled={history.length === 0 || editing !== null}
-              className="w-fit rounded-full border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95 disabled:opacity-40"
-            >
-              元に戻す（{history.length}）
-            </button>
-          </>
+      {/* 上に固定する操作欄。長い資料でも、保存・ダウンロード・元に戻すと、各スライドへの移動がいつでも使える */}
+      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 border-b border-[var(--border)] bg-[var(--background)] px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {readOnly ? (
+            <DownloadButton deck={deck} layout={layout} />
+          ) : (
+            <>
+              {/* 置き方・文字の変更はその場で保存しているので、ここでは保存が終わるのを待ってから作る */}
+              <DownloadButton
+                deck={deck}
+                layout={layout}
+                label="保存してダウンロード"
+                disabled={editing !== null}
+                beforeDownload={() => lastSave.current}
+              />
+              <button
+                type="button"
+                onClick={undo}
+                disabled={history.length === 0 || editing !== null}
+                className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95 disabled:opacity-40"
+              >
+                元に戻す{history.length > 0 ? `（${history.length}）` : ""}
+              </button>
+              <span className="text-xs text-[var(--muted)]" aria-live="polite">
+                {saving ? "保存中…" : "保存しました"}
+              </span>
+            </>
+          )}
+        </div>
+        {editing !== null && (
+          <p className="text-xs text-[var(--muted)]">編集中のスライドを「保存」するか「キャンセル」してから、ほかの操作ができます。</p>
         )}
-        {saving && <p className="text-xs text-[var(--muted)]">保存中…</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
+        {/* 番号のボタンで、そのスライドへ移る */}
+        <nav className="flex gap-1.5 overflow-x-auto pb-1" aria-label="スライドへ移動">
+          {slides.map((_, index) => (
+            <button
+              key={index}
+              type="button"
+              onClick={() =>
+                document.getElementById(`slide-${index + 1}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              className="min-w-8 shrink-0 rounded-md border border-[var(--border)] px-2 py-1 text-xs transition-transform active:scale-95"
+            >
+              {index + 1}
+            </button>
+          ))}
+        </nav>
       </div>
 
-      <ol className="flex flex-col gap-5">
+      <ol className="flex flex-col gap-6">
         {slides.map((slide, index) => {
           const src = slide.source;
           const content = src ? slideOf(src) : undefined;
           const isEditing = src !== undefined && editing === keyOf(src);
+          const btn =
+            "shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--foreground)] transition-transform active:scale-95 disabled:opacity-40";
+          const idle = editing === null;
           return (
-            <li key={index} className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-                <span className="w-6 shrink-0">{index + 1}</span>
+            <li key={index} id={`slide-${index + 1}`} className="flex scroll-mt-28 flex-col gap-2">
+              <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                <span className="w-6 shrink-0 text-sm font-semibold text-[var(--foreground)]">{index + 1}</span>
                 {!readOnly && src && content && !isEditing && (
                   <>
-                    <div className="w-full max-w-xs">
+                    <div className="min-w-0 max-w-xs flex-1">
                       <OriginalDropdown
                         value={content.layout ?? "content"}
                         onChange={(next) => updateSlide((s) => changeLayout(s, next as SlideLayout), src.i, src.j)}
                         options={LAYOUT_OPTIONS}
                       />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setEditing(keyOf(src))}
-                      className="shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--foreground)] transition-transform active:scale-95"
-                    >
-                      編集
+                    <button type="button" onClick={() => setEditing(keyOf(src))} className={`${btn} border-[var(--accent)] text-[var(--accent)]`}>
+                      文字を直す
                     </button>
-                    {(() => {
-                      const btn =
-                        "shrink-0 rounded-md border border-[var(--border)] px-2 py-1.5 text-xs text-[var(--foreground)] transition-transform active:scale-95 disabled:opacity-40";
-                      const idle = editing === null;
-                      return (
-                        <>
-                          <button type="button" aria-label="1つ前へ" className={btn} disabled={!idle || !canMove(deck.sections, src, -1)} onClick={() => commit(moveSlide(deck.sections, src, -1))}>↑</button>
-                          <button type="button" aria-label="1つ後ろへ" className={btn} disabled={!idle || !canMove(deck.sections, src, 1)} onClick={() => commit(moveSlide(deck.sections, src, 1))}>↓</button>
-                          <button type="button" className={btn} disabled={!idle} onClick={() => commit(duplicateSlide(deck.sections, src))}>複製</button>
-                          <button type="button" className={btn} disabled={!idle || busyKey !== null} onClick={() => setRegenerating(src)}>
-                            {busyKey === keyOf(src) ? "作成中…" : "作り直す"}
-                          </button>
-                          <button type="button" className={btn} disabled={!idle || !canRemove(deck.sections)} onClick={() => setRemoving(src)}>削除</button>
-                        </>
-                      );
-                    })()}
                   </>
                 )}
               </div>
+              {!readOnly && src && content && !isEditing && (
+                <div className="flex flex-wrap items-center gap-1.5 pl-8 text-xs">
+                  <button type="button" aria-label="1つ前へ" className={btn} disabled={!idle || !canMove(deck.sections, src, -1)} onClick={() => commit(moveSlide(deck.sections, src, -1))}>↑ 前へ</button>
+                  <button type="button" aria-label="1つ後ろへ" className={btn} disabled={!idle || !canMove(deck.sections, src, 1)} onClick={() => commit(moveSlide(deck.sections, src, 1))}>↓ 後ろへ</button>
+                  <button type="button" className={btn} disabled={!idle} onClick={() => commit(duplicateSlide(deck.sections, src))}>複製</button>
+                  <button type="button" className={btn} disabled={!idle || busyKey !== null} onClick={() => setRegenerating(src)}>
+                    {busyKey === keyOf(src) ? "作成中…" : "調べ直す"}
+                  </button>
+                  <button type="button" className={`${btn} border-red-600 text-red-600`} disabled={!idle || !canRemove(deck.sections)} onClick={() => setRemoving(src)}>削除</button>
+                </div>
+              )}
               {isEditing && content ? (
                 <SlideEditor
                   slide={content}
@@ -239,7 +253,7 @@ export function DeckSlides({
       {regenerating && (
         <ConfirmDialog
           message="このスライドの中身を、調べ直して作り直します。Web検索とAIの料金がかかり、1〜2分かかります。「元に戻す」で戻せます。"
-          confirmLabel="作り直す"
+          confirmLabel="調べ直す"
           onConfirm={() => {
             const pos = regenerating;
             setRegenerating(null);
