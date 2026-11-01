@@ -4,16 +4,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { saveFreeSlidesAction } from "@/app/decks/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FreeCanvas } from "@/components/FreeCanvas";
+import { OriginalDropdown } from "@/components/OriginalDropdown";
 import { colorSelection, readLines } from "@/lib/slides/editDom";
-import type { FreeSlide } from "@/lib/slides/elements";
+import { contentFreeSlide, type FreeSlide } from "@/lib/slides/elements";
+import type { Layout } from "@/lib/slides/layout";
+import { SLIDE_LAYOUT_LABELS, SLIDE_LAYOUTS, type SlideLayout, type Subsection } from "@/lib/slides/types";
 import { downloadFreePptx } from "@/lib/slides/download";
 import { EMPHASIS_COLORS, type EmphasisKey } from "@/lib/slides/emphasis";
 import {
   addElement,
   duplicate,
+  duplicateSlideAt,
+  insertSlide,
+  moveSlideBy,
+  newSlideId,
   placeRect,
   removeElement,
+  removeSlideAt,
   reorder,
+  replaceSlide,
   setContent,
   setShape,
   setStyle,
@@ -44,7 +53,17 @@ function slideLabel(slide: FreeSlide, index: number): string {
  * パワポ風の自由編集。スライドを要素の一覧で持ち、枠をドラッグで動かし・大きさを変え、書式パネルで文字の見た目を変える。
  * 変更はすぐ画面に反映し、少し待ってからまとめて保存する。「元に戻す」「やり直す」は画面を開いている間だけ（最大100回）
  */
-export function FreeEditor({ id, title, initialSlides }: { id: string; title: string; initialSlides: FreeSlide[] }) {
+export function FreeEditor({
+  id,
+  title,
+  initialSlides,
+  layout,
+}: {
+  id: string;
+  title: string;
+  initialSlides: FreeSlide[];
+  layout: Layout;
+}) {
   const [slides, setSlides] = useState(initialSlides);
   const [past, setPast] = useState<FreeSlide[][]>([]);
   const [future, setFuture] = useState<FreeSlide[][]>([]);
@@ -52,6 +71,9 @@ export function FreeEditor({ id, title, initialSlides }: { id: string; title: st
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [removingSlide, setRemovingSlide] = useState(false);
+  const [regenerating, setRegenerating] = useState(false); // 調べ直しの確認を出している
+  const [busyRegenerate, setBusyRegenerate] = useState(false);
   const [saveState, setSaveState] = useState<"saved" | "dirty" | "saving" | "error">("saved");
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState(false);
@@ -207,6 +229,67 @@ export function FreeEditor({ id, title, initialSlides }: { id: string; title: st
     }
   }
 
+  // ---- スライドの操作（元に戻す・やり直すの対象） ----
+  function goTo(index: number) {
+    setSlideIndex(index);
+    setSelectedId(null);
+  }
+
+  // 置き方の雛形からスライドを足す（"" は空白）。今のスライドの直後に入れる
+  function addSlide(kind: string) {
+    const newId = newSlideId(slides);
+    const fresh: FreeSlide =
+      kind === ""
+        ? { id: newId, background: slide.background, backgroundColor: slide.backgroundColor, elements: [] }
+        : contentFreeSlide(layout, { heading: "見出し", bullets: ["ここに項目を書きます"], sources: [], layout: kind as SlideLayout }, newId);
+    commit(insertSlide(slides, slideIndex, fresh));
+    goTo(slideIndex + 1);
+  }
+
+  function duplicateSlide() {
+    const { slides: next, index } = duplicateSlideAt(slides, slideIndex);
+    commit(next);
+    goTo(index);
+  }
+
+  function removeSlide() {
+    commit(removeSlideAt(slides, slideIndex));
+    goTo(Math.min(slideIndex, slides.length - 2));
+  }
+
+  function moveSlide(dir: -1 | 1) {
+    commit(moveSlideBy(slides, slideIndex, dir));
+    setSlideIndex(slideIndex + dir);
+  }
+
+  // 見出しの要素の文字（色の印を除く）。調べ直しはこの見出しの話題で行う
+  const headingText = (() => {
+    const el = slide.elements.find((e) => e.type === "text" && e.role === "heading");
+    return el && el.type === "text" ? el.text.replace(/\[\[\w+\|([^\]]*)\]\]/g, "$1").trim() : "";
+  })();
+
+  // 見出しの話題で1枚だけ調べ直し、置き方の雛形に並べ直して差し替える（手で動かした位置・足した要素はこのスライドでは消える）
+  async function regenerate() {
+    setBusyRegenerate(true);
+    setError("");
+    try {
+      const res = await fetch("/api/research/slide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, heading: headingText }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "調べ直しに失敗しました。");
+      const content: Subsection = { heading: headingText, sources: [], ...data.body };
+      commit(replaceSlide(latest.current, slideIndex, contentFreeSlide(layout, content, slide.id)));
+      setSelectedId(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusyRegenerate(false);
+    }
+  }
+
   function duplicateSelected() {
     if (!selected) return;
     const { slides: next, id: copyId } = duplicate(slides, slideIndex, selected.id);
@@ -327,16 +410,27 @@ export function FreeEditor({ id, title, initialSlides }: { id: string; title: st
               key={s.id}
               type="button"
               disabled={editingId !== null}
-              onClick={() => {
-                setSlideIndex(i);
-                setSelectedId(null);
-              }}
+              onClick={() => goTo(i)}
               className={`shrink-0 rounded-md border px-2 py-1 text-xs transition-transform active:scale-95 disabled:opacity-40 ${i === slideIndex ? "border-[var(--accent)] bg-[var(--accent)]/15" : "border-[var(--border)]"}`}
             >
               {slideLabel(s, i)}
             </button>
           ))}
         </nav>
+      </div>
+
+      {/* スライドの操作 */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="w-44">
+          <OriginalDropdown value="" onChange={addSlide} placeholder="＋ スライドを足す" options={[{ value: "", label: "空白" }, ...SLIDE_LAYOUTS.map((value) => ({ value, label: SLIDE_LAYOUT_LABELS[value] }))]} />
+        </div>
+        <button type="button" className={btn} disabled={editingId !== null || slideIndex === 0} onClick={() => moveSlide(-1)}>← 前へ</button>
+        <button type="button" className={btn} disabled={editingId !== null || slideIndex === slides.length - 1} onClick={() => moveSlide(1)}>後ろへ →</button>
+        <button type="button" className={btn} disabled={editingId !== null} onClick={duplicateSlide}>スライドを複製</button>
+        <button type="button" className={btn} disabled={editingId !== null || !headingText || busyRegenerate} onClick={() => setRegenerating(true)}>
+          {busyRegenerate ? "作成中…" : "調べ直す"}
+        </button>
+        <button type="button" className={`${btn} border-red-600 text-red-600`} disabled={editingId !== null || slides.length <= 1} onClick={() => setRemovingSlide(true)}>スライドを削除</button>
       </div>
 
       <FreeCanvas
@@ -505,6 +599,27 @@ export function FreeEditor({ id, title, initialSlides }: { id: string; title: st
         )}
       </div>
 
+      {removingSlide && (
+        <ConfirmDialog
+          message="このスライドを削除しますか？（「元に戻す」で戻せます）"
+          onConfirm={() => {
+            setRemovingSlide(false);
+            removeSlide();
+          }}
+          onCancel={() => setRemovingSlide(false)}
+        />
+      )}
+      {regenerating && (
+        <ConfirmDialog
+          message={`見出し「${headingText}」の話題で調べ直し、このスライドを作り直します。手で動かした位置や足した要素はこのスライドでは消えます。Web検索とAIの料金がかかり、1〜2分かかります。「元に戻す」で戻せます。`}
+          confirmLabel="調べ直す"
+          onConfirm={() => {
+            setRegenerating(false);
+            void regenerate();
+          }}
+          onCancel={() => setRegenerating(false)}
+        />
+      )}
       {removing && selected && (
         <ConfirmDialog
           message="この要素を削除しますか？（「元に戻す」で戻せます）"

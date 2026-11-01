@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Layout, TextBox } from "@/lib/slides/layout";
-import { renderDeck, type RenderedSlide, type SlideItem } from "@/lib/slides/render";
-import type { Deck } from "@/lib/slides/types";
+import { contentSlideItems, renderDeck, type RenderedSlide, type SlideItem } from "@/lib/slides/render";
+import type { Deck, Subsection } from "@/lib/slides/types";
 
 /**
  * 自由編集用のスライドの形。スライドを「要素の一覧」で持ち、各要素が位置・大きさ・書式を自分で持つ
@@ -150,4 +150,17 @@ export function toRenderedSlides(slides: FreeSlide[]): RenderedSlide[] {
       }
     }),
   }));
+}
+
+/**
+ * 本文スライド1枚分の中身（見出し・箇条書きなど）を、置き方の雛形に従って要素に並べた1枚にする。
+ * 空のスライドの追加（雛形から）と、調べ直した中身の差し替えで使う。中身が空の枠も要素にして、あとから書き込めるようにする
+ */
+export function contentFreeSlide(layout: Layout, content: Subsection, id: string): FreeSlide {
+  const def = layout.layouts[content.layout ?? "content"];
+  const slide = toFreeSlide(
+    { background: def.background, backgroundColor: def.backgroundColor, items: contentSlideItems(def, content, true) },
+    0,
+  );
+  return { ...slide, id, elements: slide.elements.map((el, i) => ({ ...el, id: `e${i}` })) };
 }

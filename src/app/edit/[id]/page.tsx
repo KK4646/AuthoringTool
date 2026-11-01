@@ -31,7 +31,7 @@ export default async function EditDeckPage({ params }: PageProps<"/edit/[id]">) 
       </header>
 
       {slides ? (
-        <FreeEditor id={id} title={deck.title} initialSlides={slides} />
+        <FreeEditor id={id} title={deck.title} initialSlides={slides} layout={layout} />
       ) : (
         <>
           <SwitchToFreeEditor id={id} deck={deck} layout={layout} />

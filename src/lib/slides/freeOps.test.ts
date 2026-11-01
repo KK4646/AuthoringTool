@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FreeSlide, SlideElement } from "./elements";
-import { setShape, addElement, duplicate, fitRect, newId, placeRect, removeElement, reorder, resizeRect, setContent, setRect, setStyle, SLIDE_H, SLIDE_W } from "./freeOps";
+import { duplicateSlideAt, insertSlide, moveSlideBy, removeSlideAt, replaceSlide, setShape, addElement, duplicate, fitRect, newId, placeRect, removeElement, reorder, resizeRect, setContent, setRect, setStyle, SLIDE_H, SLIDE_W } from "./freeOps";
 
 const style = { fontSize: 20, color: "FFFFFF", bold: false, align: "left" as const, valign: "top" as const };
 const text = (id: string, x = 1, y = 1): SlideElement => ({ id, type: "text", role: "free", x, y, w: 3, h: 1, text: id, style });
@@ -94,5 +94,37 @@ describe("setShape", () => {
 
   it("図形でない要素は変えない", () => {
     expect(setShape(shapes(), 0, "t", { fill: "00FF00" })[0].elements[1]).toEqual(text("t"));
+  });
+});
+
+describe("スライドの操作", () => {
+  const deck = (): FreeSlide[] => ["a", "b", "c"].map((id) => ({ id, background: "x.png", backgroundColor: "000000", elements: [] }));
+  const order = (s: FreeSlide[]) => s.map((x) => x.id);
+
+  it("入れる・消す・入れ替える", () => {
+    expect(order(insertSlide(deck(), 0, { ...deck()[0], id: "n" }))).toEqual(["a", "n", "b", "c"]);
+    expect(order(insertSlide(deck(), -1, { ...deck()[0], id: "n" }))).toEqual(["n", "a", "b", "c"]);
+    expect(order(removeSlideAt(deck(), 1))).toEqual(["a", "c"]);
+    expect(order(moveSlideBy(deck(), 0, 1))).toEqual(["b", "a", "c"]);
+    expect(moveSlideBy(deck(), 0, -1)).toEqual(deck());
+  });
+
+  it("最後の1枚は消せない", () => {
+    const one = deck().slice(0, 1);
+    expect(removeSlideAt(one, 0)).toBe(one);
+  });
+
+  it("複製は新しい id で直後に入り、中身は別のオブジェクト", () => {
+    const base = deck();
+    base[1].elements = [text("t")];
+    const { slides, index } = duplicateSlideAt(base, 1);
+    expect(index).toBe(2);
+    expect(order(slides)).toHaveLength(4);
+    expect(slides[2].id).not.toBe("b");
+    expect(slides[2].elements[0]).not.toBe(slides[1].elements[0]);
+  });
+
+  it("置き換え", () => {
+    expect(order(replaceSlide(deck(), 1, { ...deck()[0], id: "z" }))).toEqual(["a", "z", "c"]);
   });
 });

@@ -175,3 +175,44 @@ export function setShape(
     }),
   );
 }
+
+// ---- スライドそのものの操作 ----
+
+// 新しいスライドの id。今ある id と重ならない値にする
+export function newSlideId(slides: FreeSlide[]): string {
+  const used = new Set(slides.map((s) => s.id));
+  let n = slides.length;
+  while (used.has(`n${n}`)) n++;
+  return `n${n}`;
+}
+
+/** index 番目の後ろにスライドを入れる（-1 なら先頭） */
+export function insertSlide(slides: FreeSlide[], after: number, slide: FreeSlide): FreeSlide[] {
+  return [...slides.slice(0, after + 1), slide, ...slides.slice(after + 1)];
+}
+
+/** スライドを複製して直後に入れる。複製した位置（index）を一緒に返す */
+export function duplicateSlideAt(slides: FreeSlide[], index: number): { slides: FreeSlide[]; index: number } {
+  if (!slides[index]) return { slides, index };
+  const copy = { ...structuredClone(slides[index]), id: newSlideId(slides) };
+  return { slides: insertSlide(slides, index, copy), index: index + 1 };
+}
+
+/** 1枚消す。最後の1枚は消せない */
+export function removeSlideAt(slides: FreeSlide[], index: number): FreeSlide[] {
+  return slides.length <= 1 ? slides : slides.filter((_, i) => i !== index);
+}
+
+/** 1つ前・後ろと入れ替える。動かせなければそのまま */
+export function moveSlideBy(slides: FreeSlide[], index: number, dir: -1 | 1): FreeSlide[] {
+  const to = index + dir;
+  if (to < 0 || to >= slides.length) return slides;
+  const next = [...slides];
+  [next[index], next[to]] = [next[to], next[index]];
+  return next;
+}
+
+/** index 番目のスライドを別のスライドに置き換える（調べ直しの差し替え） */
+export function replaceSlide(slides: FreeSlide[], index: number, slide: FreeSlide): FreeSlide[] {
+  return slides.map((s, i) => (i === index ? slide : s));
+}
