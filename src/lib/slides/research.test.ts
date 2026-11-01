@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assembleSections, listSlideTopics, normalizeSlide } from "./research";
+import { assembleSections, attributeSources, listSlideTopics, normalizeSlide } from "./research";
 
 const outline = (heading: string, subheadings: string[] = []) => ({ heading, subheadings });
 
@@ -151,5 +151,32 @@ describe("normalizeSlide（図解）", () => {
 
   it("記法が空なら1つのコンテンツにする", () => {
     expect(normalizeSlide({ ...raw, diagram: " " }, limits)).toEqual({ layout: "content", bullets: ["a", "b", "c"] });
+  });
+});
+
+describe("attributeSources", () => {
+  const topics = [
+    { topic: "t1", heading: "仕組み" },
+    { topic: "t2", heading: "歴史" },
+  ];
+  const a = { title: "A", url: "https://a.example" };
+  const b = { title: "B", url: "https://b.example" };
+
+  it("出典を引用したブロックが属する番号の区間から、使ったスライドの見出しを付ける", () => {
+    const blocks = [
+      { text: "【1】仕組みの要点。", cited: [] },
+      { text: "仕組みの事実。", cited: [a] },
+      { text: "\n【スライド2】歴史の要点。", cited: [b] },
+      { text: "歴史の別の事実。", cited: [a] },
+    ];
+    expect(attributeSources(blocks, topics)).toEqual([
+      { ...a, usedIn: ["仕組み", "歴史"] },
+      { ...b, usedIn: ["歴史"] },
+    ]);
+  });
+
+  it("番号の見出しが無い・範囲外のときは usedIn を付けない", () => {
+    expect(attributeSources([{ text: "見出しなし", cited: [a] }], topics)).toEqual([a]);
+    expect(attributeSources([{ text: "【9】範囲外", cited: [a] }], topics)).toEqual([a]);
   });
 });

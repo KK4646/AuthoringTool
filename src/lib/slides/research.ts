@@ -56,6 +56,7 @@ function numberedTopics(topics: SlideTopic[]): string {
 async function researchAll(
   title: string,
   topics: SlideTopic[],
+  maxSearches = MAX_SEARCHES,
 ): Promise<{ notes: string; sources: Source[] }> {
   const client = createAnthropic();
   const messages: BetaMessageParam[] = [
@@ -66,7 +67,7 @@ async function researchAll(
 
 ${numberedTopics(topics)}
 
-- Web検索は${MAX_SEARCHES}回までです。複数のスライドに使える情報源をまとめて探してください
+- Web検索は${maxSearches}回までです。複数のスライドに使える情報源をまとめて探してください
 - スライドごとに「【スライド番号】」の見出しを付け、要点を日本語の箇条書き（5項目程度まで）でまとめる
 - 具体的な事実・数値・年を優先し、信頼できる情報源（公的機関・論文・大手報道など）を使う
 - 情報が古い可能性があるものは時点を明記する
@@ -81,7 +82,7 @@ ${numberedTopics(topics)}
       model: RESEARCH_MODEL,
       max_tokens: outputTokens(topics.length),
       output_config: { effort: "low" },
-      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: MAX_SEARCHES }],
+      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: maxSearches }],
       messages,
       betas: [FALLBACK_BETA],
       fallbacks: "default",
@@ -99,20 +100,54 @@ ${numberedTopics(topics)}
     throw new Error("リサーチがAIに断られました。表現を変えて試してください。");
   }
 
-  // 本文と、本文が引用した出典URLを集める（重複は除く）
-  let notes = "";
-  const sources = new Map<string, Source>();
+  // 本文と、本文が引用した出典URLを集める（重複は除く）。どのスライドの項目で引用されたかも添える
+  const blocks: CitedBlock[] = [];
   for (const block of response.content) {
     if (block.type !== "text") continue;
-    notes += block.text;
-    for (const c of block.citations ?? []) {
-      if (c.type === "web_search_result_location" && !sources.has(c.url)) {
-        sources.set(c.url, { title: c.title ?? c.url, url: c.url });
-      }
-    }
+    const cited = (block.citations ?? []).flatMap((c) =>
+      c.type === "web_search_result_location" ? [{ title: c.title ?? c.url, url: c.url }] : [],
+    );
+    blocks.push({ text: block.text, cited });
   }
 
-  return { notes, sources: [...sources.values()] };
+  return { notes: blocks.map((b) => b.text).join(""), sources: attributeSources(blocks, topics) };
+}
+
+// メモの1ブロックと、そのブロックが引用した出典
+export type CitedBlock = { text: string; cited: { title: string; url: string }[] };
+
+// 「【3】」「【スライド3】」のようなスライド番号の見出し
+const SLIDE_MARK = /【(?:スライド)?\s*(\d+)[^】]*】/g;
+
+/**
+ * 出典ごとに、使われたスライドの見出し（usedIn）を付ける。メモを「【番号】」の見出しで区切り、
+ * 出典を引用したブロックが、どの番号の区間にあるかで決める（ブロックの中に見出しがあれば、それも含める。見出しの手前が空白だけなら含めない）。
+ * 見出しの無いメモや範囲外の番号は無視し、その出典の usedIn は付けない。
+ */
+export function attributeSources(blocks: CitedBlock[], topics: SlideTopic[]): Source[] {
+  const marks: { at: number; n: number }[] = [];
+  const notes = blocks.map((b) => b.text).join("");
+  for (const m of notes.matchAll(SLIDE_MARK)) marks.push({ at: m.index ?? 0, n: Number(m[1]) });
+
+  const sources = new Map<string, Source>();
+  let offset = 0;
+  for (const block of blocks) {
+    const start = offset;
+    const end = offset + block.text.length;
+    offset = end;
+    const before = marks.filter((m) => m.at <= start).at(-1);
+    const inside = marks.filter((m) => m.at > start && m.at < end);
+    // ブロックの頭が見出しの直前の空白だけなら、前の区間には含めない
+    const leading = inside.length > 0 ? block.text.slice(0, inside[0].at - start) : block.text;
+    const numbers = [...(before && leading.trim() !== "" ? [before.n] : []), ...inside.map((m) => m.n)];
+    const headings = numbers.flatMap((n) => (topics[n - 1] ? [topics[n - 1].heading] : []));
+    for (const c of block.cited) {
+      const prev = sources.get(c.url);
+      const usedIn = [...new Set([...(prev?.usedIn ?? []), ...headings])];
+      sources.set(c.url, { title: prev?.title ?? c.title, url: c.url, ...(usedIn.length > 0 ? { usedIn } : {}) });
+    }
+  }
+  return [...sources.values()];
 }
 
 // AI が選んでよい本文の置き方。タイトルのみ・表題なしは調べた中身が載らないので、

@@ -1,9 +1,11 @@
 import { z } from "zod";
 
 // 出典1件
+// usedIn は、その出典を使ったスライドの見出し（調べた時点のもの）。古い履歴には無い
 export const SourceSchema = z.object({
   title: z.string(),
   url: z.string(),
+  usedIn: z.array(z.string()).optional(),
 });
 
 // 本文スライドの置き方（背景と文字枠の組み合わせ。config/layout.json の layouts のキー）
@@ -142,5 +144,12 @@ export function allSources(deck: Deck): Source[] {
       ...(sec.subsections ?? []).flatMap((sub) => sub.sources),
     ]),
   ];
-  return [...new Map(list.map((src) => [src.url, src])).values()];
+  // 同じ URL は1つにまとめ、使ったスライドの見出しは合わせる
+  const merged = new Map<string, Source>();
+  for (const src of list) {
+    const before = merged.get(src.url);
+    const usedIn = [...new Set([...(before?.usedIn ?? []), ...(src.usedIn ?? [])])];
+    merged.set(src.url, { ...(before ?? src), ...(usedIn.length > 0 ? { usedIn } : {}) });
+  }
+  return [...merged.values()];
 }

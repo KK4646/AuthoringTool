@@ -1,6 +1,6 @@
 import type { ContentLayout, Layout, TextBox } from "@/lib/slides/layout";
 import { splitRuns } from "@/lib/slides/emphasis";
-import { allSources, type Deck, type Subsection } from "@/lib/slides/types";
+import { allSources, type Deck, type Source, type Subsection } from "@/lib/slides/types";
 
 // 本文スライドの文字枠のキー（config/layout.json の layouts.<置き方> のキーと同じ）
 export type BoxKey =
@@ -224,7 +224,7 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
     subsections.forEach((sub, j) => slides.push(contentSlide(sub, { i, j })));
   });
 
-  // 出典（多いときは複数枚に分ける）
+  // 出典（多いときは複数枚に分ける）。どのスライドで使ったかが分かれば、題の後ろに添える
   const s = layout.sources;
   const unique = allSources(deck);
   for (let i = 0; i < unique.length; i += s.maxPerSlide) {
@@ -234,9 +234,17 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
       backgroundColor: s.backgroundColor,
       items: [
         { key: "heading", box: s.heading, kind: "text", text: i === 0 ? "出典" : "出典（続き）" },
-        { key: "body", box: s.body, kind: "list", lines: page.map((src) => `${src.title}\n${src.url}`), bullet: false },
+        { key: "body", box: s.body, kind: "list", lines: page.map((src) => `${src.title}${usedInLabel(src)}\n${src.url}`), bullet: false },
       ],
     });
   }
   return slides;
+}
+
+// 出典の題の後ろに添える、使ったスライドの見出し。長くなるので2つまで（残りは「ほか」）
+function usedInLabel(src: Source): string {
+  const used = src.usedIn ?? [];
+  if (used.length === 0) return "";
+  const shown = used.slice(0, 2).join("、");
+  return `（${shown}${used.length > 2 ? ` ほか${used.length - 2}件` : ""}）`;
 }

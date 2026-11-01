@@ -103,6 +103,16 @@ describe("allSources", () => {
     expect(allSources(deck)).toEqual([src(1), src(2), src(3), src(4)]);
   });
 
+  it("同じ URL の出典は、使ったスライドの見出しを合わせる", () => {
+    const deck = DeckSchema.parse({
+      title: "t",
+      subtitle: "",
+      sources: [{ ...src(1), usedIn: ["A"] }, { ...src(1), usedIn: ["A", "B"] }, src(2)],
+      sections: [],
+    });
+    expect(allSources(deck)).toEqual([{ ...src(1), usedIn: ["A", "B"] }, src(2)]);
+  });
+
   it("sources の無い古い形も読める", () => {
     const deck = DeckSchema.parse({ title: "t", subtitle: "", sections: [] });
     expect(deck.sources).toEqual([]);
