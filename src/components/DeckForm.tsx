@@ -7,6 +7,7 @@ import {
   countContentSlides,
   type Outline,
 } from "@/lib/slides/types";
+import type { Layout } from "@/lib/slides/layout";
 import { MAX_TEMPLATE_NAME, type Template } from "@/lib/slides/templates";
 import { saveTemplateAction } from "@/app/templates/actions";
 import { OriginalDropdown } from "@/components/OriginalDropdown";
@@ -24,7 +25,7 @@ type SectionInput = TextInput & { subs: TextInput[] };
  * タイトルと中項目（任意で小項目）を入れてリサーチを始めるフォーム。終わったらポップアップを出し、編集タブのその資料へ移る。
  * 中項目・小項目はテンプレートから埋めたり、今の内容をテンプレートとして保存したりできる
  */
-export function DeckForm({ templates }: { templates: Template[] }) {
+export function DeckForm({ templates, layout }: { templates: Template[]; layout: Layout }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -160,7 +161,7 @@ export function DeckForm({ templates }: { templates: Template[] }) {
       if (!res.ok) throw new Error(data.error ?? "リサーチに失敗しました。");
       if (!data.id) {
         // 履歴に保存できなかったときは、せめてその場でダウンロードできるようにする
-        await downloadPptx(data.deck);
+        await downloadPptx(data.deck, layout);
         throw new Error(`${data.saveError} スライドはダウンロードしました。`);
       }
       setDoneId(data.id);
@@ -179,7 +180,7 @@ export function DeckForm({ templates }: { templates: Template[] }) {
         ...SAMPLE_DECK,
         title: title.trim() || SAMPLE_DECK.title,
         subtitle: subtitle.trim() || SAMPLE_DECK.subtitle,
-      });
+      }, layout);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
