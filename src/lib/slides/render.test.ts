@@ -42,3 +42,41 @@ describe("contentSlideItems（文字の大きさの調整）", () => {
     expect(code.h).toBeLessThan(c.code!.h);
   });
 });
+
+describe("箇条書き＋コード＋図解の黒い枠", () => {
+  const layout = loadLayout();
+  const content = {
+    heading: "h",
+    layout: "content-code-diagram" as const,
+    bullets: ["要点1", "要点2"],
+    code: "a = 1\nb = 2",
+    diagram: "flowchart TD\n  A --> B",
+    sources: [],
+  };
+  const items = contentSlideItems(layout.layouts["content-code-diagram"], content);
+  const get = (key: string) => items.find((i) => i.key === key)!.box as TextBox;
+
+  it("黒い枠を一番下に敷き、右端まで広げる", () => {
+    expect(items[0].key).toBe("panel");
+    const panel = get("panel");
+    expect(panel.x + panel.w).toBeCloseTo(12.5);
+    expect(panel.fill).toBe("1E1E1E");
+    // コードの枠は下地と重ねるだけで、塗りは持たない
+    expect(get("code").fill).toBeUndefined();
+  });
+
+  it("図は黒い枠の中の、コードの右に収まる", () => {
+    const panel = get("panel");
+    const code = get("code");
+    const diagram = get("diagram");
+    expect(diagram.x).toBeGreaterThanOrEqual(code.x + code.w);
+    expect(diagram.x + diagram.w).toBeLessThanOrEqual(panel.x + panel.w);
+    expect(diagram.y).toBeGreaterThanOrEqual(panel.y);
+    expect(diagram.y + diagram.h).toBeLessThanOrEqual(panel.y + panel.h);
+  });
+
+  it("コードか図が無いスライドには黒い下地を敷かない", () => {
+    const noDiagram = contentSlideItems(layout.layouts["content-code-diagram"], { ...content, diagram: undefined });
+    expect(noDiagram.some((i) => i.key === "panel")).toBe(false);
+  });
+});

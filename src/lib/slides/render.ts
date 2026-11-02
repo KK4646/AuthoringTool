@@ -14,7 +14,8 @@ export type BoxKey =
   | "bubbleLarge"
   | "bubbleSmall"
   | "code"
-  | "diagram";
+  | "diagram"
+  | "panel";
 
 // 1枚のスライドに置く文字。list は箇条書き（1要素が1項目。出典の一覧は点なし）、text は1つの文
 // 図形・画像は自由編集（elements.ts）でだけ足される。位置と大きさだけの枠（Frame）を持つ
@@ -155,10 +156,41 @@ function stackCode(c: ContentLayout, content: Subsection): ContentLayout {
   };
 }
 
+// 右端（見出しの右端と同じ。config/layout.json の heading は x 0.8 + w 11.7）
+const PANEL_RIGHT = 12.5;
+const PANEL_PAD = 0.2; // 黒い枠の端と図の間
+
+// 箇条書き＋コード＋図解の置き方は、黒い枠（コードの枠）を右端まで広げ、その中の左にコード・右に図を入れる
+// （2026-11-02、ユーザーの指示）。箇条書きは枠の上で横幅いっぱいに使う。
+// 黒い塗りは文字を持たない「panel」の枠にして、コードの枠は塗りなしで重ねる
+function panelCodeDiagram(c: ContentLayout, original: ContentLayout): { layout: ContentLayout; panel?: TextBox } {
+  const text = c.left;
+  const code = c.code;
+  const diagram = c.diagram;
+  const fill = original.code?.fill;
+  if (!text || !code || !diagram || !fill || code.y <= text.y) return { layout: c };
+  // コード枠は元の下端まで使える高さにして、図もその中に収める
+  const bottom = (original.code?.y ?? code.y) + (original.code?.h ?? code.h);
+  const panel: TextBox = { ...code, w: PANEL_RIGHT - code.x, h: bottom - code.y, fill };
+  const x = code.x + code.w + PANEL_PAD;
+  return {
+    panel,
+    layout: {
+      ...c,
+      left: { ...text, w: PANEL_RIGHT - text.x },
+      code: { ...code, fill: undefined, h: panel.h },
+      diagram: { ...diagram, x, y: code.y + PANEL_PAD, w: PANEL_RIGHT - PANEL_PAD - x, h: panel.h - PANEL_PAD * 2 },
+    },
+  };
+}
+
 // 本文スライド1枚分の文字枠と中身の対応。pptx もプレビューもこれを描く。
 // includeEmpty を付けると中身が空の枠も返す（編集画面で空の枠に書き込めるようにするため）
 export function contentSlideItems(layoutDef: ContentLayout, content: Subsection, includeEmpty = false): SlideItem[] {
-  const c = stackCode(growParagraphs(growLists(flexDiagramLayout(layoutDef, content), content), content), content);
+  const { layout: c, panel } = panelCodeDiagram(
+    stackCode(growParagraphs(growLists(flexDiagramLayout(layoutDef, content), content), content), content),
+    layoutDef,
+  );
   const texts: [BoxKey, TextBox | undefined, string | undefined][] = [
     ["heading", c.heading, content.heading],
     ["leftLabel", c.leftLabel, content.leftLabel],
@@ -176,6 +208,8 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
     ["right", c.right, content.right],
   ];
   return [
+    // 黒い枠は一番下に敷く（中身は無い）
+    ...(panel && content.code && content.diagram ? [{ key: "panel" as const, box: panel, kind: "text" as const, text: "" }] : []),
     ...texts.flatMap(([key, box, text]) =>
       box && (text || includeEmpty) ? [{ key, box, kind: "text" as const, text: text ?? "" }] : [],
     ),

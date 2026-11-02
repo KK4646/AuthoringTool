@@ -36,6 +36,7 @@ export const ROLES = [
   "bubbleSmall",
   "code",
   "diagram",
+  "panel",
   "title",
   "subtitle",
   "free",

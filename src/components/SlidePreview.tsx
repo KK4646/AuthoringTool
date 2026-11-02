@@ -224,6 +224,8 @@ function ImageBox({ item }: { item: Extract<SlideItem, { kind: "image" }> }) {
 export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
   if (item.kind === "shape") return <ShapeBox item={item} />;
   if (item.kind === "image") return <ImageBox item={item} />;
+  // 箇条書き＋コード＋図解の黒い下地。中身は無い（編集もしない）
+  if (item.kind === "text" && item.key === "panel") return <div style={boxStyle(item.box)} />;
   const editable = editing
     ? {
         contentEditable: true,
