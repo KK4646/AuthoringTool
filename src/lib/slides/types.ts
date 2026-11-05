@@ -19,6 +19,7 @@ export const SLIDE_LAYOUTS = [
   "bubbles",
   "code",
   "diagram",
+  "diagram-full",
   "content-diagram",
   "content-code-diagram",
 ] as const;
@@ -35,6 +36,7 @@ export const SLIDE_LAYOUT_LABELS: Record<SlideLayout, string> = {
   bubbles: "吹き出しコンテンツ",
   code: "コード",
   diagram: "図解",
+  "diagram-full": "図解（全画面）",
   "content-diagram": "箇条書き＋図解",
   "content-code-diagram": "箇条書き＋コード＋図解",
 };

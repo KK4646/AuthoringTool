@@ -122,3 +122,12 @@ export function parseSpec(text: string): { ok: true; spec: DiagramSpec } | { ok:
   }
   return { ok: true, spec: parsed.data };
 }
+
+// 画面全体で見せたほうがよい図の種類（数値や位置づけが主役の図）。右に小さく置かず、1スライドを使う
+export const FULL_SLIDE_TYPES: DiagramSpec["type"][] = ["quadrant", "pie", "bar", "line"];
+
+// 図のデータの文字列が、画面全体で見せる種類か（読めないデータは false）
+export function isFullSlideType(text: string): boolean {
+  const parsed = parseSpec(text);
+  return parsed.ok && FULL_SLIDE_TYPES.includes(parsed.spec.type);
+}

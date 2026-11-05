@@ -67,14 +67,31 @@ describe("normalizeSlide", () => {
   });
 
   it("図のデータは、描けるものだけ字下げして残し、描けなければ図なしの置き方に戻す", () => {
-    const pie = JSON.stringify({ type: "pie", items: [{ label: "a", value: 1 }, { label: "b", value: 2 }] });
+    const pie = JSON.stringify({ type: "mindmap", root: "r", branches: [{ label: "a" }, { label: "b" }] });
     const ok = normalizeSlide({ ...raw, layout: "diagram", diagram: pie }, limits, () => true);
     expect(ok).toMatchObject({ layout: "diagram" });
-    expect((ok as { diagram: string }).diagram).toContain('\n  "type": "pie"');
+    expect((ok as { diagram: string }).diagram).toContain('\n  "type": "mindmap"');
     expect(normalizeSlide({ ...raw, layout: "diagram", bullets: ["a"], diagram: pie }, limits, () => false)).toEqual({
       layout: "content",
       bullets: ["a"],
     });
+  });
+
+  it("グラフ・4象限の図は、右に置く置き方でも画面全体の置き方に切り替え、箇条書きは持たない", () => {
+    const quadrant = JSON.stringify({
+      type: "quadrant",
+      xAxis: ["a", "b"],
+      yAxis: ["c", "d"],
+      points: [{ label: "p", x: 0.1, y: 0.2 }, { label: "q", x: 0.8, y: 0.9 }],
+    });
+    const flow = JSON.stringify({ type: "flow", nodes: [{ id: "a", label: "A" }, { id: "b", label: "B" }], edges: [{ from: "a", to: "b" }] });
+    for (const layout of ["diagram", "content-diagram"] as const) {
+      expect(normalizeSlide({ ...raw, layout, bullets: ["x"], diagram: quadrant }, limits)).toMatchObject({ layout: "diagram-full", bullets: [] });
+      expect(normalizeSlide({ ...raw, layout, bullets: ["x"], diagram: flow }, limits)).toMatchObject({ layout });
+    }
+    expect(normalizeSlide({ ...raw, layout: "diagram-full", bullets: ["x"], diagram: flow }, limits)).toMatchObject({ layout: "diagram-full", bullets: [] });
+    // 図が無ければ、全画面の置き方は使えない
+    expect(normalizeSlide({ ...raw, layout: "diagram-full", bullets: ["x"], diagram: "" }, limits).layout).toBe("content");
   });
 
   it("置き方で使う項目だけを残し、前後の空白と空の項目を落とし、上限で切る", () => {

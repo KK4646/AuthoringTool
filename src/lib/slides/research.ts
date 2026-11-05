@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
+import { isFullSlideType } from "@/lib/diagram/spec";
 import { canDrawDiagram } from "@/lib/diagram/render";
 import { MINDSET } from "@/lib/slides/mindset";
 import { nestLines } from "@/lib/slides/nesting";
@@ -178,6 +179,7 @@ export const AI_LAYOUTS = [
   "bubbles",
   "code",
   "diagram",
+  "diagram-full",
   "content-diagram",
   "content-code-diagram",
 ] as const;
@@ -269,10 +271,16 @@ export function normalizeSlide(
     case "code":
       if (code) return { layout: "code", bullets: bullets.slice(0, limits.maxCodeBullets), code };
       break;
+    case "diagram-full":
+      // 画面全体に図だけを置く（箇条書きは持たない）
+      if (diagram) return { layout: "diagram-full", bullets: [], diagram };
+      break;
     case "diagram":
+      if (diagram && isFullSlideType(diagram)) return { layout: "diagram-full", bullets: [], diagram };
       if (diagram) return { layout: "diagram", bullets: bullets.slice(0, limits.maxCodeBullets), diagram };
       break;
     case "content-diagram":
+      if (diagram && isFullSlideType(diagram)) return { layout: "diagram-full", bullets: [], diagram };
       if (diagram) return { layout: "content-diagram", bullets, diagram };
       break;
     case "content-code-diagram": {
@@ -304,6 +312,8 @@ function diagramChecker(): (layout: AiLayout, diagram: string) => boolean {
   return (layout, diagram) => {
     const box = layouts[layout]?.diagram;
     if (!box) return false;
+    // 全画面は枠が決まっている。左の文で幅が変わる置き方は、狭い幅・設定の幅・広い幅の3通りで確かめる
+    if (layout === "diagram-full") return canDrawDiagram(diagram, [[box.w * 100, box.h * 100]]);
     return canDrawDiagram(diagram, [Math.min(box.w, 4.9), box.w, Math.max(box.w, 7)].map((w) => [w * 100, box.h * 100]));
   };
 }
@@ -357,7 +367,8 @@ number はスライド番号です。全${topics.length}枚すべてについて
   - プログラミング・コマンド・設定ファイルなどで、書き方そのものを見せる話題（文法・書式・コマンドの一覧など）→ code
   - 手順・流れ・仕組み・原因と結果・時系列の変化など、段階やつながりを図で見せられる話題 → diagram か content-diagram
     （図の補足に要点を並べたいときは content-diagram）
-  - ただし code・diagram・content-diagram・content-code-diagram を合わせて全体の半分までにする
+  - 割合・内訳（pie）・大きさの比較（bar）・時間の変化（line）・2軸での位置づけ（quadrant）の図は、必ず diagram-full にする（右に小さく置かない）
+  - ただし code・diagram・diagram-full・content-diagram・content-code-diagram を合わせて全体の半分までにする
 - content: 見出し＋箇条書き1段。資料として読める密度にするため、bullets に見出し行を${limits.maxHeadings}項目以内（1項目全角${limits.maxHeadingChars}文字以内。
   「〜の役割」のように何についてかを示す）、details に各見出し行の下の説明行を${limits.maxDetails}行以内ずつ（details[i] が bullets[i] の説明。
   1行全角${limits.maxDetailChars}文字以内で、具体的な事実・理由・例を書く）。見出し行だけで終わらせず、全ての見出し行に説明行を付ける。
@@ -376,6 +387,8 @@ number はスライド番号です。全${topics.length}枚すべてについて
   code にコード（${limits.maxCodeLines}行以内・1行半角${limits.maxCodeLineChars}文字以内。改行と字下げはそのまま。説明は // などのコメントで短く）
 - diagram: 流れ・手順・仕組み・関係を図で見せると分かりやすいもの。左に短い説明、右に図を大きく見せる。
   bullets に${limits.maxCodeBullets}項目以内の短い説明（1項目全角${limits.maxCharsPerColumnBullet}文字以内）、diagram に図のデータ（JSON）
+- diagram-full: 画面全体に図だけを置く（見出し＋図）。数値の比較・割合・推移・2軸での位置づけなど、図そのものが主役の話題。
+  bullets は空 []、diagram に図のデータ（JSON。画面は横長なので、どの種類の図でも使える）
 - content-diagram: 左に要点の箇条書き、右に図。bullets に${limits.maxBullets}項目以内、1項目全角${limits.maxCharsPerColumnBullet}文字以内、
   diagram に図のデータ（JSON。右の枠は縦長に近いので、flow なら direction は TD にする）
 - content-code-diagram: プログラミングの話題で、仕組みの図と実際のコードの両方があると分かりやすいもの。左上に要点、左下にコード、右に図。

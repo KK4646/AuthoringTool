@@ -147,3 +147,18 @@ describe("箇条書き＋コード＋図解（コードと図を近づける）"
     expect(diagram.align).toBe("left");
   });
 });
+
+describe("全ての置き方の設定（config/layout.json）", () => {
+  it("置き方の一覧（SLIDE_LAYOUTS）のすべてに設定がある", async () => {
+    const { SLIDE_LAYOUTS } = await import("@/lib/slides/types");
+    const layouts = loadLayout().layouts;
+    for (const key of SLIDE_LAYOUTS) expect(layouts[key], key).toBeDefined();
+  });
+
+  it("図解（全画面）は、見出しと画面全体の図だけを描く", () => {
+    const c = loadLayout().layouts["diagram-full"];
+    const items = contentSlideItems(c, { heading: "h", bullets: ["使わない"], sources: [], layout: "diagram-full", diagram: "{}" });
+    expect(items.map((i) => i.key).sort()).toEqual(["diagram", "heading"]);
+    expect(items.find((i) => i.key === "diagram")!.box.w).toBeGreaterThan(11);
+  });
+});

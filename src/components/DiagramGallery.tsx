@@ -11,6 +11,7 @@ const SIZES: [number, number][] = [
   [450, 470],
   [660, 540],
   [1130, 540],
+  [1170, 570], // 図解（全画面）
 ];
 
 type Engine = "html" | "svg";
@@ -93,7 +94,7 @@ export function DiagramGallery() {
         </button>
         {custom.error && <p className="text-sm text-red-600">{custom.error}</p>}
         {custom.spec && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {SIZES.map(([W, H]) => (
               <Cell key={`${W}x${H}`} spec={custom.spec!} W={W} H={H} engine={engine} />
             ))}
@@ -104,7 +105,7 @@ export function DiagramGallery() {
       {samples.map(({ name, spec }) => (
         <section key={name} className="flex flex-col gap-3">
           <h2 className="font-semibold">{name}</h2>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {SIZES.map(([W, H]) => (
               <Cell key={`${W}x${H}`} spec={spec} W={W} H={H} engine={engine} />
             ))}
