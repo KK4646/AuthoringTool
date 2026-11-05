@@ -1,0 +1,130 @@
+import { Graph, layout } from "@dagrejs/dagre";
+import { clipDiamond, edgePath, flowToGraph, mindmapToGraph, type GEdge, type GNode } from "../graph";
+import type { DiagramSpec } from "../spec";
+import { ARROW, INK, PALE, SLIDE_BG, SHADOW, esc, frame, type Built } from "./common";
+
+// 箱と矢印の図（流れ図・相関図・マインドマップ）。箱の大きさはブラウザで実際に測り、位置は dagre で計算する。
+// 箱と矢印の文字は HTML、矢印の線と菱形は SVG。全体は枠に収まるよう拡大・縮小する（読める大きさの下限は common.ts の MIN_EFFECTIVE）
+
+const MAX_UP = 1.25;
+
+function nodeHtml(n: GNode, f: number): string {
+  const size = n.big ? f * 1.15 : f;
+  const diamond = n.shape === "diamond";
+  const pad = diamond ? `${size * 1.1}px ${size * 2.2}px` : `${size * 0.6}px ${size * 0.9}px`;
+  const bg = diamond
+    ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 6px rgba(11,20,38,.45))"><polygon points="50,2 98,50 50,98 2,50" fill="${n.fill}" stroke="${n.stroke}" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
+    : "";
+  const box = diamond ? "" : `background:${n.fill};border:3px solid ${n.stroke};border-radius:${n.shape === "round" ? "999px" : "12px"};${SHADOW}`;
+  return (
+    `<div data-node="${esc(n.id)}" data-shape="${n.shape}" style="position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;max-width:var(--maxw);min-width:min-content;overflow-wrap:normal;padding:${pad};${box}">` +
+    bg +
+    `<div data-text style="position:relative;font-weight:700;font-size:${size}px;line-height:1.3;color:${INK};text-align:center">${esc(n.label)}</div></div>`
+  );
+}
+
+type Measured = { id: string; w: number; h: number; shape: string };
+
+export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "LR"; arrows: boolean }, f: number, W: number, H: number): Built {
+  const pad = f * 0.6;
+  const html = frame(
+    W,
+    H,
+    `<div data-stage style="position:absolute;left:0;top:0;transform-origin:0 0">` +
+      `<svg data-edges style="position:absolute;left:0;top:0;overflow:visible"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${ARROW}"/></marker></defs></svg>` +
+      g.nodes.map((n) => nodeHtml(n, f)).join("") +
+      g.edges
+        .map((e, i) =>
+          e.label
+            ? `<div data-text data-elabel="${i}" style="position:absolute;left:0;top:0;width:max-content;max-width:${f * 9}px;min-width:min-content;overflow-wrap:normal;background:${SLIDE_BG};border-radius:6px;padding:${f * 0.1}px ${f * 0.4}px;font-weight:700;font-size:${f * 0.85}px;line-height:1.3;color:${PALE};text-align:center">${esc(e.label)}</div>`
+            : "",
+        )
+        .join("") +
+      `</div>`,
+  );
+
+  const adjust = (root: HTMLElement): number | false => {
+    const stage = root.querySelector<HTMLElement>("[data-stage]");
+    const svg = root.querySelector<SVGSVGElement>("[data-edges]");
+    if (!stage || !svg) return false;
+    const nodeEls = [...root.querySelectorAll<HTMLElement>("[data-node]")];
+    const labelEls = [...root.querySelectorAll<HTMLElement>("[data-elabel]")];
+
+    type Plan = { dir: "TB" | "LR"; scale: number; lw: number; lh: number; apply: () => void };
+    const plans: Plan[] = [];
+    for (const dir of ["TB", "LR"] as const) {
+      for (const widen of [1, 1.5]) {
+        // 箱の文字の折り返し幅（上下に流れる図は広め、左右に流れる図は段が増えるので狭め）
+        const maxW = Math.max(f * 5, (dir === "TB" ? Math.min(W * 0.5, f * 14) : Math.min(W * 0.3, f * 11)) * widen);
+        root.style.setProperty("--maxw", `${maxW}px`);
+        const sizes = new Map<string, Measured>();
+        for (const el of nodeEls) sizes.set(el.dataset.node!, { id: el.dataset.node!, w: el.offsetWidth, h: el.offsetHeight, shape: el.dataset.shape! });
+        const gr = new Graph({ multigraph: false });
+        gr.setGraph({ rankdir: dir, nodesep: f * 1.2, ranksep: f * 1.7, edgesep: f * 0.6, marginx: pad, marginy: pad, acyclicer: "greedy" });
+        gr.setDefaultEdgeLabel(() => ({}));
+        for (const m of sizes.values()) gr.setNode(m.id, { width: m.w, height: m.h });
+        g.edges.forEach((e, i) => {
+          const le = labelEls.find((el) => Number(el.dataset.elabel) === i);
+          if (le) gr.setEdge(e.from, e.to, { width: le.offsetWidth, height: le.offsetHeight, labelpos: "c" });
+          else gr.setEdge(e.from, e.to, {});
+        });
+        layout(gr);
+        const { width, height } = gr.graph();
+        const lw = width ?? 0;
+        const lh = height ?? 0;
+        if (lw <= 0 || lh <= 0) continue;
+        const scale = Math.min(W / lw, H / lh, MAX_UP);
+        plans.push({
+          dir,
+          scale,
+          lw,
+          lh,
+          apply: () => {
+            // 選んだ案の折り返し幅に戻してから、位置を決める（箱の大きさがその幅で測った値になるように）
+            root.style.setProperty("--maxw", `${maxW}px`);
+            const placed = new Map<string, { x: number; y: number; w: number; h: number; shape: string }>();
+            for (const el of nodeEls) {
+              const p = gr.node(el.dataset.node!);
+              const m = sizes.get(el.dataset.node!)!;
+              el.style.left = `${p.x - m.w / 2}px`;
+              el.style.top = `${p.y - m.h / 2}px`;
+              placed.set(m.id, { x: p.x, y: p.y, w: m.w, h: m.h, shape: m.shape });
+            }
+            let paths = "";
+            g.edges.forEach((e, i) => {
+              const pe = gr.edge(e.from, e.to);
+              if (!pe?.points?.length) return;
+              const pts = pe.points.map((q: { x: number; y: number }) => ({ x: q.x, y: q.y }));
+              const a = placed.get(e.from)!;
+              const b = placed.get(e.to)!;
+              if (a.shape === "diamond") pts[0] = clipDiamond(pts[0], a);
+              if (b.shape === "diamond") pts[pts.length - 1] = clipDiamond(pts[pts.length - 1], b);
+              paths += `<path d="${edgePath(pts)}" fill="none" stroke="${e.color ?? ARROW}" stroke-width="${g.arrows ? 3.5 : 4.5}" stroke-linecap="round" stroke-linejoin="round"${g.arrows ? ' marker-end="url(#arrow)"' : ""}/>`;
+              const le = labelEls.find((el) => Number(el.dataset.elabel) === i);
+              if (le && pe.x !== undefined) {
+                le.style.left = `${pe.x - le.offsetWidth / 2}px`;
+                le.style.top = `${pe.y - le.offsetHeight / 2}px`;
+              }
+            });
+            svg.setAttribute("width", String(lw));
+            svg.setAttribute("height", String(lh));
+            svg.querySelectorAll("path:not(defs path)").forEach((p) => p.remove());
+            svg.insertAdjacentHTML("beforeend", paths);
+          },
+        });
+      }
+    }
+    if (plans.length === 0) return false;
+    // 大きく収まる向きを選ぶ（向きの目安は、ほぼ同じ大きさのときだけ優先）
+    plans.sort((a, b) => b.scale * (b.dir === g.prefer ? 1.08 : 1) - a.scale * (a.dir === g.prefer ? 1.08 : 1));
+    const best = plans[0];
+    best.apply();
+    stage.style.transform = `translate(${(W - best.lw * best.scale) / 2}px, ${(H - best.lh * best.scale) / 2}px) scale(${best.scale})`;
+    return f * best.scale;
+  };
+  return { html, adjust };
+}
+
+export const buildFlow = (spec: Extract<DiagramSpec, { type: "flow" }>, f: number, W: number, H: number): Built => buildGraph(flowToGraph(spec), f, W, H);
+export const buildMindmap = (spec: Extract<DiagramSpec, { type: "mindmap" }>, f: number, W: number, H: number): Built => buildGraph(mindmapToGraph(spec), f, W, H);
+

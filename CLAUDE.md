@@ -44,7 +44,10 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
 - 図解（`diagram`）は、データ（JSON）で持つ。AI は座標を書かず、種類ごとの決まった形のデータだけを返し、座標は `src/lib/diagram/` が
   決まった計算で出して SVG にする（2026-11-05）。種類は flow（流れ図・相関図）・mindmap・timeline・sequence・steps・pie・bar・line・quadrant。
   データの形は `spec.ts` が正本。描いたあとに崩れ（文字のはみ出し・重なり）を検査し、読めない大きさになる図は失敗にする。
-  AI の返したデータは `normalizeSlide` で描けるか確かめ、描けなければ図なしの置き方に戻す。`{` で始まらない記法は古い履歴の Mermaid として今までどおり描く
+  画面では HTML+CSS の箱をブラウザで並べて測る版（`src/lib/diagram/html/`、全種類）で描き、収まらなければ文字を小さくし、それでも駄目なら
+  計算で描く SVG 版（`render.ts`）に任せる。HTML 版は `<svg><foreignObject>` に入れて SVG 文字列にし、PNG もそれから作る（`lang="ja"` と
+  `word-break: auto-phrase` で句のまとまりで折り返す。Chrome 系のみ）。サーバーとテストには DOM が無いので、AI の返したデータは
+  `normalizeSlide` が SVG 版で描けるか確かめ、描けなければ図なしの置き方に戻す。`{` で始まらない記法は古い履歴の Mermaid として今までどおり描く
 - スライドの「枠と中身」は `renderDeck()`（`src/lib/slides/render.ts`）が正本。pptx（`pptx.ts`）と詳細画面の
   プレビュー（`SlidePreview`）はどちらもこれを描くので、枠を足すときは render.ts を直す
 

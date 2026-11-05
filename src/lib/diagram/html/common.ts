@@ -42,26 +42,51 @@ export function fitsInHost(root: HTMLElement): boolean {
   return true;
 }
 
-// 並べる → 測る を、文字の大きさを変えて試す。収まる最初（いちばん大きい）の大きさの SVG 文字列を返す
-export function renderFitting(W: number, H: number, build: (f: number) => string): { svg: string; fontSize: number } | null {
+// 並べたあとの調整（位置の計算など）。実際の文字の大きさを測ってから動かしたい図（流れ図・4象限）で使う。
+// 戻り値は、画面に出るときの文字の大きさ（pt 相当の px）。置けない（読めない）なら false
+export type Built = { html: string; adjust?: (root: HTMLElement) => number | false };
+
+// 並べる → 測る を、文字の大きさを変えて試す。収まるもののうち、読める文字がいちばん大きいものの SVG 文字列を返す
+export function renderFitting(W: number, H: number, build: (f: number) => string | Built): { svg: string; fontSize: number } | null {
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;";
   document.body.appendChild(host);
   try {
+    let best: { svg: string; fontSize: number } | null = null;
     for (const f of FONT_LADDER) {
-      host.innerHTML = build(f);
+      const built = build(f);
+      const html = typeof built === "string" ? built : built.html;
+      host.innerHTML = html;
       const root = host.firstElementChild as HTMLElement | null;
       if (!root) continue;
-      if (fitsInHost(root)) {
+      let effective: number | false = f;
+      if (typeof built !== "string" && built.adjust) effective = built.adjust(root);
+      if (effective === false || effective < MIN_EFFECTIVE) continue;
+      if (!fitsInHost(root)) continue;
+      if (!best || effective > best.fontSize) {
         const xhtml = new XMLSerializer().serializeToString(root);
-        return {
-          fontSize: f,
+        best = {
+          fontSize: effective,
           svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xhtml}</foreignObject></svg>`,
         };
       }
+      // 調整が要らない図は、いちばん大きい大きさで収まった時点で決める
+      if (typeof built === "string" || !built.adjust) break;
     }
-    return null;
+    return best;
   } finally {
     host.remove();
   }
 }
+
+// 読める文字の下限（10pt 相当）。これより小さくなる図は失敗にする
+export const MIN_EFFECTIVE = 14;
+
+// 要素の「画面上の四角」
+export type Rect = { left: number; top: number; right: number; bottom: number };
+export const rectOf = (el: Element): Rect => {
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+};
+export const hit = (a: Rect, b: Rect, gap = 2): boolean =>
+  a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;

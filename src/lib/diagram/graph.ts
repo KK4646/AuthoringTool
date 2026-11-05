@@ -30,7 +30,7 @@ function sizeNode(node: GNode, f: number, maxTextW: number): { lines: string[]; 
 }
 
 // 菱形の縁まで、点 p から中心 c に向かって進めた点（dagre は外接する四角で止めるため、菱形では隙間ができる）
-function clipDiamond(p: { x: number; y: number }, c: Placed): { x: number; y: number } {
+export function clipDiamond(p: { x: number; y: number }, c: { x: number; y: number; w: number; h: number }): { x: number; y: number } {
   const a = Math.abs(p.x - c.x) / (c.w / 2);
   const b = Math.abs(p.y - c.y) / (c.h / 2);
   const d = a + b;
@@ -39,7 +39,7 @@ function clipDiamond(p: { x: number; y: number }, c: Placed): { x: number; y: nu
   return { x: p.x + (c.x - p.x) * t, y: p.y + (c.y - p.y) * t };
 }
 
-function edgePath(points: { x: number; y: number }[]): string {
+export function edgePath(points: { x: number; y: number }[]): string {
   if (points.length < 2) return "";
   const [first, ...rest] = points;
   if (rest.length === 1) return `M${first.x},${first.y} L${rest[0].x},${rest[0].y}`;
@@ -153,7 +153,10 @@ export function layoutGraph(nodes: GNode[], edges: GEdge[], f: number, W: number
   return tries[0].scene;
 }
 
-export function layoutFlow(spec: Extract<DiagramSpec, { type: "flow" }>, f: number, W: number, H: number): Scene | null {
+// 仕様から、箱と矢印の一覧にする（SVG 版・HTML 版で共通）
+export type GraphInput = { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "LR"; arrows: boolean };
+
+export function flowToGraph(spec: Extract<DiagramSpec, { type: "flow" }>): GraphInput {
   const nodes: GNode[] = spec.nodes.map((n, i) => ({
     id: n.id,
     label: n.label,
@@ -162,10 +165,10 @@ export function layoutFlow(spec: Extract<DiagramSpec, { type: "flow" }>, f: numb
     fill: n.shape === "diamond" ? PASTELS[2] : n.shape === "round" ? PASTELS[i === 0 ? 1 : 3] : PASTELS[0],
     stroke: n.shape === "diamond" ? BORDERS[2] : n.shape === "round" ? BORDERS[i === 0 ? 1 : 3] : BORDERS[0],
   }));
-  return layoutGraph(nodes, spec.edges, f, W, H, spec.direction === "LR" ? "LR" : "TB");
+  return { nodes, edges: spec.edges, prefer: spec.direction === "LR" ? "LR" : "TB", arrows: true };
 }
 
-export function layoutMindmap(spec: Extract<DiagramSpec, { type: "mindmap" }>, f: number, W: number, H: number): Scene | null {
+export function mindmapToGraph(spec: Extract<DiagramSpec, { type: "mindmap" }>): GraphInput {
   const nodes: GNode[] = [{ id: "root", label: spec.root, shape: "round", fill: "#FFFFFF", stroke: BORDERS[0], big: true }];
   const edges: GEdge[] = [];
   spec.branches.forEach((b, i) => {
@@ -178,5 +181,15 @@ export function layoutMindmap(spec: Extract<DiagramSpec, { type: "mindmap" }>, f
     });
   });
   // 木の形は、左から右に広げるほうが枠を使いやすい
-  return layoutGraph(nodes, edges, f, W, H, "LR", false);
+  return { nodes, edges, prefer: "LR", arrows: false };
+}
+
+export function layoutFlow(spec: Extract<DiagramSpec, { type: "flow" }>, f: number, W: number, H: number): Scene | null {
+  const g = flowToGraph(spec);
+  return layoutGraph(g.nodes, g.edges, f, W, H, g.prefer, g.arrows);
+}
+
+export function layoutMindmap(spec: Extract<DiagramSpec, { type: "mindmap" }>, f: number, W: number, H: number): Scene | null {
+  const g = mindmapToGraph(spec);
+  return layoutGraph(g.nodes, g.edges, f, W, H, g.prefer, g.arrows);
 }
