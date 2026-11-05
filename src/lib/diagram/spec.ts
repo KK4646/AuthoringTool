@@ -11,8 +11,10 @@ const FlowSpec = z.object({
   type: z.literal("flow"),
   // TD は上から下、LR は左から右。両方試して枠に大きく収まる方を使うので、目安でよい
   direction: z.enum(["TD", "LR"]).default("TD"),
+  // 担当・分類ごとの帯（スイムレーン）。2〜4本。使うときは、すべてのノードの lane に帯の id を指定する
+  lanes: z.array(z.object({ id, label: label(10) })).min(2).max(4).optional(),
   nodes: z
-    .array(z.object({ id, label: label(28), shape: z.enum(["box", "round", "diamond"]).default("box") }))
+    .array(z.object({ id, label: label(28), shape: z.enum(["box", "round", "diamond"]).default("box"), lane: id.optional() }))
     .min(2)
     .max(10),
   edges: z.array(z.object({ from: id, to: id, label: label(14).optional() })).min(1).max(16),
@@ -26,7 +28,7 @@ const MindmapSpec = z.object({
 
 const TimelineSpec = z.object({
   type: z.literal("timeline"),
-  events: z.array(z.object({ when: label(10), label: label(34) })).min(2).max(6),
+  events: z.array(z.object({ when: label(10), label: label(34), detail: label(44).optional() })).min(2).max(6),
 });
 
 const SequenceSpec = z.object({
@@ -88,6 +90,13 @@ export const DiagramSpecSchema = z
       }
       // どのノードも、どれかの矢印につながっていること（孤立したノードは図が散らばる）
       for (const id of ids) if (!spec.edges.some((e) => e.from === id || e.to === id)) bad(`矢印につながっていないノード: ${id}`);
+      if (spec.lanes) {
+        const laneIds = spec.lanes.map((l) => l.id);
+        if (new Set(laneIds).size !== laneIds.length) bad("帯の id が重なっています");
+        for (const n of spec.nodes) if (!n.lane || !laneIds.includes(n.lane)) bad(`ノード ${n.id} の lane が帯にありません`);
+        // 同じ帯の同じ段に多く重ねると縦に伸びすぎる
+        for (const l of laneIds) if (spec.nodes.filter((n) => n.lane === l).length > 6) bad("1つの帯のノードは6個までです");
+      } else if (spec.nodes.some((n) => n.lane)) bad("lane を使うときは lanes も書いてください");
     }
     if (spec.type === "mindmap") {
       // 葉が多いと縦に長く伸びて読めなくなる

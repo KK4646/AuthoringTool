@@ -46,10 +46,10 @@ export const SAMPLES: Record<string, object> = {
   timeline: {
     type: "timeline",
     events: [
-      { when: "1979年", label: "C with Classes が生まれる" },
-      { when: "1998年", label: "最初の国際標準 C++98" },
-      { when: "2011年", label: "C++11 で書き方が大きく進化" },
-      { when: "2020年", label: "C++20 でモジュールが入る" },
+      { when: "1979年", label: "C with Classes が生まれる", detail: "C言語にクラスの考え方を足した" },
+      { when: "1998年", label: "最初の国際標準 C++98", detail: "標準ライブラリが決まった" },
+      { when: "2011年", label: "C++11 で書き方が進化", detail: "auto やラムダ式が使える" },
+      { when: "2020年", label: "C++20 でモジュール", detail: "ヘッダに頼らない分割ができる" },
     ],
   },
   sequence: {
@@ -108,6 +108,29 @@ export const SAMPLES: Record<string, object> = {
       { label: "全面刷新", x: 0.85, y: 0.9 },
       { label: "配色の調整", x: 0.15, y: 0.2 },
       { label: "旧機能の整理", x: 0.8, y: 0.25 },
+    ],
+  },
+  swimlane: {
+    type: "flow",
+    direction: "LR",
+    lanes: [
+      { id: "u", label: "利用者" },
+      { id: "s", label: "画面" },
+      { id: "v", label: "サーバー" },
+    ],
+    nodes: [
+      { id: "a", label: "ボタンを押す", lane: "u", shape: "round" },
+      { id: "b", label: "入力を確かめる", lane: "s" },
+      { id: "c", label: "正しい？", lane: "s", shape: "diamond" },
+      { id: "d", label: "データを保存", lane: "v" },
+      { id: "e", label: "結果を見る", lane: "u", shape: "round" },
+    ],
+    edges: [
+      { from: "a", to: "b" },
+      { from: "b", to: "c" },
+      { from: "c", to: "d", label: "はい" },
+      { from: "c", to: "a", label: "いいえ" },
+      { from: "d", to: "e" },
     ],
   },
 };

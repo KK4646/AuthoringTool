@@ -52,6 +52,7 @@ export const DEV_DECK: Deck = {
         slide({ heading: "カプセル化の基本", layout: "content-diagram", bullets: ["データを隠す", "窓口だけ公開する", "中身は後から変えられる"], diagram: json("mindmap") }),
         slide({ heading: "カプセル化の進め方", layout: "diagram-full", bullets: [], diagram: json("steps") }),
         slide({ heading: "入力チェックの流れ", layout: "diagram", bullets: ["範囲外の値はセッターの中で弾く", "弾いた理由を画面に返せる"], diagram: json("flow") }),
+        slide({ heading: "処理の担当ごとの流れ", layout: "diagram-full", bullets: [], diagram: json("swimlane") }),
         slide({ heading: "対応の優先度", layout: "diagram-full", bullets: [], diagram: json("quadrant") }),
       ],
     },

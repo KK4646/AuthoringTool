@@ -20,7 +20,9 @@ export function make(r: () => number): DiagramSpec | null {
     const count = n(2, 10);
     const nodes = Array.from({ length: count }, (_, i) => ({ id: `n${i}`, label: word(), shape: pick(["box", "round", "diamond"]) }));
     const edges = Array.from({ length: count - 1 }, (_, i) => ({ from: `n${Math.floor(r() * (i + 1))}`, to: `n${i + 1}`, ...(r() < 0.5 ? { label: word().slice(0, 6) } : {}) }));
-    raw = { type, direction: pick(["TD", "LR"]), nodes, edges };
+    const lanes = r() < 0.4 ? [{ id: "l0", label: "利用者" }, { id: "l1", label: "画面" }, { id: "l2", label: "サーバー" }].slice(0, n(2, 3)) : undefined;
+    const laned = lanes ? nodes.map((nd) => ({ ...nd, lane: pick(lanes).id })) : nodes;
+    raw = { type, direction: pick(["TD", "LR"]), ...(lanes ? { lanes } : {}), nodes: laned, edges };
   } else if (type === "mindmap") {
     raw = { type, root: word(), branches: Array.from({ length: n(2, 6) }, () => ({ label: word(), children: Array.from({ length: n(0, 4) }, word) })) };
   } else if (type === "timeline") {

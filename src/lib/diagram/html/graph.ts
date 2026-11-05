@@ -1,12 +1,41 @@
 import { Graph, layout } from "@dagrejs/dagre";
 import { clipDiamond, edgePath, flowToGraph, mindmapToGraph, type GEdge, type GNode } from "../graph";
 import type { DiagramSpec } from "../spec";
+import { buildSwimlane } from "./swimlane";
 import { ARROW, INK, PALE, SLIDE_BG, SHADOW, esc, frame, type Built } from "./common";
 
 // 箱と矢印の図（流れ図・相関図・マインドマップ）。箱の大きさはブラウザで実際に測り、位置は dagre で計算する。
 // 箱と矢印の文字は HTML、矢印の線と菱形は SVG。全体は枠に収まるよう拡大・縮小する（読める大きさの下限は common.ts の MIN_EFFECTIVE）
 
 const MAX_UP = 1.25;
+
+type Box = { x: number; y: number; w: number; h: number };
+
+// 箱 a の出口から箱 b の入口まで、直角に1回ずつ折れる線（角は丸める）。ラベルは線の真ん中に置く
+export function elbowPath(a: Box, b: Box, dir: "TB" | "LR"): { d: string; label: { x: number; y: number } } {
+  const tb = dir === "TB";
+  const x1 = tb ? a.x : a.x + a.w / 2;
+  const y1 = tb ? a.y + a.h / 2 : a.y;
+  const x2 = tb ? b.x : b.x - b.w / 2;
+  const y2 = tb ? b.y - b.h / 2 : b.y;
+  const cross = tb ? x2 - x1 : y2 - y1; // 折れる側のずれ
+  if (Math.abs(cross) < 2) return { d: `M${x1},${y1} L${x2},${y2}`, label: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 } };
+  const sgn = Math.sign(cross);
+  if (tb) {
+    const ym = (y1 + y2) / 2;
+    const r = Math.min(16, Math.abs(cross) / 2, (y2 - y1) / 4);
+    return {
+      d: `M${x1},${y1} V${ym - r} Q${x1},${ym} ${x1 + sgn * r},${ym} H${x2 - sgn * r} Q${x2},${ym} ${x2},${ym + r} V${y2}`,
+      label: { x: (x1 + x2) / 2, y: ym },
+    };
+  }
+  const xm = (x1 + x2) / 2;
+  const r = Math.min(16, Math.abs(cross) / 2, (x2 - x1) / 4);
+  return {
+    d: `M${x1},${y1} H${xm - r} Q${xm},${y1} ${xm},${y1 + sgn * r} V${y2 - sgn * r} Q${xm},${y2} ${xm + r},${y2} H${x2}`,
+    label: { x: xm, y: (y1 + y2) / 2 },
+  };
+}
 
 function nodeHtml(n: GNode, f: number): string {
   const size = n.big ? f * 1.15 : f;
@@ -32,7 +61,7 @@ function nodeHtml(n: GNode, f: number): string {
 
 type Measured = { id: string; w: number; h: number; shape: string };
 
-export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "LR"; arrows: boolean }, f: number, W: number, H: number): Built {
+export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "LR"; arrows: boolean; elbow?: boolean }, f: number, W: number, H: number): Built {
   const pad = f * 0.6;
   const html = frame(
     W,
@@ -123,13 +152,18 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
               const pts = pe.points.map((q: { x: number; y: number }) => ({ x: q.x, y: q.y }));
               const a = placed.get(e.from)!;
               const b = placed.get(e.to)!;
+              // 進む向きの矢印は、直角に折れる線にする（流れ図の見やすさのため）。戻る矢印と木の線は dagre の曲線のまま
+              const forward = g.elbow && (dir === "TB" ? b.y > a.y + 1 : b.x > a.x + 1);
+              const elbow = forward ? elbowPath(a, b, dir) : null;
               if (a.shape === "diamond") pts[0] = clipDiamond(pts[0], a);
               if (b.shape === "diamond") pts[pts.length - 1] = clipDiamond(pts[pts.length - 1], b);
-              paths += `<path d="${edgePath(pts)}" fill="none" stroke="${e.color ?? ARROW}" stroke-width="${g.arrows ? 3.5 : 4.5}" stroke-linecap="round" stroke-linejoin="round"${g.arrows ? ' marker-end="url(#arrow)"' : ""}/>`;
+              paths += `<path d="${elbow ? elbow.d : edgePath(pts)}" fill="none" stroke="${e.color ?? ARROW}" stroke-width="${g.arrows ? 3.5 : 4.5}" stroke-linecap="round" stroke-linejoin="round"${g.arrows ? ' marker-end="url(#arrow)"' : ""}/>`;
               const le = labelEls.find((el) => Number(el.dataset.elabel) === i);
               if (le && pe.x !== undefined) {
-                le.style.left = `${pe.x - le.offsetWidth / 2}px`;
-                le.style.top = `${pe.y - le.offsetHeight / 2}px`;
+                const cx = elbow ? elbow.label.x : pe.x;
+                const cy = elbow ? elbow.label.y : pe.y;
+                le.style.left = `${cx - le.offsetWidth / 2}px`;
+                le.style.top = `${cy - le.offsetHeight / 2}px`;
               }
             });
             svg.setAttribute("width", String(lw));
@@ -151,6 +185,7 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
   return { html, adjust };
 }
 
-export const buildFlow = (spec: Extract<DiagramSpec, { type: "flow" }>, f: number, W: number, H: number): Built => buildGraph(flowToGraph(spec), f, W, H);
+export const buildFlow = (spec: Extract<DiagramSpec, { type: "flow" }>, f: number, W: number, H: number): Built =>
+  spec.lanes ? buildSwimlane(spec, f, W, H) : buildGraph({ ...flowToGraph(spec), elbow: true }, f, W, H);
 export const buildMindmap = (spec: Extract<DiagramSpec, { type: "mindmap" }>, f: number, W: number, H: number): Built => buildGraph(mindmapToGraph(spec), f, W, H);
 
