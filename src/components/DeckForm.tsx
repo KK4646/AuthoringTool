@@ -10,6 +10,7 @@ import {
 } from "@/lib/slides/types";
 import type { Layout } from "@/lib/slides/layout";
 import { MAX_TEMPLATE_NAME, type Template } from "@/lib/slides/templates";
+import { DEV_TEMPLATE, isDevTrigger } from "@/lib/slides/devTemplate";
 import { saveTemplateAction } from "@/app/templates/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { TemplateList } from "@/components/TemplateList";
@@ -273,6 +274,23 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
     );
   }
 
+  // 開発用: タイトルが「dev」で Enter を押すと、題材・ターゲット・構成を一度に入れ、全部の枠を開く
+  function applyDevTemplate() {
+    setTitle(DEV_TEMPLATE.title);
+    setSubtitle(DEV_TEMPLATE.subtitle);
+    setTarget(DEV_TEMPLATE.target);
+    setUrlInputs(DEV_TEMPLATE.urls.length > 0 ? DEV_TEMPLATE.urls.map((text) => ({ id: nextId.current++, text })) : [{ id: nextId.current++, text: "" }]);
+    setSectionInputs(
+      DEV_TEMPLATE.sections.map((o) => ({
+        id: nextId.current++,
+        text: o.heading,
+        subs: o.subheadings.map((text) => ({ id: nextId.current++, text })),
+      })),
+    );
+    setProposal(null);
+    setStep(3);
+  }
+
   function openSaveTemplate() {
     // 選んだテンプレートがあればその名前を入れておく（そのまま保存すると上書き）
     setTemplateName(templates.find((t) => t.id === templateId)?.name ?? "");
@@ -406,6 +424,13 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
           required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            // 日本語入力の変換確定の Enter では動かさない
+            if (e.key === "Enter" && !e.nativeEvent.isComposing && isDevTrigger(title)) {
+              e.preventDefault();
+              applyDevTemplate();
+            }
+          }}
         />
       </label>
 
