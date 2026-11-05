@@ -59,7 +59,9 @@ async function researchAll(
   title: string,
   topics: SlideTopic[],
   maxSearches = MAX_SEARCHES,
+  context: { target?: string; urls?: string[] } = {},
 ): Promise<{ notes: string; sources: Source[] }> {
+  const urls = context.urls ?? [];
   const client = createAnthropic();
   const messages: BetaMessageParam[] = [
     {
@@ -70,7 +72,7 @@ async function researchAll(
 ${numberedTopics(topics)}
 
 - Web検索は${maxSearches}回までです。複数のスライドに使える情報源をまとめて探してください
-- スライドごとに「【スライド番号】」の見出しを付け、要点を日本語の箇条書き（5項目程度まで）でまとめる
+${context.target ? `- 資料を読む人は「${context.target}」です。その人に合う言葉と深さで要点を選ぶ\n` : ""}${urls.length > 0 ? `- 次のページは必ず読み（web_fetch）、内容を取り入れてください。足りない部分だけ検索で補う\n${urls.map((u) => `  - ${u}`).join("\n")}\n` : ""}- スライドごとに「【スライド番号】」の見出しを付け、要点を日本語の箇条書き（5項目程度まで）でまとめる
 - 具体的な事実・数値・年を優先し、信頼できる情報源（公的機関・論文・大手報道など）を使う
 - 情報が古い可能性があるものは時点を明記する
 - プログラミングなどコードで示すと分かりやすい話題は、短いコード例もメモに含める
@@ -84,7 +86,12 @@ ${numberedTopics(topics)}
       model: RESEARCH_MODEL,
       max_tokens: outputTokens(topics.length),
       output_config: { effort: "low" },
-      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: maxSearches }],
+      tools: [
+        { type: "web_search_20260209", name: "web_search", max_uses: maxSearches },
+        ...(urls.length > 0
+          ? [{ type: "web_fetch_20260318" as const, name: "web_fetch" as const, max_uses: urls.length }]
+          : []),
+      ],
       messages,
       betas: [FALLBACK_BETA],
       fallbacks: "default",
@@ -112,7 +119,10 @@ ${numberedTopics(topics)}
     blocks.push({ text: block.text, cited });
   }
 
-  return { notes: blocks.map((b) => b.text).join(""), sources: attributeSources(blocks, topics) };
+  // 読ませたURLは、引用として返ってこなくても出典に入れる
+  const sources = attributeSources(blocks, topics);
+  for (const url of urls) if (!sources.some((x) => x.url === url)) sources.push({ title: url, url });
+  return { notes: blocks.map((b) => b.text).join(""), sources };
 }
 
 // メモの1ブロックと、そのブロックが引用した出典
@@ -371,7 +381,7 @@ export type ResearchStage = "research" | "compose";
 export async function researchDeck(req: ResearchRequest, onStage?: (stage: ResearchStage) => void): Promise<Deck> {
   const topics = listSlideTopics(req.sections);
   onStage?.("research");
-  const { notes, sources } = await researchAll(req.title, topics);
+  const { notes, sources } = await researchAll(req.title, topics, MAX_SEARCHES, req);
   onStage?.("compose");
   const bodies = await composeSlides(req.title, topics, notes);
   return {

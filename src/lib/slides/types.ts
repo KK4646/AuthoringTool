@@ -117,6 +117,9 @@ export const OutlineListSchema = z
 export const ResearchRequestSchema = z.object({
   title: z.string().trim().min(1, "タイトルを入力してください"),
   subtitle: z.string().trim().default(""),
+  // 誰に向けた資料か（任意）と、取り入れてほしいページのURL（任意・履歴には残さず、作るときだけ使う）
+  target: z.string().trim().default(""),
+  urls: z.array(z.url("URLの形が正しくありません")).max(5, "URLは5つまでです").default([]),
   sections: OutlineListSchema,
 });
 

@@ -18,7 +18,7 @@ export default async function EditDeckPage({ params }: PageProps<"/edit/[id]">) 
 
   return (
     // 自由編集は枠をドラッグするので、PC では広く取る（共通ルールの「スマホ幅に寄せる」の例外。段階2）
-    <main className={`mx-auto flex w-full flex-col gap-6 px-4 py-6 ${slides ? "max-w-md lg:max-w-4xl" : "max-w-md"}`}>
+    <main className="flex w-full flex-col gap-6 px-4 py-6 md:px-8">
       <Link
         href="/edit"
         className="w-fit rounded-lg border border-[var(--border)] px-3 py-1 text-xs transition-transform hover:border-[var(--accent)] active:scale-95"

@@ -35,8 +35,19 @@ describe("ResearchRequestSchema", () => {
     expect(r).toEqual({
       title: "テーマ",
       subtitle: "",
+      target: "",
+      urls: [],
       sections: [outline("A"), outline("B", ["B1"])],
     });
+  });
+
+  it("ターゲットとURLは任意。URLの形が違うか6つ以上は断る", () => {
+    const base = { title: "t", sections: [outline("A")] };
+    const ok = ResearchRequestSchema.parse({ ...base, target: " 初心者 ", urls: ["https://example.com/a"] });
+    expect(ok.target).toBe("初心者");
+    expect(ResearchRequestSchema.safeParse({ ...base, urls: ["example.com"] }).success).toBe(false);
+    const six = Array.from({ length: 6 }, (_, i) => `https://example.com/${i}`);
+    expect(ResearchRequestSchema.safeParse({ ...base, urls: six }).success).toBe(false);
   });
 
   it("小項目の数・本文スライドの合計に上限は無い", () => {

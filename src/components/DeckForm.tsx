@@ -37,10 +37,16 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
+  const [target, setTarget] = useState("");
+  const [urlInputs, setUrlInputs] = useState<TextInput[]>([{ id: 1000, text: "" }]);
+  const [step, setStep] = useState(0); // 0:題材 1:ターゲット 2:ソース 3:構成
+  const [proposing, setProposing] = useState(false);
+  const [proposal, setProposal] = useState<{ sections: Outline[]; comment: string } | null>(null);
+  const [proposalError, setProposalError] = useState("");
   const [sectionInputs, setSectionInputs] = useState<SectionInput[]>([
     { id: 0, text: "", subs: [] },
   ]);
-  const nextId = useRef(1); // 入力欄ごとの識別番号
+  const nextId = useRef(1001); // 入力欄ごとの識別番号
   const [loading, setLoading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [stage, setStage] = useState<"research" | "compose" | "save">("research");
@@ -71,7 +77,42 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
     }))
     .filter((o) => o.heading !== "");
   const slideCount = countContentSlides(sections);
+  const urls = urlInputs.map((u) => u.text.trim()).filter(Boolean);
+  const badUrl = urls.find((u) => !/^https?:\/\/\S+$/.test(u));
   const canSubmit = title.trim() !== "" && sections.length > 0 && !loading;
+
+  // 構成の提案をもらう。指定した構成があれば残したまま、足したほうがよい項目を提案してもらう
+  async function handlePropose() {
+    setProposing(true);
+    setProposal(null);
+    setProposalError("");
+    try {
+      const res = await fetch("/api/outline", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, target, urls, sections }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "提案に失敗しました。");
+      setProposal(data);
+    } catch (e) {
+      setProposalError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProposing(false);
+    }
+  }
+
+  function adoptProposal() {
+    if (!proposal) return;
+    setSectionInputs(
+      proposal.sections.map((o) => ({
+        id: nextId.current++,
+        text: o.heading,
+        subs: o.subheadings.map((text) => ({ id: nextId.current++, text })),
+      })),
+    );
+    setProposal(null);
+  }
 
   function addSection() {
     setSectionInputs((list) => [...list, { id: nextId.current++, text: "", subs: [] }]);
@@ -165,7 +206,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       const res = await fetch("/api/research", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, subtitle, sections }),
+        body: JSON.stringify({ title, subtitle, target, urls, sections }),
       });
       // 入力の誤りやログイン切れは、ふつうの JSON で返ってくる
       if (!res.ok || !res.body) {
@@ -217,8 +258,32 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
     }
   }
 
+  const STEPS = ["題材", "ターゲット", "ソース", "構成"];
+  const canNext = step === 0 ? title.trim() !== "" : step === 2 ? !badUrl : true;
+
   return (
     <div className="flex flex-col gap-5">
+      {/* 段階の表示。押して戻れるのは入力済みの段階だけ */}
+      <ol className="flex flex-wrap gap-2 text-sm">
+        {STEPS.map((label, i) => (
+          <li key={label}>
+            <button
+              type="button"
+              disabled={i > step}
+              onClick={() => setStep(i)}
+              className={`rounded-full border px-4 py-1.5 transition-transform active:scale-95 disabled:opacity-40 ${
+                i === step
+                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                  : "border-[var(--border)]"
+              }`}
+            >
+              {i + 1}. {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {step === 0 && (<>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">
           1枚目のスライドタイトル（テーマ）
@@ -243,8 +308,67 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         />
       </label>
 
+      </>)}
+
+      {step === 1 && (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">ターゲット（任意・誰に向けた資料か）</span>
+          <input
+            className={inputClass}
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            placeholder="例: プログラミング初心者の大学1年生"
+          />
+          <span className="text-xs text-[var(--muted)]">
+            書くと、言葉づかいと説明の深さをその人に合わせます。空のままでも進めます。
+          </span>
+        </label>
+      )}
+
+      {step === 2 && (
+        <div className="flex flex-col gap-2 text-sm">
+          <span className="font-medium">ソース（任意・取り入れてほしいページのURL、5つまで）</span>
+          {urlInputs.map((u) => (
+            <div key={u.id} className="flex items-center gap-2">
+              <input
+                className={inputClass}
+                value={u.text}
+                onChange={(e) =>
+                  setUrlInputs((list) => list.map((x) => (x.id === u.id ? { ...x, text: e.target.value } : x)))
+                }
+                placeholder="https://"
+                inputMode="url"
+              />
+              <button
+                type="button"
+                className="shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs transition-transform active:scale-95 disabled:opacity-30"
+                onClick={() => setUrlInputs((list) => list.filter((x) => x.id !== u.id))}
+                disabled={urlInputs.length === 1}
+                aria-label="このURLを取り除く"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          {urlInputs.length < 5 && (
+            <button
+              type="button"
+              className="w-fit rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-transform hover:border-[var(--accent)] active:scale-[0.98]"
+              onClick={() => setUrlInputs((list) => [...list, { id: nextId.current++, text: "" }])}
+            >
+              ＋ URLを追加
+            </button>
+          )}
+          {badUrl && <p className="text-sm text-red-600">「{badUrl}」は http:// か https:// で始まるURLにしてください。</p>}
+        </div>
+      )}
+
+      {step === 3 && (<>
       <div className="flex flex-col gap-2 text-sm">
-        <span className="font-medium">中項目</span>
+        <span className="font-medium">構成（中項目・小項目）</span>
+        <span className="text-xs text-[var(--muted)]">
+          入れた構成はそのまま守ります。「提案をもらう」で、足したほうがよい項目を提案できます。空のまま提案をもらうと、題材とターゲットから構成を作ります。
+        </span>
         {templates.length > 0 && (
           // ドロップダウンは既定で全幅なので、親で幅を止める（共通ルール「トグルの横幅」）
           <div className="max-w-xs">
@@ -367,6 +491,47 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         />
       )}
 
+      <div className="flex flex-col gap-2 text-sm">
+        <button
+          type="button"
+          className="w-fit rounded-full border border-[var(--accent)] px-5 py-2 text-sm text-[var(--accent)] transition-transform active:scale-95 disabled:opacity-50"
+          onClick={handlePropose}
+          disabled={proposing || loading}
+        >
+          {proposing ? "提案を考えています…" : sections.length > 0 ? "構成の提案をもらう" : "構成を提案してもらう"}
+        </button>
+        {proposalError && <p className="text-sm text-red-600">{proposalError}</p>}
+        {proposal && (
+          <div className="flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3">
+            <p>{proposal.comment}</p>
+            <ol className="list-decimal pl-6">
+              {proposal.sections.map((o, i) => {
+                const isNew = !sections.some((x) => x.heading === o.heading);
+                return (
+                  <li key={i}>
+                    {o.heading}
+                    {isNew && <span className="ml-2 rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs text-[var(--accent-foreground)]">追加</span>}
+                    {o.subheadings.length > 0 && (
+                      <ul className="list-disc pl-5 text-[var(--muted)]">
+                        {o.subheadings.map((sub, j) => <li key={j}>{sub}</li>)}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setProposal(null)} className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95">
+                使わない
+              </button>
+              <button type="button" onClick={adoptProposal} className="rounded-full bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95">
+                この構成にする
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
@@ -385,7 +550,28 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         </button>
       </div>
 
-      {sections.length > 0 && (
+      </>)}
+
+      {/* 段階の移動。最後の段階では「作る」ボタンが次へ進む役を兼ねる */}
+      <div className="flex gap-2">
+        {step > 0 && (
+          <button type="button" onClick={() => setStep(step - 1)} className="rounded-full border border-[var(--border)] px-5 py-2 text-sm transition-transform active:scale-95">
+            戻る
+          </button>
+        )}
+        {step < 3 && (
+          <button
+            type="button"
+            onClick={() => setStep(step + 1)}
+            disabled={!canNext}
+            className="rounded-full bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+          >
+            {(step === 1 && target.trim() === "") || (step === 2 && urls.length === 0) ? "スキップ" : "次へ"}
+          </button>
+        )}
+      </div>
+
+      {step === 3 && sections.length > 0 && (
         <p className="text-sm text-[var(--muted)]">
           本文スライド {slideCount}枚
         </p>

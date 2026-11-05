@@ -11,6 +11,8 @@ export type Tab = {
   Icon: (props: { active: boolean; size?: number }) => ReactNode;
   /** 選択中かどうかを自前で決めたいタブだけ書く。省略時は href の前方一致 */
   match?: (pathname: string) => boolean;
+  /** 一番よく使う入口として、他より大きく目立つボタンで出す（PCは縦並びの先頭、スマホは1.5倍の幅） */
+  primary?: boolean;
 };
 
 /**
@@ -41,6 +43,21 @@ export function BottomTabBar() {
           {TABS.map((tab) => {
             const { href, label, Icon } = tab;
             const active = isActive(tab);
+            if (tab.primary) {
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={`mx-1 my-1.5 flex flex-[1.5] flex-col items-center justify-center gap-0.5 rounded-2xl bg-[var(--accent)] px-2 py-2 text-xs font-bold text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out active:scale-95 ${
+                    active ? "ring-2 ring-[var(--accent)]/40 ring-offset-2" : ""
+                  }`}
+                >
+                  <Icon active size={26} />
+                  {label}
+                </Link>
+              );
+            }
             return (
               <Link
                 key={href}
@@ -79,6 +96,21 @@ export function BottomTabBar() {
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);
+          if (tab.primary) {
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`mb-3 flex items-center gap-3 rounded-2xl bg-[var(--accent)] px-4 py-4 text-left text-[22px] font-bold text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out hover:brightness-95 active:scale-95 ${
+                  active ? "ring-2 ring-[var(--accent)]/40 ring-offset-2" : ""
+                }`}
+              >
+                <Icon active size={33} />
+                {label}
+              </Link>
+            );
+          }
           return (
             <Link
               key={href}
