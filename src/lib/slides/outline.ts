@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { MINDSET } from "@/lib/slides/mindset";
 import { OutlineListSchema, type Outline } from "@/lib/slides/types";
 
 // 構成の提案は検索なしの短い作業なので、安い Haiku を使う
@@ -44,6 +45,8 @@ export async function proposeOutline(req: OutlineRequest): Promise<OutlinePropos
         role: "user",
         content: `プレゼン資料の構成（中項目と、必要なら小項目）を提案してください。
 
+${MINDSET}
+
 題材: ${req.title}
 ターゲット: ${req.target || "（指定なし。題材から推測する）"}
 参考にするページ: ${req.urls.length > 0 ? req.urls.join(", ") : "（なし）"}
@@ -56,7 +59,7 @@ ${draft}
 - 指定した中項目・小項目は、文言も順番も変えずにすべて残す（厳守）
 - そのうえで、ターゲットと題材から見て足りない項目があれば、追加する項目だけを適切な位置に差し込む
 - 追加は多くても3項目まで。要らなければ追加しない`
-    : `- 起承転結や、導入・本論・まとめの流れで、ターゲットが理解しやすい順に並べる
+    : `- 見る人の悩み・困りごとから始め、それがどう解決され何が得られるか（成果）へ進む順に並べる。項目名も、作業内容ではなく見る人の成果が伝わる言い方にする
 - 中項目は4〜7個ほど。小項目は必要なものだけ`
 }
 - comment には、構成の狙いと${hasDraft ? "追加した項目とその理由" : "この並びにした理由"}を、日本語で3文以内で書く`,

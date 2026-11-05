@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
+import { MINDSET } from "@/lib/slides/mindset";
 import { nestLines } from "@/lib/slides/nesting";
 import { loadLayout } from "@/lib/slides/layout";
 import type { Deck, Outline, ResearchRequest, Section, Source, Subsection } from "@/lib/slides/types";
@@ -72,8 +73,11 @@ async function researchAll(
 
 ${numberedTopics(topics)}
 
+${MINDSET}
+
 - Web検索は${maxSearches}回までです。複数のスライドに使える情報源をまとめて探してください
 ${context.target ? `- 資料を読む人は「${context.target}」です。その人に合う言葉と深さで要点を選ぶ\n` : ""}${urls.length > 0 ? `- 次のページは必ず読み（web_fetch）、内容を取り入れてください。足りない部分だけ検索で補う\n${urls.map((u) => `  - ${u}`).join("\n")}\n` : ""}- スライドごとに「【スライド番号】」の見出しを付け、要点を日本語の箇条書き（5項目程度まで）でまとめる
+- 各スライドで、見る人の悩みや得られる成果につながる情報を優先して集める
 - 具体的な事実・数値・年を優先し、信頼できる情報源（公的機関・論文・大手報道など）を使う
 - 情報が古い可能性があるものは時点を明記する
 - プログラミングなどコードで示すと分かりやすい話題は、短いコード例もメモに含める
@@ -313,6 +317,8 @@ async function composeSlides(
 
 ${numberedTopics(topics)}
 
+${MINDSET}
+
 次のリサーチメモをもとに、スライドごとに置き方（layout）を選び、その置き方の項目を埋めてください。
 number はスライド番号です。全${topics.length}枚すべてについて作ってください。
 
@@ -326,7 +332,9 @@ number はスライド番号です。全${topics.length}枚すべてについて
   - ただし code・diagram・content-diagram・content-code-diagram を合わせて全体の半分までにする
 - content: 見出し＋箇条書き1段。資料として読める密度にするため、bullets に見出し行を${limits.maxHeadings}項目以内（1項目全角${limits.maxHeadingChars}文字以内。
   「〜の役割」のように何についてかを示す）、details に各見出し行の下の説明行を${limits.maxDetails}行以内ずつ（details[i] が bullets[i] の説明。
-  1行全角${limits.maxDetailChars}文字以内で、具体的な事実・理由・例を書く）。見出し行だけで終わらせず、全ての見出し行に説明行を付ける
+  1行全角${limits.maxDetailChars}文字以内で、具体的な事実・理由・例を書く）。見出し行だけで終わらせず、全ての見出し行に説明行を付ける。
+  各見出しの最後の説明行は「つまり、〜ということ」の形で、その見出しの内容を見る人にとっての意味に抽象化して要約する
+  （例: 「つまり、必要な部分だけを外に見せて、壊されたくない部分は守れるということ」）
 - two-content: 2つのまとまりを左右2段で並べる。bullets（左）と right（右）にそれぞれ${limits.maxBullets}項目以内、
   1項目全角${limits.maxCharsPerColumnBullet}文字以内
 - comparison: 2つのものを比べる話題（AとBの違い・長所と短所・昔と今など）。leftLabel / rightLabel に比べるものの名前
