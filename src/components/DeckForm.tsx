@@ -515,7 +515,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
               <span className="w-8 shrink-0" />
               <button
                 type="button"
-                className="h-5 flex-1 rounded-md border border-[var(--border)] text-xs leading-none transition-transform active:scale-[0.98]"
+                className="h-10 flex-1 rounded-md border border-[var(--border)] text-xs leading-none transition-[transform,background-color,border-color] hover:border-[var(--accent)] hover:bg-[var(--accent)]/10 hover:text-[var(--accent)] active:scale-[0.98]"
                 onClick={() => addSub(s.id)}
               >
                 ＋小項目を追加
