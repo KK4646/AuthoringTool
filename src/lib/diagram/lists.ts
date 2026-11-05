@@ -26,8 +26,11 @@ export function layoutTimeline(spec: Spec<"timeline">, f: number, W: number, H: 
     spec.events.forEach((e, i) => {
       const cx = pad + colW * (i + 0.5);
       const c = i % PASTELS.length;
-      prims.push({ k: "text", x: cx, y: pad + whenH / 2, lines: [e.when], size: f, weight: 700, fill: PALE, anchor: "middle" });
-      prims.push({ k: "circle", cx, cy: axisY, r: f * 0.5, fill: PASTELS[c], stroke: BORDERS[c], sw: 3 });
+      const pw = textWidth(e.when, f) + f * 1.2;
+      prims.push({ k: "rect", x: cx - pw / 2, y: pad, w: pw, h: whenH, rx: whenH / 2, fill: PASTELS[c], shadow: true });
+      prims.push({ k: "text", x: cx, y: pad + whenH / 2, lines: [e.when], size: f, weight: 700, fill: INK, anchor: "middle" });
+      blocks.push({ x: cx - pw / 2, y: pad, w: pw, h: whenH });
+      prims.push({ k: "circle", cx, cy: axisY, r: f * 0.55, fill: PASTELS[c], stroke: BORDERS[c], sw: 4, shadow: true });
       prims.push({ k: "text", x: cx, y: axisY + f * 0.9 + (labels[i]!.length * f * 0.9 * LINE_HEIGHT) / 2, lines: labels[i]!, size: f * 0.9, weight: 700, fill: PALE, anchor: "middle" });
       blocks.push({ x: cx - f * 0.5, y: axisY - f * 0.5, w: f, h: f });
     });
@@ -53,8 +56,11 @@ export function layoutTimeline(spec: Spec<"timeline">, f: number, W: number, H: 
   rows.forEach((r, i) => {
     const cy = r.y + r.h / 2;
     const c = i % PASTELS.length;
-    prims.push({ k: "text", x: pad + whenW, y: cy, lines: [r.e.when], size: f, weight: 700, fill: PALE, anchor: "end" });
-    prims.push({ k: "circle", cx: lineX, cy, r: f * 0.5, fill: PASTELS[c], stroke: BORDERS[c], sw: 3 });
+    const pw = textWidth(r.e.when, f) + f * 1.2;
+    prims.push({ k: "rect", x: pad + whenW + f * 0.3 - pw, y: cy - f * 0.8, w: pw, h: f * 1.6, rx: f * 0.8, fill: PASTELS[c], shadow: true });
+    prims.push({ k: "text", x: pad + whenW, y: cy, lines: [r.e.when], size: f, weight: 700, fill: INK, anchor: "end" });
+    blocks.push({ x: pad + whenW + f * 0.3 - pw, y: cy - f * 0.8, w: pw, h: f * 1.6 });
+    prims.push({ k: "circle", cx: lineX, cy, r: f * 0.55, fill: PASTELS[c], stroke: BORDERS[c], sw: 4, shadow: true });
     prims.push({ k: "text", x: textX, y: cy, lines: r.lines, size: f, weight: 700, fill: PALE, anchor: "start" });
     blocks.push({ x: lineX - f * 0.5, y: cy - f * 0.5, w: f, h: f });
   });
@@ -84,13 +90,13 @@ export function layoutSteps(spec: Spec<"steps">, f: number, W: number, H: number
     const x = horizontal ? pad + i * (cardW + gap) : pad;
     const y = horizontal ? pad : pad + i * (cardH + gap);
     const k = i % PASTELS.length;
-    prims.push({ k: "rect", x, y, w: cardW, h: cardH, rx: 14, fill: PASTELS[k], stroke: BORDERS[k], sw: 2 });
+    prims.push({ k: "rect", x, y, w: cardW, h: cardH, rx: 14, fill: PASTELS[k], stroke: BORDERS[k], sw: 3, shadow: true });
     blocks.push({ x, y, w: cardW, h: cardH });
     // 番号の丸：横並びは上、縦並びは左
     const r = f * 0.85;
     const nx = horizontal ? x + cardW / 2 : x + f * 0.8 + r;
     const ny = horizontal ? y + f * 0.6 + r : y + cardH / 2;
-    prims.push({ k: "circle", cx: nx, cy: ny, r, fill: INK });
+    prims.push({ k: "circle", cx: nx, cy: ny, r, fill: INK, stroke: BORDERS[k], sw: 3 });
     prims.push({ k: "text", x: nx, y: ny, lines: [String(i + 1)], size: f, weight: 700, fill: PALE, anchor: "middle" });
     const tx = horizontal ? x + cardW / 2 : nx + r + f * 0.8;
     const anchor = horizontal ? "middle" : "start";
@@ -145,7 +151,7 @@ export function layoutSequence(spec: Spec<"sequence">, f: number, W: number): Sc
     const k = i % PASTELS.length;
     prims.push({ k: "path", d: `M${x},${lifeTop} L${x},${bottom}`, stroke: ARROW, sw: 2, dash: "8 8" });
     const w = Math.min(colW - f * 0.4, maxLineWidth(actorLines[i]!, f) + f * 1.2);
-    prims.push({ k: "rect", x: x - w / 2, y: pad, w, h: actorH, rx: 10, fill: PASTELS[k], stroke: BORDERS[k], sw: 2 });
+    prims.push({ k: "rect", x: x - w / 2, y: pad, w, h: actorH, rx: 10, fill: PASTELS[k], stroke: BORDERS[k], sw: 3, shadow: true });
     prims.push({ k: "text", x, y: pad + actorH / 2, lines: actorLines[i]!, size: f, weight: 700, fill: INK, anchor: "middle" });
     blocks.push({ x: x - w / 2, y: pad, w, h: actorH });
   });

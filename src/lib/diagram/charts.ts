@@ -36,6 +36,15 @@ export function layoutPie(spec: Spec<"pie">, f: number, W: number, H: number): S
     angle = a2;
   });
 
+  // 真ん中をくり抜いてドーナツにし、合計を入れる
+  const hole = r * 0.52;
+  prims.push({ k: "circle", cx, cy, r: hole, fill: "#24365A" });
+  const totalText = fmt(total, spec.unit === "%" ? "" : spec.unit);
+  if (spec.unit !== "%" && textWidth(totalText, f * 1.1) < hole * 1.6) {
+    prims.push({ k: "text", x: cx, y: cy - f * 0.55, lines: ["合計"], size: f * 0.8, weight: 700, fill: "#A9C4EE", anchor: "middle" });
+    prims.push({ k: "text", x: cx, y: cy + f * 0.6, lines: [totalText], size: f * 1.1, weight: 700, fill: PALE, anchor: "middle" });
+  }
+
   // 凡例
   const lx = side ? pad + D + gap : pad;
   const lw = W - lx - pad;
@@ -86,8 +95,9 @@ export function layoutBar(spec: Spec<"bar">, f: number, W: number, H: number): S
     const len = max > 0 ? Math.max(6, (it.value / max) * barMax) : 6;
     const k = i % PASTELS.length;
     prims.push({ k: "text", x: pad + labelW, y: cy, lines: labels[i]!, size: f, weight: 700, fill: PALE, anchor: "end" });
-    prims.push({ k: "rect", x: barX, y: cy - barH / 2, w: len, h: barH, rx: 8, fill: PASTELS[k], stroke: BORDERS[k], sw: 2 });
-    prims.push({ k: "text", x: barX + len + f * 0.5, y: cy, lines: [valueTexts[i]], size: f, weight: 700, fill: PALE, anchor: "start" });
+    prims.push({ k: "rect", x: barX, y: cy - barH / 2, w: barMax, h: barH, rx: 8, fill: "#2D4472" });
+    prims.push({ k: "rect", x: barX, y: cy - barH / 2, w: len, h: barH, rx: 8, fill: PASTELS[k], stroke: BORDERS[k], sw: 2, shadow: true });
+    prims.push({ k: "text", x: barX + barMax + f * 0.5, y: cy, lines: [valueTexts[i]], size: f, weight: 700, fill: PALE, anchor: "start" });
   });
   return { w: W, h: total, prims, blocks: [] };
 }
@@ -116,9 +126,18 @@ export function layoutLine(spec: Spec<"line">, f: number, W: number, H: number):
     prims.push({ k: "path", d: `M${pad},${gy} L${W - pad},${gy}`, stroke: i === 0 ? ARROW : "#3F557F", sw: i === 0 ? 3 : 2, dash: i === 0 ? undefined : "6 8" });
   }
   const pts = spec.points.map((p, i) => ({ x: pad + slotW * (i + 0.5), y: yOf(p.value) }));
-  prims.push({ k: "path", d: pts.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" "), stroke: ARROW, sw: 4 });
+  // 線の下を薄く塗る
+  prims.push({
+    k: "path",
+    d: `${pts.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" ")} L${pts[n - 1].x},${bottom} L${pts[0].x},${bottom} Z`,
+    fill: ARROW,
+    opacity: 0.16,
+  });
+  prims.push({ k: "path", d: pts.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" "), stroke: ARROW, sw: 4.5 });
+  const top1 = vs.indexOf(Math.max(...vs));
   pts.forEach((p, i) => {
-    prims.push({ k: "circle", cx: p.x, cy: p.y, r: f * 0.42, fill: PASTELS[0], stroke: BORDERS[0], sw: 3 });
+    // 一番大きい点だけ橙で大きく見せる
+    prims.push({ k: "circle", cx: p.x, cy: p.y, r: f * (i === top1 ? 0.6 : 0.45), fill: PASTELS[i === top1 ? 2 : 0], stroke: BORDERS[i === top1 ? 2 : 0], sw: 3, shadow: true });
     const vw = textWidth(values[i], f * 0.9) + f * 0.4;
     prims.push({ k: "rect", x: p.x - vw / 2, y: p.y - f * 1.15 - f * 0.55, w: vw, h: f * 1.1, rx: 6, fill: "#24365A" });
     prims.push({ k: "text", x: p.x, y: p.y - f * 1.15, lines: [values[i]], size: f * 0.9, weight: 700, fill: PALE, anchor: "middle" });
@@ -146,6 +165,13 @@ export function layoutQuadrant(spec: Spec<"quadrant">, f: number, W: number, H: 
   if (px1 - px0 < f * 8 || py1 - py0 < f * 6) return null;
   const plot: Box = { x: px0, y: py0, w: px1 - px0, h: py1 - py0 };
   prims.push({ k: "rect", x: plot.x, y: plot.y, w: plot.w, h: plot.h, rx: 12, fill: "#2D4472", stroke: ARROW, sw: 2 });
+  // 4つの区画に薄く色を敷く（右上が一番濃い）
+  const hw = plot.w / 2;
+  const hh = plot.h / 2;
+  const tints = [["#7FC6DA", 0.1, 0, 0], ["#8FD1B5", 0.22, hw, 0], ["#B4BECE", 0.06, 0, hh], ["#E6B58A", 0.12, hw, hh]] as const;
+  for (const [color, opacity, ox, oy] of tints) {
+    prims.push({ k: "rect", x: plot.x + ox + 1, y: plot.y + oy + 1, w: hw - 2, h: hh - 2, rx: 10, fill: color, opacity });
+  }
   prims.push({ k: "path", d: `M${plot.x + plot.w / 2},${plot.y} L${plot.x + plot.w / 2},${plot.y + plot.h}`, stroke: "#5B76A8", sw: 2, dash: "8 8" });
   prims.push({ k: "path", d: `M${plot.x},${plot.y + plot.h / 2} L${plot.x + plot.w},${plot.y + plot.h / 2}`, stroke: "#5B76A8", sw: 2, dash: "8 8" });
   // 軸の名前
@@ -188,7 +214,7 @@ export function layoutQuadrant(spec: Spec<"quadrant">, f: number, W: number, H: 
     );
     if (!ok) return null;
     taken.push(ok.box);
-    prims.push({ k: "circle", cx: d.x, cy: d.y, r: dot, fill: PASTELS[i % PASTELS.length], stroke: BORDERS[i % BORDERS.length], sw: 3 });
+    prims.push({ k: "circle", cx: d.x, cy: d.y, r: dot, fill: PASTELS[i % PASTELS.length], stroke: BORDERS[i % BORDERS.length], sw: 3, shadow: true });
     prims.push({ k: "text", x: ok.x, y: ok.y, lines, size: fs, weight: 700, fill: PALE, anchor: ok.anchor });
   }
   return { w: W, h: H, prims, blocks: [{ x: plot.x, y: plot.y, w: plot.w, h: plot.h }] };

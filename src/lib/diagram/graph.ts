@@ -6,7 +6,7 @@ import type { DiagramSpec } from "./spec";
 // 箱と矢印の図（流れ図・相関図・マインドマップ）。位置は dagre が計算し、箱の大きさは文字から決める
 
 export type GNode = { id: string; label: string; shape: "box" | "round" | "diamond"; fill: string; stroke: string; big?: boolean };
-export type GEdge = { from: string; to: string; label?: string };
+export type GEdge = { from: string; to: string; label?: string; color?: string };
 
 type Placed = { node: GNode; lines: string[]; x: number; y: number; w: number; h: number };
 
@@ -113,7 +113,7 @@ function layoutOnce(
     const b = placed.get(e.to)!;
     if (a.node.shape === "diamond") pts[0] = clipDiamond(pts[0], a);
     if (b.node.shape === "diamond") pts[pts.length - 1] = clipDiamond(pts[pts.length - 1], b);
-    prims.push({ k: "path", d: edgePath(pts), stroke: ARROW, sw: 3.5, arrow: arrows });
+    prims.push({ k: "path", d: edgePath(pts), stroke: e.color ?? ARROW, sw: arrows ? 3.5 : 4.5, arrow: arrows });
     const ls = labelSize.get(`${e.from}\0${e.to}`);
     if (ls && pe.x !== undefined) {
       labelPrims.push({ k: "rect", x: pe.x - ls.w / 2, y: pe.y - ls.h / 2, w: ls.w, h: ls.h, rx: 6, fill: SLIDE_BG });
@@ -125,9 +125,9 @@ function layoutOnce(
     const { node, x, y, w, h, lines } = p;
     const stroke = node.stroke;
     if (node.shape === "diamond") {
-      prims.push({ k: "polygon", points: [[x, y - h / 2], [x + w / 2, y], [x, y + h / 2], [x - w / 2, y]], fill: node.fill, stroke, sw: 2 });
+      prims.push({ k: "polygon", points: [[x, y - h / 2], [x + w / 2, y], [x, y + h / 2], [x - w / 2, y]], fill: node.fill, stroke, sw: 3, shadow: true });
     } else {
-      prims.push({ k: "rect", x: x - w / 2, y: y - h / 2, w, h, rx: node.shape === "round" ? h / 2 : 12, fill: node.fill, stroke, sw: 2 });
+      prims.push({ k: "rect", x: x - w / 2, y: y - h / 2, w, h, rx: node.shape === "round" ? h / 2 : 12, fill: node.fill, stroke, sw: 3, shadow: true });
     }
     prims.push({ k: "text", x, y, lines, size: node.big ? f * 1.15 : f, weight: 700, fill: INK, anchor: "middle" });
     blocks.push({ x: x - w / 2, y: y - h / 2, w, h });
@@ -158,22 +158,23 @@ export function layoutFlow(spec: Extract<DiagramSpec, { type: "flow" }>, f: numb
     id: n.id,
     label: n.label,
     shape: n.shape,
-    fill: n.shape === "diamond" ? PASTELS[2] : PASTELS[i % 2 === 0 ? 0 : 1],
-    stroke: n.shape === "diamond" ? BORDERS[2] : BORDERS[i % 2 === 0 ? 0 : 1],
+    // 判断（ひし形）は橙、始まりと終わり（round）は緑と紫、ふつうの箱は青
+    fill: n.shape === "diamond" ? PASTELS[2] : n.shape === "round" ? PASTELS[i === 0 ? 1 : 3] : PASTELS[0],
+    stroke: n.shape === "diamond" ? BORDERS[2] : n.shape === "round" ? BORDERS[i === 0 ? 1 : 3] : BORDERS[0],
   }));
   return layoutGraph(nodes, spec.edges, f, W, H, spec.direction === "LR" ? "LR" : "TB");
 }
 
 export function layoutMindmap(spec: Extract<DiagramSpec, { type: "mindmap" }>, f: number, W: number, H: number): Scene | null {
-  const nodes: GNode[] = [{ id: "root", label: spec.root, shape: "round", fill: PASTELS[0], stroke: BORDERS[0], big: true }];
+  const nodes: GNode[] = [{ id: "root", label: spec.root, shape: "round", fill: "#FFFFFF", stroke: BORDERS[0], big: true }];
   const edges: GEdge[] = [];
   spec.branches.forEach((b, i) => {
     const c = (i + 1) % PASTELS.length;
     nodes.push({ id: `b${i}`, label: b.label, shape: "round", fill: PASTELS[c], stroke: BORDERS[c] });
-    edges.push({ from: "root", to: `b${i}` });
+    edges.push({ from: "root", to: `b${i}`, color: BORDERS[c] });
     b.children.forEach((label, j) => {
       nodes.push({ id: `b${i}c${j}`, label, shape: "box", fill: PASTELS[c], stroke: BORDERS[c] });
-      edges.push({ from: `b${i}`, to: `b${i}c${j}` });
+      edges.push({ from: `b${i}`, to: `b${i}c${j}`, color: BORDERS[c] });
     });
   });
   // 木の形は、左から右に広げるほうが枠を使いやすい

@@ -10,10 +10,11 @@ export const PASTELS = ["#DCE8FA", "#DDF3EA", "#FBE8D8", "#EDE3F7", "#FAF1C9", "
 export const BORDERS = ["#9DB9E6", "#8FD1B5", "#E6B58A", "#BBA4E0", "#D9C46A", "#E39AB4", "#7FC6DA", "#B4BECE"];
 
 export type Prim =
-  | { k: "rect"; x: number; y: number; w: number; h: number; rx: number; fill: string; stroke?: string; sw?: number }
-  | { k: "polygon"; points: [number, number][]; fill: string; stroke?: string; sw?: number }
-  | { k: "circle"; cx: number; cy: number; r: number; fill: string; stroke?: string; sw?: number }
-  | { k: "path"; d: string; fill?: string; stroke?: string; sw?: number; arrow?: boolean; dash?: string }
+  // shadow は柔らかい影（浮いて見せる）、opacity は塗りの透け具合
+  | { k: "rect"; x: number; y: number; w: number; h: number; rx: number; fill: string; stroke?: string; sw?: number; shadow?: boolean; opacity?: number }
+  | { k: "polygon"; points: [number, number][]; fill: string; stroke?: string; sw?: number; shadow?: boolean; opacity?: number }
+  | { k: "circle"; cx: number; cy: number; r: number; fill: string; stroke?: string; sw?: number; shadow?: boolean; opacity?: number }
+  | { k: "path"; d: string; fill?: string; stroke?: string; sw?: number; arrow?: boolean; dash?: string; opacity?: number }
   // y は文字の塊の中心。複数行は lines に分けて持つ
   | {
       k: "text";
@@ -86,16 +87,19 @@ export const minFont = (scene: Scene): number =>
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const n = (v: number) => String(Math.round(v * 100) / 100);
 
+const fx = (p: { shadow?: boolean; opacity?: number }) =>
+  `${p.shadow ? ' filter="url(#shadow)"' : ""}${p.opacity !== undefined ? ` fill-opacity="${p.opacity}"` : ""}`;
+
 function primSvg(p: Prim): string {
   switch (p.k) {
     case "rect":
-      return `<rect x="${n(p.x)}" y="${n(p.y)}" width="${n(p.w)}" height="${n(p.h)}" rx="${n(p.rx)}" fill="${p.fill}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw ?? 2}"` : ""}/>`;
+      return `<rect x="${n(p.x)}" y="${n(p.y)}" width="${n(p.w)}" height="${n(p.h)}" rx="${n(p.rx)}" fill="${p.fill}"${fx(p)}${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw ?? 2}"` : ""}/>`;
     case "polygon":
-      return `<polygon points="${p.points.map(([x, y]) => `${n(x)},${n(y)}`).join(" ")}" fill="${p.fill}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw ?? 2}" stroke-linejoin="round"` : ""}/>`;
+      return `<polygon points="${p.points.map(([x, y]) => `${n(x)},${n(y)}`).join(" ")}" fill="${p.fill}"${fx(p)}${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw ?? 2}" stroke-linejoin="round"` : ""}/>`;
     case "circle":
-      return `<circle cx="${n(p.cx)}" cy="${n(p.cy)}" r="${n(p.r)}" fill="${p.fill}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw ?? 2}"` : ""}/>`;
+      return `<circle cx="${n(p.cx)}" cy="${n(p.cy)}" r="${n(p.r)}" fill="${p.fill}"${fx(p)}${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw ?? 2}"` : ""}/>`;
     case "path":
-      return `<path d="${p.d}" fill="${p.fill ?? "none"}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw ?? 3.5}" stroke-linecap="round" stroke-linejoin="round"` : ""}${p.dash ? ` stroke-dasharray="${p.dash}"` : ""}${p.arrow ? ' marker-end="url(#arrow)"' : ""}/>`;
+      return `<path d="${p.d}" fill="${p.fill ?? "none"}"${p.opacity !== undefined ? ` fill-opacity="${p.opacity}"` : ""}${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw ?? 3.5}" stroke-linecap="round" stroke-linejoin="round"` : ""}${p.dash ? ` stroke-dasharray="${p.dash}"` : ""}${p.arrow ? ' marker-end="url(#arrow)"' : ""}/>`;
     case "text": {
       const lh = p.size * LINE_HEIGHT;
       const top = p.y - (p.lines.length * lh) / 2 + lh / 2;
@@ -125,7 +129,7 @@ export function toSvg(scene: Scene, W: number, H: number, align: DiagramAlign = 
   const ty = (H - scene.h * s) / 2;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}">` +
-    `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${ARROW}"/></marker></defs>` +
+    `<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#0B1426" flood-opacity="0.45"/></filter><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${ARROW}"/></marker></defs>` +
     `<g transform="translate(${n(tx)} ${n(ty)}) scale(${n(s)})">${scene.prims.map(primSvg).join("")}</g></svg>`
   );
 }
