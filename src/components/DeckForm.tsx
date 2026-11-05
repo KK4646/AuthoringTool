@@ -259,16 +259,10 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   }
 
   const STEPS = ["題材", "ターゲット", "ソース", "構成"];
-  // 段階ごとの色（slide-app だけ色を豊富にする方針）
-  const STEP_COLORS = ["var(--c-sky)", "var(--c-violet)", "var(--c-teal)", "var(--c-pink)"];
-  const stepColor = STEP_COLORS[step];
   const canNext = step === 0 ? title.trim() !== "" : step === 2 ? !badUrl : true;
 
   return (
-    <div
-      className="flex flex-col gap-5 rounded-2xl border-2 bg-[var(--background)]/80 p-4 md:p-6"
-      style={{ borderColor: stepColor }}
-    >
+    <div className="flex flex-col gap-5">
       {/* 段階の表示。押して戻れるのは入力済みの段階だけ */}
       <ol className="flex flex-wrap gap-2 text-sm">
         {STEPS.map((label, i) => (
@@ -277,8 +271,11 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
               type="button"
               disabled={i > step}
               onClick={() => setStep(i)}
-              style={{ borderColor: STEP_COLORS[i], ...(i === step ? { background: STEP_COLORS[i], color: "#fff" } : { color: STEP_COLORS[i] }) }}
-              className="rounded-full border-2 px-4 py-1.5 font-medium transition-transform active:scale-95 disabled:opacity-40"
+              className={`rounded-full border px-4 py-1.5 transition-transform active:scale-95 disabled:opacity-40 ${
+                i === step
+                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                  : "border-[var(--border)]"
+              }`}
             >
               {i + 1}. {label}
             </button>
@@ -538,7 +535,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
-          className="rounded-full bg-gradient-to-r from-[var(--primary-from)] to-[var(--primary-to)] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-transform active:scale-95 disabled:opacity-50"
+          className="rounded-full bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
           onClick={handleResearch}
           disabled={!canSubmit}
         >
@@ -567,7 +564,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
             type="button"
             onClick={() => setStep(step + 1)}
             disabled={!canNext}
-            style={{ background: stepColor }} className="rounded-full px-6 py-2 text-sm font-medium text-white transition-transform active:scale-95 disabled:opacity-50"
+            className="rounded-full bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
           >
             {(step === 1 && target.trim() === "") || (step === 2 && urls.length === 0) ? "スキップ" : "次へ"}
           </button>
