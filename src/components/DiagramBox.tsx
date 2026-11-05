@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { isSpecText } from "@/lib/diagram/spec";
-import { renderSpecText } from "@/lib/diagram/render";
+import { parseSpec } from "@/lib/diagram/spec";
+import { renderAuto } from "@/lib/diagram/html";
 import { DIAGRAM_BUCKET, DIAGRAM_PX_PER_INCH, diagramKey, diagramPath, quoteEdgeLabels } from "@/lib/slides/diagram";
 import type { TextBox } from "@/lib/slides/layout";
 import { createClient } from "@/lib/supabase/client";
@@ -240,7 +241,9 @@ const fitScale = (d: { w: number; h: number }, box: TextBox) => Math.min(box.w /
 async function renderSvg(code: string, box: TextBox): Promise<string> {
   // データ（JSON）の図は自前の描画で、古い履歴の Mermaid の記法は今までどおり mermaid で描く
   if (isSpecText(code)) {
-    const result = renderSpecText(code, box.w * 100, box.h * 100, box.align);
+    const parsed = parseSpec(code);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const result = renderAuto(parsed.spec, box.w * 100, box.h * 100, box.align);
     if (!result.ok) throw new Error(result.error);
     return result.svg;
   }
