@@ -12,6 +12,7 @@ import type { Layout } from "@/lib/slides/layout";
 import { MAX_TEMPLATE_NAME, type Template } from "@/lib/slides/templates";
 import { saveTemplateAction } from "@/app/templates/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { TemplateList } from "@/components/TemplateList";
 import { Modal } from "@/components/Modal";
 
 const inputClass =
@@ -697,6 +698,10 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         </button>
       </div>
 
+      <section className="flex flex-col gap-3">
+        <h2 className="font-semibold">テンプレートの管理</h2>
+        <TemplateList templates={templates} />
+      </section>
       </>)}
 
       {step >= 3 && sections.length > 0 && (

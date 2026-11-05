@@ -1,7 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DeckForm } from "@/components/DeckForm";
-import { TemplateList } from "@/components/TemplateList";
 import { loadLayout } from "@/lib/slides/layout";
 import { listTemplates } from "@/lib/slides/templates";
 
@@ -16,13 +15,8 @@ export default async function HomePage() {
       </header>
       <DeckForm templates={templates} layout={loadLayout()} />
 
-      {/* 設定タブを外したので、テンプレートの管理とログアウトはここに置く（2026-10-29、ユーザーの指示） */}
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">中項目のテンプレートの管理</h2>
-        <TemplateList templates={templates} />
-      </section>
-
-      <form action="/auth/signout" method="post">
+      {/* スマホはタブバーにログアウトが無いので、ここに置く。PC は左のタブの一番下 */}
+      <form action="/auth/signout" method="post" className="md:hidden">
         <button className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95">
           ログアウト
         </button>

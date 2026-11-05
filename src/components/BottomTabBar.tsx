@@ -27,7 +27,8 @@ export type Tab = {
  * この部品は全アプリ共通(正本は db-schemas/shared)。どのタブを出すかは
  * 各アプリの src/lib/tabs.ts に書く。
  */
-export function BottomTabBar() {
+/** footer を渡すと、PC の縦並びサイドバーの一番下に置く（ログアウトなど。スマホのバーには出さない） */
+export function BottomTabBar({ footer }: { footer?: ReactNode }) {
   const pathname = usePathname();
   // 目立つタブがあるアプリは、ほかのタブも大きめにして釣り合いを取る
   const big = TABS.some((t) => t.primary);
@@ -129,6 +130,7 @@ export function BottomTabBar() {
             </Link>
           );
         })}
+        {footer && <div className="mt-auto pb-4">{footer}</div>}
       </nav>
     </>
   );

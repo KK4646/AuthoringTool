@@ -51,7 +51,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               : "flex flex-1 flex-col"
           }
         >
-          {user && <BottomTabBar />}
+          {user && (
+            <BottomTabBar
+              footer={
+                <form action="/auth/signout" method="post">
+                  <button className="w-full rounded-full border border-[var(--border)] px-4 py-2.5 text-base transition-transform active:scale-95 hover:border-[var(--accent)]">
+                    ログアウト
+                  </button>
+                </form>
+              }
+            />
+          )}
           <div
             className={
               user
