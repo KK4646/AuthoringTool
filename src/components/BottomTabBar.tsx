@@ -29,6 +29,8 @@ export type Tab = {
  */
 export function BottomTabBar() {
   const pathname = usePathname();
+  // 目立つタブがあるアプリは、ほかのタブも大きめにして釣り合いを取る
+  const big = TABS.some((t) => t.primary);
 
   function isActive(tab: Tab) {
     if (tab.match) return tab.match(pathname);
@@ -63,7 +65,7 @@ export function BottomTabBar() {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-1 flex-col items-center gap-1 pb-3 pt-2.5 text-xs transition-[color,transform] duration-150 ease-out active:scale-90 ${
+                className={`relative flex flex-1 flex-col items-center gap-1 pb-3 pt-2.5 ${big ? "text-sm" : "text-xs"} transition-[color,transform] duration-150 ease-out active:scale-90 ${
                   active
                     ? "font-semibold text-[var(--accent)]"
                     : "text-[var(--muted)] hover:text-[var(--accent)]"
@@ -78,11 +80,11 @@ export function BottomTabBar() {
                 />
                 {/* アイコン背景。選択中はアクセント色を薄く敷く */}
                 <span
-                  className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
+                  className={`flex ${big ? "h-10 w-16" : "h-8 w-14"} items-center justify-center rounded-full transition-colors ${
                     active ? "bg-[var(--accent)]/12" : "bg-transparent"
                   }`}
                 >
-                  <Icon active={active} size={26} />
+                  <Icon active={active} size={big ? 30 : 26} />
                 </span>
                 {label}
               </Link>
@@ -116,13 +118,13 @@ export function BottomTabBar() {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-full px-3 py-2.5 text-left text-[15px] transition-colors duration-150 ease-out ${
+              className={`flex items-center gap-3 rounded-full px-4 ${big ? "py-4 text-xl" : "py-2.5 text-[15px]"} text-left transition-colors duration-150 ease-out ${
                 active
                   ? "bg-[var(--accent)]/12 font-semibold text-[var(--accent)]"
                   : "text-[var(--muted)] hover:bg-[var(--accent)]/8 hover:text-[var(--accent)]"
               }`}
             >
-              <Icon active={active} size={22} />
+              <Icon active={active} size={big ? 30 : 22} />
               {label}
             </Link>
           );
