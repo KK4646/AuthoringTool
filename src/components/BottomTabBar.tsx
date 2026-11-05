@@ -94,7 +94,7 @@ export function BottomTabBar() {
       </nav>
 
       {/* PC: メインコンテンツの左側に並ぶ縦並びサイドバー(区切り線なし、画面最左には固定しない) */}
-      <nav className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-1 p-4 pt-8 md:flex ${TABS.some((t) => t.primary) ? "w-72" : "w-56"}`}>
+      <nav className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-1 p-4 md:flex ${big ? "w-72 pt-20" : "w-56 pt-8"}`}>
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);
