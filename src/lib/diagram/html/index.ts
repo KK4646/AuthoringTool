@@ -4,6 +4,11 @@ import { renderSpec } from "../render";
 import type { DiagramAlign } from "../scene";
 import { renderFitting, type Built } from "./common";
 import { buildBar } from "./bar";
+import { buildCycle } from "./cycle";
+import { buildFunnel } from "./funnel";
+import { buildMatrix } from "./matrix";
+import { buildStats } from "./stats";
+import { buildVenn } from "./venn";
 import { buildLine } from "./line";
 import { buildFlow, buildMindmap } from "./graph";
 import { buildPie } from "./pie";
@@ -26,6 +31,11 @@ const BUILDERS: Partial<Record<DiagramSpec["type"], Builder>> = {
   sequence: buildSequence as Builder,
   flow: buildFlow as Builder,
   mindmap: buildMindmap as Builder,
+  cycle: buildCycle as Builder,
+  matrix: buildMatrix as Builder,
+  stats: buildStats as Builder,
+  funnel: buildFunnel as Builder,
+  venn: buildVenn as Builder,
 };
 
 export function renderAuto(spec: DiagramSpec, W: number, H: number, align: DiagramAlign = "center"): RenderResult {

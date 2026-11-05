@@ -2,7 +2,7 @@ import { layoutBar, layoutLine, layoutPie, layoutQuadrant } from "./charts";
 import { layoutFlow, layoutMindmap } from "./graph";
 import { layoutSequence, layoutSteps, layoutTimeline } from "./lists";
 import { fitScale, minFont, toSvg, validate, type DiagramAlign, type Scene } from "./scene";
-import { parseSpec, type DiagramSpec } from "./spec";
+import { HTML_ONLY_TYPES, parseSpec, type DiagramSpec } from "./spec";
 
 // 図のデータを SVG にする入口。座標は決まった計算だけで作り、崩れがないか調べてから返す。
 // 崩れた場合は文字の大きさを変えてやり直し、どれも駄目なら失敗として返す（壊れた図は出さない）
@@ -32,6 +32,13 @@ function layoutOf(spec: DiagramSpec, f: number, W: number, H: number): Scene | n
       return layoutLine(spec, f, W, H);
     case "quadrant":
       return layoutQuadrant(spec, f, W, H);
+    // HTML 版だけの種類（SVG 版は持たない）
+    case "cycle":
+    case "matrix":
+    case "stats":
+    case "funnel":
+    case "venn":
+      return null;
   }
 }
 
@@ -76,5 +83,7 @@ export function renderSpecText(text: string, W: number, H: number, align: Diagra
 export function canDrawDiagram(text: string, sizes: number[][]): boolean {
   const parsed = parseSpec(text);
   if (!parsed.ok) return false;
+  // HTML 版だけの種類は、サーバーでは描けるかを確かめられない。データの形が正しければ通し、画面で描く
+  if (HTML_ONLY_TYPES.includes(parsed.spec.type)) return true;
   return sizes.every(([W, H]) => renderSpec(parsed.spec, W, H).ok);
 }

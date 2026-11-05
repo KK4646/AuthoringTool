@@ -133,4 +133,45 @@ export const SAMPLES: Record<string, object> = {
       { from: "d", to: "e" },
     ],
   },
+  cycle: {
+    type: "cycle",
+    center: "改善サイクル",
+    steps: [
+      { title: "計画", text: "目標と手順を決める" },
+      { title: "実行", text: "決めた手順で進める" },
+      { title: "確認", text: "結果を数字で見る" },
+      { title: "改善", text: "次の計画に生かす" },
+    ],
+  },
+  matrix: {
+    type: "matrix",
+    columns: ["知る", "試す", "続ける", "広める"],
+    rows: [
+      { label: "行動", cells: ["記事を読む", "無料版を使う", "毎週使う", "仲間に教える"] },
+      { label: "気持ち", cells: ["興味がある", "不安もある", "手応えがある", "誇らしい"] },
+      { label: "課題", cells: ["情報が多い", "使い方が不明", "習慣化が難しい", "伝え方に迷う"] },
+    ],
+  },
+  stats: {
+    type: "stats",
+    items: [
+      { value: "120件", label: "手作業の集計", note: "月あたりの件数" },
+      { value: "18件", label: "自動化後", note: "確認だけが残った" },
+      { value: "85%", label: "削減できた割合" },
+    ],
+  },
+  funnel: {
+    type: "funnel",
+    levels: [
+      { label: "記事を見た人", value: "1000" },
+      { label: "資料を請求した人", value: "300" },
+      { label: "相談した人", value: "80" },
+      { label: "契約した人", value: "20" },
+    ],
+  },
+  venn: {
+    type: "venn",
+    sets: ["好きなこと", "得意なこと", "求められること"],
+    overlap: "天職",
+  },
 };

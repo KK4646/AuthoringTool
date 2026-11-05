@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { canDrawDiagram, renderSpecText } from "./render";
 import { SAMPLES } from "./samples";
-import { isSpecText, parseSpec } from "./spec";
+import { HTML_ONLY_TYPES, isSpecText, parseSpec } from "./spec";
 
 // 実際の枠の大きさ（インチ × 100）の例：小さめ・ほぼ正方形・横長
 const SIZES: [number, number][] = [
@@ -13,7 +13,15 @@ const SIZES: [number, number][] = [
 ];
 
 describe("図解の SVG 描画", () => {
+  // HTML 版だけの種類は SVG 版を持たない（画面の Chrome で確かめる）ので、ここでは描画ではなくデータの形を確かめる
   for (const [name, spec] of Object.entries(SAMPLES)) {
+    if (HTML_ONLY_TYPES.includes((spec as { type: never }).type)) {
+      it(`${name}: データの形が正しく、サーバーの検査は通る`, () => {
+        expect(parseSpec(JSON.stringify(spec))).toMatchObject({ ok: true });
+        expect(canDrawDiagram(JSON.stringify(spec), [[450, 470]])).toBe(true);
+      });
+      continue;
+    }
     it(`${name}: どの枠の大きさでも、崩れのない SVG になる`, () => {
       for (const [W, H] of SIZES) {
         const r = renderSpecText(JSON.stringify(spec), W, H);

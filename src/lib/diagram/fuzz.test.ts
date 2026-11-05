@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderSpec } from "./render";
 import { make, rng } from "./fuzzSpecs";
+import { HTML_ONLY_TYPES } from "./spec";
 
 // 乱数で作った大量のデータを流し、「例外で落ちない・NaN の座標が出ない・失敗は失敗として返す」ことを確かめる
 describe("図解の描画（乱数テスト）", () => {
@@ -11,7 +12,7 @@ describe("図解の描画（乱数テスト）", () => {
     let ng = 0;
     for (let i = 0; i < 500; i++) {
       const spec = make(r);
-      if (!spec) continue;
+      if (!spec || HTML_ONLY_TYPES.includes(spec.type)) continue; // HTML 版だけの種類は、Chrome 側で確かめる
       const [W, H] = [[450, 470], [520, 540], [660, 540], [800, 570], [1130, 540]][Math.floor(r() * 5)];
       const res = renderSpec(spec, W, H);
       if (res.ok) {

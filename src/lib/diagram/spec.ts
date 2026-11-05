@@ -67,6 +67,39 @@ const QuadrantSpec = z.object({
   points: z.array(z.object({ label: label(12), x: z.number().min(0).max(1), y: z.number().min(0).max(1) })).min(2).max(8),
 });
 
+// 循環図：3〜6個の段階が輪になって、最後から最初へ戻る（PDCA など）。center は輪の真ん中の題（任意）
+const CycleSpec = z.object({
+  type: z.literal("cycle"),
+  center: label(12).optional(),
+  steps: z.array(z.object({ title: label(12), text: label(26).optional() })).min(3).max(6),
+});
+
+// ジャーニー表：段階（列）の見出しを矢じり形の帯で並べ、行ごと（行動・課題など）に各段階の中身を書く
+const MatrixSpec = z.object({
+  type: z.literal("matrix"),
+  columns: z.array(label(10)).min(2).max(5),
+  rows: z.array(z.object({ label: label(8), cells: z.array(label(26)).min(2).max(5) })).min(1).max(4),
+});
+
+// 数字の強調：大きな数字を丸で見せる（成果・件数・割合など）。数字はメモにある値だけを書く
+const StatsSpec = z.object({
+  type: z.literal("stats"),
+  items: z.array(z.object({ value: label(8), label: label(14), note: label(26).optional() })).min(2).max(4),
+});
+
+// ファネル：上が広く下が狭い段で、絞り込み・階層を見せる
+const FunnelSpec = z.object({
+  type: z.literal("funnel"),
+  levels: z.array(z.object({ label: label(16), value: label(8).optional() })).min(3).max(5),
+});
+
+// ベン図：2〜3個の集合の重なり。overlap は全部が重なる部分の言葉（任意）
+const VennSpec = z.object({
+  type: z.literal("venn"),
+  sets: z.array(label(10)).min(2).max(3),
+  overlap: label(10).optional(),
+});
+
 export const DiagramSpecSchema = z
   .discriminatedUnion("type", [
     FlowSpec,
@@ -78,6 +111,11 @@ export const DiagramSpecSchema = z
     BarSpec,
     LineSpec,
     QuadrantSpec,
+    CycleSpec,
+    MatrixSpec,
+    StatsSpec,
+    FunnelSpec,
+    VennSpec,
   ])
   .superRefine((spec, ctx) => {
     const bad = (message: string) => ctx.addIssue({ code: "custom", message });
@@ -97,6 +135,9 @@ export const DiagramSpecSchema = z
         // 同じ帯の同じ段に多く重ねると縦に伸びすぎる
         for (const l of laneIds) if (spec.nodes.filter((n) => n.lane === l).length > 6) bad("1つの帯のノードは6個までです");
       } else if (spec.nodes.some((n) => n.lane)) bad("lane を使うときは lanes も書いてください");
+    }
+    if (spec.type === "matrix") {
+      for (const r of spec.rows) if (r.cells.length !== spec.columns.length) bad(`行「${r.label}」の中身の数が列の数と合いません`);
     }
     if (spec.type === "mindmap") {
       // 葉が多いと縦に長く伸びて読めなくなる
@@ -133,7 +174,10 @@ export function parseSpec(text: string): { ok: true; spec: DiagramSpec } | { ok:
 }
 
 // 画面全体で見せたほうがよい図の種類（数値や位置づけ、段階が主役の図。図を見れば分かるので、言い直しの箇条書きは付けない）。右に小さく置かず、1スライドを使う
-export const FULL_SLIDE_TYPES: DiagramSpec["type"][] = ["quadrant", "pie", "bar", "line", "steps"];
+export const FULL_SLIDE_TYPES: DiagramSpec["type"][] = ["quadrant", "pie", "bar", "line", "steps", "cycle", "matrix", "stats", "funnel", "venn"];
+
+// HTML 版（画面）でだけ描く種類。計算で描く SVG 版（サーバーの検査・フォールバック）は持たない
+export const HTML_ONLY_TYPES: DiagramSpec["type"][] = ["cycle", "matrix", "stats", "funnel", "venn"];
 
 // 図のデータの文字列が、画面全体で見せる種類か（読めないデータは false）
 export function isFullSlideType(text: string): boolean {
