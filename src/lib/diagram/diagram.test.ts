@@ -15,7 +15,7 @@ const SIZES: [number, number][] = [
 describe("図解の SVG 描画", () => {
   // HTML 版だけの種類は SVG 版を持たない（画面の Chrome で確かめる）ので、ここでは描画ではなくデータの形を確かめる
   for (const [name, spec] of Object.entries(SAMPLES)) {
-    if (HTML_ONLY_TYPES.includes((spec as { type: never }).type)) {
+    if (HTML_ONLY_TYPES.includes((spec as { type: never }).type) || (spec as { lanes?: unknown }).lanes) {
       it(`${name}: データの形が正しく、サーバーの検査は通る`, () => {
         expect(parseSpec(JSON.stringify(spec))).toMatchObject({ ok: true });
         expect(canDrawDiagram(JSON.stringify(spec), [[450, 470]])).toBe(true);

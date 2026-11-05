@@ -1,5 +1,5 @@
 import { Graph, layout } from "@dagrejs/dagre";
-import { ARROW, BORDERS, INK, LINE_HEIGHT, PALE, PASTELS, SLIDE_BG, fitScale, type Prim, type Scene } from "./scene";
+import { ARROW, BORDERS, INK, LINE_HEIGHT, PALE, PASTELS, fitScale, type Prim, type Scene } from "./scene";
 import { backPath, elbowPath } from "./orth";
 import { maxLineWidth, wrapText } from "./text";
 import type { DiagramSpec } from "./spec";
@@ -96,6 +96,12 @@ function layoutOnce(
       g.setEdge(e.from, e.to, {});
     }
   }
+  // ラベルを線のそばに置くので、ラベルの分だけ段の間をあける（上下に流れる図はラベルの高さ、左右は幅の2倍）
+  if (labelSize.size > 0) {
+    const lwMax = Math.max(...[...labelSize.values()].map((l) => l.w));
+    const lhMax = Math.max(...[...labelSize.values()].map((l) => l.h));
+    g.setGraph({ ...g.graph(), ranksep: f * 1.7 + (rankdir === "TB" ? lhMax + 12 : lwMax * 2 + 24) });
+  }
   layout(g);
 
   const placed = new Map<string, Placed>();
@@ -123,13 +129,13 @@ function layoutOnce(
     const bound = Math.max(...[...placed.values()].map((q) => (dir === "TB" ? q.x + q.w / 2 : q.y + q.h / 2)));
     const lw0 = labelSize.get(`${e.from}\0${e.to}`)?.w ?? 0;
     // 戻る線は、ラベルが他の箱にかからないよう、全部の箱から（ラベルの半分の幅 + 余白）離す
-    const orth = arrows ? (forward ? elbowPath(a, b, dir) : backPath(a, b, dir, Math.max(f * 0.9, lw0 / 2 + f * 0.4), bound)) : null;
+    const lh0 = labelSize.get(`${e.from}\0${e.to}`)?.h ?? 0;
+    const orth = arrows ? (forward ? elbowPath(a, b, dir, lw0, lh0) : backPath(a, b, dir, f * 0.9, bound, lw0, lh0)) : null;
     prims.push({ k: "path", d: orth ? orth.d : edgePath(pts), stroke: e.color ?? ARROW, sw: arrows ? 3.5 : 4.5, arrow: arrows });
     const ls = labelSize.get(`${e.from}\0${e.to}`);
     if (ls && pe.x !== undefined) {
       const lx = orth ? orth.label.x : pe.x;
       const ly = orth ? orth.label.y : pe.y;
-      labelPrims.push({ k: "rect", x: lx - ls.w / 2, y: ly - ls.h / 2, w: ls.w, h: ls.h, rx: 6, fill: SLIDE_BG });
       labelPrims.push({ k: "text", x: lx, y: ly, lines: ls.lines, size: f * 0.85, weight: 700, fill: PALE, anchor: "middle" });
       blocks.push({ x: lx - ls.w / 2, y: ly - ls.h / 2, w: ls.w, h: ls.h });
     }
@@ -161,7 +167,7 @@ function layoutOnce(
     f * 0.9,
     ...edges.map((e) => (labelSize.get(`${e.from}\0${e.to}`)?.w ?? 0) + f * 0.8),
   );
-  const extra = hasBack ? backW + f * 1.0 : 0;
+  const extra = hasBack ? (rankdir === "TB" ? backW + f * 1.2 : f * 3) : 0;
   return { w: (width ?? 0) + (rankdir === "TB" ? extra : 0), h: (height ?? 0) + (rankdir === "LR" ? extra : 0), prims, blocks };
 }
 
@@ -191,8 +197,7 @@ export function flowToGraph(spec: Extract<DiagramSpec, { type: "flow" }>): Graph
     // 判断（ひし形）は橙、始まりと終わり（round）は緑と紫、ふつうの箱は青
     fill: n.shape === "diamond" ? PASTELS[2] : n.shape === "round" ? PASTELS[i === 0 ? 1 : 3] : PASTELS[0],
     stroke: n.shape === "diamond" ? BORDERS[2] : n.shape === "round" ? BORDERS[i === 0 ? 1 : 3] : BORDERS[0],
-    // ふつうの箱は角を立てた塗り、始まりと終わり（round）は枠線だけの丸、判断（ひし形）は塗り
-    outline: n.shape === "round",
+    // ふつうの箱は角を立てた塗り、始まりと終わり（round）は丸みのある塗り（箱と同じ大きさ・同じ作り）、判断（ひし形）は塗り
     square: n.shape === "box",
   }));
   return { nodes, edges: spec.edges, prefer: spec.direction === "LR" ? "LR" : "TB", arrows: true };

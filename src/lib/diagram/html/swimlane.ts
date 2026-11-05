@@ -1,4 +1,4 @@
-import { ARROW, BORDERS, INK, PALE, SLIDE_BG, esc, frame, type Built } from "./common";
+import { ARROW, BORDERS, INK, PALE, esc, frame, type Built } from "./common";
 import { elbowPath } from "../orth";
 import { flowToGraph } from "../graph";
 import type { DiagramSpec } from "../spec";
@@ -53,10 +53,10 @@ export function buildSwimlane(spec: Flow, f: number, W: number, H: number): Buil
     const box = diamond
       ? ""
       : n.outline
-        ? `background:${SLIDE_BG};border:3px solid ${n.stroke};border-radius:${radius};`
+        ? `background:${n.fill};border:3px solid ${n.stroke};border-radius:${radius};`
         : `background:${n.fill};border:3px solid ${n.stroke};border-radius:${radius};`;
     return (
-      `<div data-node="${esc(id)}" data-group="${n.shape}" style="position:absolute;left:0;top:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:max-content;max-width:${f * 9}px;min-width:min-content;overflow-wrap:normal;padding:${pad};${box}">` +
+      `<div data-node="${esc(id)}" data-group="${n.shape === "diamond" ? "diamond" : "plain"}" style="position:absolute;left:0;top:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:max-content;max-width:${f * 9}px;min-width:min-content;overflow-wrap:normal;padding:${pad};${box}">` +
       bg +
       `<div data-text style="position:relative;font-weight:700;font-size:${size}px;line-height:1.3;color:${n.outline ? PALE : INK};text-align:center">${esc(n.label)}</div></div>`
     );
@@ -77,7 +77,7 @@ export function buildSwimlane(spec: Flow, f: number, W: number, H: number): Buil
       spec.edges
         .map((e, i) =>
           e.label
-            ? `<div data-text data-elabel="${i}" style="position:absolute;left:0;top:0;width:max-content;max-width:${f * 8}px;background:${SLIDE_BG};border-radius:6px;padding:${f * 0.05}px ${f * 0.35}px;font-weight:700;font-size:${f * 0.82}px;line-height:1.3;color:${PALE};text-align:center">${esc(e.label)}</div>`
+            ? `<div data-text data-elabel="${i}" style="position:absolute;left:0;top:0;width:max-content;max-width:${f * 8}px;padding:${f * 0.05}px ${f * 0.2}px;font-weight:700;font-size:${f * 0.82}px;line-height:1.3;color:${PALE};text-align:center">${esc(e.label)}</div>`
             : "",
         )
         .join("") +
@@ -187,11 +187,11 @@ export function buildSwimlane(spec: Flow, f: number, W: number, H: number): Buil
               if (lr) {
                 const yb = laneStart[laneOfA] + laneThick[laneOfA] - 8;
                 d = `M${a.x},${a.y + a.h / 2} V${yb} H${b.x} V${b.y + b.h / 2}`;
-                label = { x: b.x, y: (yb + b.y + b.h / 2) / 2 };
+                label = { x: b.x + lw / 2 + 8, y: (yb + b.y + b.h / 2) / 2 };
               } else {
                 const xb = laneStart[laneOfA] + laneThick[laneOfA] - 8;
                 d = `M${a.x + a.w / 2},${a.y} H${xb} V${b.y} H${b.x + b.w / 2}`;
-                label = { x: (xb + b.x + b.w / 2) / 2, y: b.y };
+                label = { x: (xb + b.x + b.w / 2) / 2, y: b.y - lh / 2 - 6 };
               }
             } else if (lr) {
               const x1 = a.x + a.w / 2;
@@ -200,7 +200,7 @@ export function buildSwimlane(spec: Flow, f: number, W: number, H: number): Buil
                 d = `M${x1},${a.y} L${x2},${b.y}`;
                 label = { x: (x1 + x2) / 2, y: a.y - lh / 2 - 6 };
               } else {
-                const e1 = elbowPath(a, b, "LR");
+                const e1 = elbowPath(a, b, "LR", lw, lh);
                 d = e1.d;
                 label = e1.label;
               }
@@ -211,7 +211,7 @@ export function buildSwimlane(spec: Flow, f: number, W: number, H: number): Buil
                 d = `M${a.x},${y1} L${b.x},${y2}`;
                 label = { x: a.x + lw / 2 + 6, y: (y1 + y2) / 2 };
               } else {
-                const e1 = elbowPath(a, b, "TB");
+                const e1 = elbowPath(a, b, "TB", lw, lh);
                 d = e1.d;
                 label = e1.label;
               }

@@ -85,5 +85,7 @@ export function canDrawDiagram(text: string, sizes: number[][]): boolean {
   if (!parsed.ok) return false;
   // HTML 版だけの種類は、サーバーでは描けるかを確かめられない。データの形が正しければ通し、画面で描く
   if (HTML_ONLY_TYPES.includes(parsed.spec.type)) return true;
+  // 帯つきの流れ図は、帯を無視した SVG 版では収まりが違う（画面の HTML 版は帯の配置を自分で計算する）ので、データの形だけ確かめる
+  if (parsed.spec.type === "flow" && parsed.spec.lanes) return true;
   return sizes.every(([W, H]) => renderSpec(parsed.spec, W, H).ok);
 }

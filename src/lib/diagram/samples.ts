@@ -174,4 +174,17 @@ export const SAMPLES: Record<string, object> = {
     sets: ["好きなこと", "得意なこと", "求められること"],
     overlap: "天職",
   },
+  chain: {
+    type: "flow",
+    direction: "TD",
+    nodes: [
+      { id: "a", label: "外部コード", shape: "round" },
+      { id: "b", label: "public な関数" },
+      { id: "c", label: "private なデータ" },
+    ],
+    edges: [
+      { from: "a", to: "b", label: "呼び出す" },
+      { from: "b", to: "c", label: "読み書き" },
+    ],
+  },
 };

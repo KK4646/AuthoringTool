@@ -40,7 +40,7 @@ export const DEV_DECK: Deck = {
           layout: "content-code-diagram",
           bullets: ["private の値を安全に出し入れ", "入力チェックを挟める"],
           code: "class Score {\n  int n;\npublic:\n  void set(int v);\n  int get();\n};",
-          diagram: json("flow"),
+          diagram: json("chain"),
         }),
       ],
     },
