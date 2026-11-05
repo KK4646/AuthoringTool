@@ -8,7 +8,7 @@ import { ARROW, INK, PALE, SHADOW, esc, frame, type Built } from "./common";
 // 箱と矢印の図（流れ図・相関図・マインドマップ）。箱の大きさはブラウザで実際に測り、位置は dagre で計算する。
 // 箱と矢印の文字は HTML、矢印の線と菱形は SVG。全体は枠に収まるよう拡大・縮小する（読める大きさの下限は common.ts の MIN_EFFECTIVE）
 
-const MAX_UP = 1.25;
+const FONT_CAP = 44; // 画面に出る文字の大きさの上限（大きくなりすぎないように）
 
 function nodeHtml(n: GNode, f: number): string {
   const size = n.big ? f * 1.15 : f;
@@ -115,7 +115,7 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
           else lh += f * 3;
         }
         if (lw <= 0 || lh <= 0) continue;
-        const scale = Math.min(W / lw, H / lh, MAX_UP);
+        const scale = Math.min(W / lw, H / lh, FONT_CAP / f);
         // 箱の文字が何行に折り返されたか（1行ならば 0）
         let wraps = 0;
         for (const el of nodeEls) {

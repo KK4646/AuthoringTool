@@ -4,7 +4,11 @@ import { ARROW, BORDERS, INK, PALE, PASTELS, SLIDE_BG } from "../scene";
 // 図は「W × H の箱」を作って画面の外に置き、実際に並べてから、はみ出し・重なりを測って確かめる。
 // 画像にするときは、その箱を <svg><foreignObject> に入れて SVG 文字列にする（描画は svg の画像として pptx 用の PNG にもできる）
 
-export const FONT_LADDER = [28, 24, 21, 18, 16];
+// 文字の大きさの候補（大きいほうから試す）。余白があるなら、重なり・見切れのない範囲でいちばん大きくする。
+// 上限 44 ≒ 32pt（大きすぎる文字にならないように）。位置の計算が要る図は計算が重いので、少ない候補で試す
+export const FONT_LADDER = [44, 40, 36, 33, 30, 28, 26, 24, 22, 21, 20, 19, 18, 17, 16];
+export const FONT_LADDER_ADJUST = [44, 36, 30, 26, 22, 18, 16];
+export const FONT_CAP = 44;
 // システムの書体だけを指す（画像にしたあとは Web フォントが使えないため、測るときも同じ書体にそろえる）
 export const FONT = `'Hiragino Sans','Yu Gothic','Noto Sans CJK JP','Meiryo',sans-serif`;
 
@@ -53,7 +57,10 @@ export function renderFitting(W: number, H: number, build: (f: number) => string
   document.body.appendChild(host);
   try {
     let best: { svg: string; fontSize: number } | null = null;
-    for (const f of FONT_LADDER) {
+    // 位置の計算が要る図（adjust あり）かは、1つ目の候補を作ってみて決める
+    const probe = build(FONT_LADDER[0]);
+    const ladder = typeof probe !== "string" && probe.adjust ? FONT_LADDER_ADJUST : FONT_LADDER;
+    for (const f of ladder) {
       const built = build(f);
       const html = typeof built === "string" ? built : built.html;
       host.innerHTML = html;

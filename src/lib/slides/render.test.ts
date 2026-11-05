@@ -88,11 +88,12 @@ describe("contentSlideItems（入れ子の箇条書き）", () => {
       (i) => i.key === "body",
     )!.box as TextBox;
 
-  it("量が少なければ設定の大きさのまま、多ければ枠に収まるよう小さくする（10pt まで）", () => {
+  it("量が少なければ設定より大きく（28pt まで）、多ければ枠に収まるよう小さくする（10pt まで）", () => {
     const base = layout.layouts.content.body!.fontSize;
     const few = ["見出し", "\t説明です"];
     const many = Array.from({ length: 4 }, (_, i) => [`見出し${i}`, ...Array.from({ length: 3 }, () => "\t" + "あ".repeat(80))]).flat();
-    expect(box(few).fontSize).toBe(base);
+    expect(box(few).fontSize).toBeGreaterThan(base);
+    expect(box(few).fontSize).toBeLessThanOrEqual(28);
     expect(box(many).fontSize).toBeLessThan(base);
     expect(box(many).fontSize).toBeGreaterThanOrEqual(10);
   });

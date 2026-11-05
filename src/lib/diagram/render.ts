@@ -8,7 +8,7 @@ import { HTML_ONLY_TYPES, parseSpec, type DiagramSpec } from "./spec";
 // 崩れた場合は文字の大きさを変えてやり直し、どれも駄目なら失敗として返す（壊れた図は出さない）
 
 // 基準の文字の大きさ（1インチ = 100 の単位で、22 は約16pt）。大きいほうから試す
-const FONT_LADDER = [28, 24, 21, 18, 16];
+const FONT_LADDER = [44, 38, 32, 28, 24, 21, 18, 16];
 // 拡大・縮小したあとの一番小さい文字の下限（10pt 相当）。これより小さくなる図は読めないので失敗にする
 const MIN_EFFECTIVE_FONT = 14;
 
@@ -64,8 +64,6 @@ export function renderSpec(spec: DiagramSpec, W: number, H: number, align: Diagr
     }
     const effective = minFont(scene) * fitScale(scene, W, H);
     if (!best || effective > best.effective) best = { scene, effective };
-    // 十分に大きく読めるなら、これ以上は探さない
-    if (effective >= 20) break;
   }
   if (!best) return { ok: false, error: lastProblem };
   if (best.effective < MIN_EFFECTIVE_FONT) return { ok: false, error: "文字が小さくなりすぎて読めません" };

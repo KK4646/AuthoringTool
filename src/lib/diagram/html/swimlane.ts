@@ -141,7 +141,7 @@ export function buildSwimlane(spec: Flow, f: number, W: number, H: number): Buil
         lr,
         totalW,
         totalH,
-        scale: Math.min(W / totalW, H / totalH, 1.25),
+        scale: Math.min(W / totalW, H / totalH, 44 / f),
         apply: () => {
           const pos = new Map<string, { x: number; y: number; w: number; h: number }>();
           for (const [key, ids] of cells) {

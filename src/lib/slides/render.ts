@@ -98,8 +98,10 @@ function nestedHeight(lines: string[], size: number, boxWidth: number): number {
 // 入れ子の箇条書きは、枠の高さに収まる最大の大きさ（設定の大きさが上限、下は 11pt）にする。
 // 量が多いので、平らな箇条書きのように大きくはせず、収まらないときだけ小さくする
 const NESTED_MIN_PT = 11;
+const NESTED_MAX_PT = 28;
 function fitNested(box: TextBox, lines: string[]): number {
-  let size = box.fontSize;
+  // 余白があれば設定の大きさより大きくする（枠に収まる範囲で最大。上限は 28pt まで、設定の1.3倍まで）
+  let size = Math.max(box.fontSize, Math.min(NESTED_MAX_PT, Math.round(box.fontSize * 1.3)));
   while (size > NESTED_MIN_PT && nestedHeight(lines, size, box.w) > box.h) size--;
   return size;
 }

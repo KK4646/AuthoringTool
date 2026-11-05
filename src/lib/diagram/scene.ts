@@ -113,10 +113,11 @@ function primSvg(p: Prim): string {
   }
 }
 
-// 内容を枠（W × H）の真ん中に、縦横比を保って収めた SVG にする。拡大は 1.25 倍まで（文字が大きくなりすぎないように）
-export const MAX_UP = 1.25;
+// 内容を枠（W × H）の真ん中に、縦横比を保って収めた SVG にする。余白があれば大きく表示する（重なり・見切れのない範囲で最大）。
+// ただし文字が大きくなりすぎないよう、一番小さい文字が FONT_CAP（1インチ = 100 の単位で 44 ≒ 32pt）を超えるところまでは拡大しない
+export const FONT_CAP = 44;
 export function fitScale(scene: Scene, W: number, H: number): number {
-  return Math.min(W / scene.w, H / scene.h, MAX_UP);
+  return Math.min(W / scene.w, H / scene.h, FONT_CAP / Math.max(minFont(scene), 1));
 }
 
 // align は余った横の空きの置き方（right なら右に寄せ、左の文との間をあける。left なら左に寄せ、すぐ左にあるコードに近づける）
