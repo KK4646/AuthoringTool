@@ -1,3 +1,4 @@
+import { SAMPLES } from "@/lib/diagram/samples";
 import { diagramItems, diagramItemsOf } from "@/lib/slides/diagram";
 import { toRenderedSlides, type FreeSlide } from "@/lib/slides/elements";
 import type { Layout, TextBox } from "@/lib/slides/layout";
@@ -112,14 +113,14 @@ export const SAMPLE_DECK: Deck = {
       heading: "図解：見出し",
       layout: "diagram",
       bullets: ["図の短い説明"],
-      diagram: 'flowchart LR\n  A["テーマを入力"] --> B["Webで調べる"] --> C["本文を作る"] --> D["pptxを作る"]',
+      diagram: JSON.stringify(SAMPLES.flow, null, 2),
       sources: [],
     },
     {
       heading: "箇条書き＋図解：見出し",
       layout: "content-diagram",
       bullets: ["左の段の1項目目", "左の段の2項目目。少し長めの文です", "左の段の3項目目"],
-      diagram: "timeline\n    2017 : 公開\n    2018 : 利用者が急増\n    2020 : 大型イベント",
+      diagram: JSON.stringify(SAMPLES.timeline, null, 2),
       sources: [],
     },
     {
@@ -127,7 +128,7 @@ export const SAMPLE_DECK: Deck = {
       layout: "content-code-diagram",
       bullets: ["文字列を整数に変換", "計算して文字列に戻す"],
       code: 'n = int("42")\nn = n + 1\ns = str(n)',
-      diagram: 'flowchart TD\n  A["文字列 42"] -->|int| B["整数 42"] -->|+1| C["整数 43"] -->|str| D["文字列 43"]',
+      diagram: JSON.stringify(SAMPLES.flow, null, 2),
       sources: [],
     },
     {
