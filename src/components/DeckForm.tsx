@@ -113,6 +113,37 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
     setProposal(null);
   }
 
+  // ドラッグで並べ替える。つかんでいる中項目（または小項目）を、落とした先の位置へ移す
+  const dragRef = useRef<{ sectionId: number; subId?: number } | null>(null);
+
+  function moveSection(fromId: number, toId: number) {
+    if (fromId === toId) return;
+    setSectionInputs((list) => {
+      const from = list.findIndex((s) => s.id === fromId);
+      const to = list.findIndex((s) => s.id === toId);
+      if (from < 0 || to < 0) return list;
+      const next = [...list];
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      return next;
+    });
+  }
+
+  // 小項目は同じ中項目の中でだけ動かせる
+  function moveSub(sectionId: number, fromId: number, toId: number) {
+    if (fromId === toId) return;
+    setSectionInputs((list) =>
+      list.map((s) => {
+        if (s.id !== sectionId) return s;
+        const from = s.subs.findIndex((x) => x.id === fromId);
+        const to = s.subs.findIndex((x) => x.id === toId);
+        if (from < 0 || to < 0) return s;
+        const subs = [...s.subs];
+        subs.splice(to, 0, subs.splice(from, 1)[0]);
+        return { ...s, subs };
+      }),
+    );
+  }
+
   function addSection() {
     setSectionInputs((list) => [...list, { id: nextId.current++, text: "", subs: [] }]);
   }
@@ -385,8 +416,32 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
           </div>
         )}
         {sectionInputs.map((s, i) => (
-          <div key={s.id} className="flex flex-col gap-2">
+          <div
+            key={s.id}
+            data-frame
+            className="flex flex-col gap-2 rounded-xl border border-[var(--border-strong)] p-3"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={() => {
+              const d = dragRef.current;
+              if (d && d.subId === undefined) moveSection(d.sectionId, s.id);
+              dragRef.current = null;
+            }}
+          >
             <div className="flex items-center gap-2">
+              {/* つかむ部分。ここをドラッグすると中項目ごと並べ替わる */}
+              <span
+                draggable
+                onDragStart={(e) => {
+                  dragRef.current = { sectionId: s.id };
+                  e.dataTransfer.effectAllowed = "move";
+                  const frame = e.currentTarget.closest("[data-frame]");
+                  if (frame) e.dataTransfer.setDragImage(frame, 0, 0);
+                }}
+                className="shrink-0 cursor-grab select-none px-1 text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
+                aria-label={`中項目${i + 1}をドラッグして並べ替え`}
+              >
+                ⠿
+              </span>
               <span className="w-6 shrink-0 text-right text-[var(--muted)]">{i + 1}.</span>
               <input
                 className={inputClass}
@@ -413,7 +468,31 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
               </button>
             </div>
             {s.subs.map((sub, j) => (
-              <div key={sub.id} className="ml-8 flex items-center gap-2">
+              <div
+                key={sub.id}
+                className="ml-8 flex items-center gap-2"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  const d = dragRef.current;
+                  if (d && d.subId !== undefined && d.sectionId === s.id) {
+                    e.stopPropagation();
+                    moveSub(s.id, d.subId, sub.id);
+                  }
+                  dragRef.current = null;
+                }}
+              >
+                <span
+                  draggable
+                  onDragStart={(e) => {
+                    e.stopPropagation();
+                    dragRef.current = { sectionId: s.id, subId: sub.id };
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  className="shrink-0 cursor-grab select-none px-1 text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
+                  aria-label={`小項目${i + 1}-${j + 1}をドラッグして並べ替え`}
+                >
+                  ⠿
+                </span>
                 <span className="w-8 shrink-0 text-right text-xs text-[var(--muted)]">
                   {i + 1}-{j + 1}
                 </span>
