@@ -259,31 +259,34 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   }
 
   const STEPS = ["題材", "ターゲット", "ソース", "構成"];
-  const canNext = step === 0 ? title.trim() !== "" : step === 2 ? !badUrl : true;
+  const canNext = step === 0 ? title.trim() !== "" : step === 2 ? !badUrl : true; // 今の枠の入力が整っているか
+
+
+  // 各段階は長方形の枠にして、1画面に上から下へ並べる。「次へ」を押すと次の枠が下に出る
+  const card = (n: number, children: React.ReactNode) =>
+    step < n ? null : (
+      <section key={n} className="flex flex-col gap-5 rounded-xl border border-[var(--border-strong)] p-4 md:p-6">
+        <h2 className="text-base font-bold">
+          {n + 1}. {STEPS[n]}
+        </h2>
+        {children}
+        {step === n && n < 3 && (
+          <button
+            type="button"
+            onClick={() => setStep(n + 1)}
+            disabled={!canNext}
+            className="w-fit rounded-full bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+          >
+            {(n === 1 && target.trim() === "") || (n === 2 && urls.length === 0) ? "スキップ" : "次へ"}
+          </button>
+        )}
+      </section>
+    );
 
   return (
     <div className="flex flex-col gap-5">
-      {/* 段階の表示。押して戻れるのは入力済みの段階だけ */}
-      <ol className="flex flex-wrap gap-2 text-sm">
-        {STEPS.map((label, i) => (
-          <li key={label}>
-            <button
-              type="button"
-              disabled={i > step}
-              onClick={() => setStep(i)}
-              className={`rounded-full border px-4 py-1.5 transition-transform active:scale-95 disabled:opacity-40 ${
-                i === step
-                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
-                  : "border-[var(--border)]"
-              }`}
-            >
-              {i + 1}. {label}
-            </button>
-          </li>
-        ))}
-      </ol>
 
-      {step === 0 && (<>
+      {card(0, <>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">
           1枚目のスライドタイトル（テーマ）
@@ -310,7 +313,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
       </>)}
 
-      {step === 1 && (
+      {card(1, (
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">ターゲット（任意・誰に向けた資料か）</span>
           <input
@@ -323,9 +326,9 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
             書くと、言葉づかいと説明の深さをその人に合わせます。空のままでも進めます。
           </span>
         </label>
-      )}
+      ))}
 
-      {step === 2 && (
+      {card(2, (
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium">ソース（任意・取り入れてほしいページのURL、5つまで）</span>
           {urlInputs.map((u) => (
@@ -361,9 +364,9 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
           )}
           {badUrl && <p className="text-sm text-red-600">「{badUrl}」は http:// か https:// で始まるURLにしてください。</p>}
         </div>
-      )}
+      ))}
 
-      {step === 3 && (<>
+      {card(3, <>
       <div className="flex flex-col gap-2 text-sm">
         <span className="font-medium">構成（中項目・小項目）</span>
         <span className="text-xs text-[var(--muted)]">
@@ -552,26 +555,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
       </>)}
 
-      {/* 段階の移動。最後の段階では「作る」ボタンが次へ進む役を兼ねる */}
-      <div className="flex gap-2">
-        {step > 0 && (
-          <button type="button" onClick={() => setStep(step - 1)} className="rounded-full border border-[var(--border)] px-5 py-2 text-sm transition-transform active:scale-95">
-            戻る
-          </button>
-        )}
-        {step < 3 && (
-          <button
-            type="button"
-            onClick={() => setStep(step + 1)}
-            disabled={!canNext}
-            className="rounded-full bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
-          >
-            {(step === 1 && target.trim() === "") || (step === 2 && urls.length === 0) ? "スキップ" : "次へ"}
-          </button>
-        )}
-      </div>
-
-      {step === 3 && sections.length > 0 && (
+      {step >= 3 && sections.length > 0 && (
         <p className="text-sm text-[var(--muted)]">
           本文スライド {slideCount}枚
         </p>
