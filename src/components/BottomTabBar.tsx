@@ -13,6 +13,8 @@ export type Tab = {
   match?: (pathname: string) => boolean;
   /** 一番よく使う入口として、他より大きく目立つボタンで出す（PCは縦並びの先頭、スマホは1.5倍の幅） */
   primary?: boolean;
+  /** 選ばれていないときのアイコンと文字の色。省略時は灰色（アプリごとに色分けしたいときだけ書く） */
+  color?: string;
 };
 
 /**
@@ -49,7 +51,7 @@ export function BottomTabBar() {
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`mx-1 my-1.5 flex flex-[1.5] flex-col items-center justify-center gap-0.5 rounded-2xl bg-[var(--accent)] px-2 py-2 text-xs font-bold text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out active:scale-95 ${
+                  className={`mx-1 my-1.5 flex flex-[1.5] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gradient-to-r from-[var(--primary-from,var(--accent))] to-[var(--primary-to,var(--accent))] px-2 py-2 text-xs font-bold whitespace-nowrap text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out active:scale-95 ${
                     active ? "ring-2 ring-[var(--accent)]/40 ring-offset-2" : ""
                   }`}
                 >
@@ -62,6 +64,7 @@ export function BottomTabBar() {
               <Link
                 key={href}
                 href={href}
+                style={!active && tab.color ? { color: tab.color } : undefined}
                 aria-current={active ? "page" : undefined}
                 className={`relative flex flex-1 flex-col items-center gap-1 pb-3 pt-2.5 text-xs transition-[color,transform] duration-150 ease-out active:scale-90 ${
                   active
@@ -92,7 +95,7 @@ export function BottomTabBar() {
       </nav>
 
       {/* PC: メインコンテンツの左側に並ぶ縦並びサイドバー(区切り線なし、画面最左には固定しない) */}
-      <nav className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col gap-1 p-4 pt-8 md:flex">
+      <nav className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-1 p-4 pt-8 md:flex ${TABS.some((t) => t.primary) ? "w-72" : "w-56"}`}>
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);
@@ -102,7 +105,7 @@ export function BottomTabBar() {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`mb-3 flex items-center gap-3 rounded-2xl bg-[var(--accent)] px-4 py-4 text-left text-[22px] font-bold text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out hover:brightness-95 active:scale-95 ${
+                className={`mb-3 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[var(--primary-from,var(--accent))] to-[var(--primary-to,var(--accent))] px-4 py-4 text-left text-[22px] font-bold whitespace-nowrap text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out hover:brightness-95 active:scale-95 ${
                   active ? "ring-2 ring-[var(--accent)]/40 ring-offset-2" : ""
                 }`}
               >
@@ -115,6 +118,7 @@ export function BottomTabBar() {
             <Link
               key={href}
               href={href}
+              style={!active && tab.color ? { color: tab.color } : undefined}
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-3 rounded-full px-3 py-2.5 text-left text-[15px] transition-colors duration-150 ease-out ${
                 active
