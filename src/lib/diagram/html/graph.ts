@@ -1,5 +1,6 @@
 import { Graph, layout } from "@dagrejs/dagre";
 import { clipDiamond, edgePath, flowToGraph, mindmapToGraph, type GEdge, type GNode } from "../graph";
+import { backPath, elbowPath } from "../orth";
 import type { DiagramSpec } from "../spec";
 import { buildSwimlane } from "./swimlane";
 import { ARROW, INK, PALE, SLIDE_BG, SHADOW, esc, frame, type Built } from "./common";
@@ -8,34 +9,6 @@ import { ARROW, INK, PALE, SLIDE_BG, SHADOW, esc, frame, type Built } from "./co
 // 箱と矢印の文字は HTML、矢印の線と菱形は SVG。全体は枠に収まるよう拡大・縮小する（読める大きさの下限は common.ts の MIN_EFFECTIVE）
 
 const MAX_UP = 1.25;
-
-type Box = { x: number; y: number; w: number; h: number };
-
-// 箱 a の出口から箱 b の入口まで、直角に1回ずつ折れる線（角は丸める）。ラベルは線の真ん中に置く
-export function elbowPath(a: Box, b: Box, dir: "TB" | "LR"): { d: string; label: { x: number; y: number } } {
-  const tb = dir === "TB";
-  const x1 = tb ? a.x : a.x + a.w / 2;
-  const y1 = tb ? a.y + a.h / 2 : a.y;
-  const x2 = tb ? b.x : b.x - b.w / 2;
-  const y2 = tb ? b.y - b.h / 2 : b.y;
-  const cross = tb ? x2 - x1 : y2 - y1; // 折れる側のずれ
-  if (Math.abs(cross) < 2) return { d: `M${x1},${y1} L${x2},${y2}`, label: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 } };
-  const sgn = Math.sign(cross);
-  if (tb) {
-    const ym = (y1 + y2) / 2;
-    const r = Math.min(16, Math.abs(cross) / 2, (y2 - y1) / 4);
-    return {
-      d: `M${x1},${y1} V${ym - r} Q${x1},${ym} ${x1 + sgn * r},${ym} H${x2 - sgn * r} Q${x2},${ym} ${x2},${ym + r} V${y2}`,
-      label: { x: (x1 + x2) / 2, y: ym },
-    };
-  }
-  const xm = (x1 + x2) / 2;
-  const r = Math.min(16, Math.abs(cross) / 2, (x2 - x1) / 4);
-  return {
-    d: `M${x1},${y1} H${xm - r} Q${xm},${y1} ${xm},${y1 + sgn * r} V${y2 - sgn * r} Q${xm},${y2} ${xm + r},${y2} H${x2}`,
-    label: { x: xm, y: (y1 + y2) / 2 },
-  };
-}
 
 function nodeHtml(n: GNode, f: number): string {
   const size = n.big ? f * 1.15 : f;
@@ -120,8 +93,21 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
         });
         layout(gr);
         const { width, height } = gr.graph();
-        const lw = width ?? 0;
-        const lh = height ?? 0;
+        let lw = width ?? 0;
+        let lh = height ?? 0;
+        // 戻る矢印は図の外側（上下に流れる図は右、左右に流れる図は下）を回るので、その分の場所を足す
+        const hasBack =
+          g.elbow &&
+          g.edges.some((e) => {
+            const a = gr.node(e.from);
+            const b = gr.node(e.to);
+            return !(dir === "TB" ? b.y > a.y + 1 : b.x > a.x + 1);
+          });
+        if (hasBack) {
+          const labelMax = Math.max(0, ...labelEls.map((el) => el.offsetWidth));
+          if (dir === "TB") lw += Math.max(f * 0.9, labelMax + f * 0.8) + f * 1.0;
+          else lh += f * 1.6;
+        }
         if (lw <= 0 || lh <= 0) continue;
         const scale = Math.min(W / lw, H / lh, MAX_UP);
         plans.push({
@@ -145,6 +131,8 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
               el.style.top = `${p.y - m.h / 2}px`;
               placed.set(m.id, { x: p.x, y: p.y, w: m.w, h: m.h, shape: m.shape });
             }
+            // 戻る矢印が通る位置は、全部の箱の外側（右端・下端）にそろえる
+            const bound = Math.max(...[...placed.values()].map((q) => (dir === "TB" ? q.x + q.w / 2 : q.y + q.h / 2)));
             let paths = "";
             g.edges.forEach((e, i) => {
               const pe = gr.edge(e.from, e.to);
@@ -154,10 +142,10 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
               const b = placed.get(e.to)!;
               // 進む向きの矢印は、直角に折れる線にする（流れ図の見やすさのため）。戻る矢印と木の線は dagre の曲線のまま
               const forward = g.elbow && (dir === "TB" ? b.y > a.y + 1 : b.x > a.x + 1);
-              const elbow = forward ? elbowPath(a, b, dir) : null;
+              const elbow = g.elbow ? (forward ? elbowPath(a, b, dir) : backPath(a, b, dir, Math.max(f * 0.9, (labelEls.find((el) => Number(el.dataset.elabel) === i)?.offsetWidth ?? 0) / 2 + f * 0.4), bound)) : null;
               if (a.shape === "diamond") pts[0] = clipDiamond(pts[0], a);
               if (b.shape === "diamond") pts[pts.length - 1] = clipDiamond(pts[pts.length - 1], b);
-              paths += `<path d="${elbow ? elbow.d : edgePath(pts)}" fill="none" stroke="${e.color ?? ARROW}" stroke-width="${g.arrows ? 3.5 : 4.5}" stroke-linecap="round" stroke-linejoin="round"${g.arrows ? ' marker-end="url(#arrow)"' : ""}/>`;
+              paths += `<path d="${elbow ? elbow.d : edgePath(pts)}" fill="none" stroke="${e.color ?? ARROW}" stroke-width="${g.arrows ? 3.5 : 4.5}" stroke-linecap="${g.elbow ? "butt" : "round"}" stroke-linejoin="${g.elbow ? "miter" : "round"}"${g.arrows ? ' marker-end="url(#arrow)"' : ""}/>`;
               const le = labelEls.find((el) => Number(el.dataset.elabel) === i);
               if (le && pe.x !== undefined) {
                 const cx = elbow ? elbow.label.x : pe.x;

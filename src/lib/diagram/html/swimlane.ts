@@ -1,5 +1,5 @@
 import { ARROW, BORDERS, INK, PALE, SLIDE_BG, esc, frame, type Built } from "./common";
-import { elbowPath } from "./graph";
+import { elbowPath } from "../orth";
 import { flowToGraph } from "../graph";
 import type { DiagramSpec } from "../spec";
 
@@ -184,16 +184,13 @@ export function buildSwimlane(spec: Flow, f: number, W: number, H: number): Buil
             if (back.has(i) || rank.get(e.to)! <= rank.get(e.from)!) {
               // 戻る矢印: 帯の端（横長は下、縦長は右）を回って戻る
               const laneOfA = laneIndex.get(spec.nodes.find((n) => n.id === e.from)!.lane!)!;
-              const r = 14;
               if (lr) {
                 const yb = laneStart[laneOfA] + laneThick[laneOfA] - 8;
-                const left = b.x < a.x;
-                d = `M${a.x},${a.y + a.h / 2} V${yb - r} Q${a.x},${yb} ${a.x + (left ? -r : r)},${yb} H${b.x + (left ? r : -r)} Q${b.x},${yb} ${b.x},${yb - r} V${b.y + b.h / 2}`;
+                d = `M${a.x},${a.y + a.h / 2} V${yb} H${b.x} V${b.y + b.h / 2}`;
                 label = { x: b.x, y: (yb + b.y + b.h / 2) / 2 };
               } else {
                 const xb = laneStart[laneOfA] + laneThick[laneOfA] - 8;
-                const up = b.y < a.y;
-                d = `M${a.x + a.w / 2},${a.y} H${xb - r} Q${xb},${a.y} ${xb},${a.y + (up ? -r : r)} V${b.y + (up ? r : -r)} Q${xb},${b.y} ${xb - r},${b.y} H${b.x + b.w / 2}`;
+                d = `M${a.x + a.w / 2},${a.y} H${xb} V${b.y} H${b.x + b.w / 2}`;
                 label = { x: (xb + b.x + b.w / 2) / 2, y: b.y };
               }
             } else if (lr) {
@@ -219,7 +216,7 @@ export function buildSwimlane(spec: Flow, f: number, W: number, H: number): Buil
                 label = e1.label;
               }
             }
-            paths += `<path d="${d}" fill="none" stroke="${ARROW}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>`;
+            paths += `<path d="${d}" fill="none" stroke="${ARROW}" stroke-width="3.5" stroke-linecap="butt" stroke-linejoin="miter" marker-end="url(#arrow)"/>`;
             if (le) {
               le.style.left = `${label.x - lw / 2}px`;
               le.style.top = `${label.y - lh / 2}px`;

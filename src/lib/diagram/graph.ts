@@ -1,5 +1,6 @@
 import { Graph, layout } from "@dagrejs/dagre";
 import { ARROW, BORDERS, INK, LINE_HEIGHT, PALE, PASTELS, SLIDE_BG, fitScale, type Prim, type Scene } from "./scene";
+import { backPath, elbowPath } from "./orth";
 import { maxLineWidth, wrapText } from "./text";
 import type { DiagramSpec } from "./spec";
 
@@ -40,8 +41,10 @@ export function clipDiamond(p: { x: number; y: number }, c: { x: number; y: numb
   return { x: p.x + (c.x - p.x) * t, y: p.y + (c.y - p.y) * t };
 }
 
-export function edgePath(points: { x: number; y: number }[]): string {
+export function edgePath(points: { x: number; y: number }[], sharp = false): string {
   if (points.length < 2) return "";
+  // 流れ図は角を丸めず、折れ線にする（HTML 版と同じ見た目）
+  if (sharp) return `M${points[0].x},${points[0].y} ${points.slice(1).map((p) => `L${p.x},${p.y}`).join(" ")}`;
   const [first, ...rest] = points;
   if (rest.length === 1) return `M${first.x},${first.y} L${rest[0].x},${rest[0].y}`;
   // 折れ点の角を丸める：各折れ点の手前で止めて、折れ点を制御点にする曲線でつなぐ
@@ -114,12 +117,21 @@ function layoutOnce(
     const b = placed.get(e.to)!;
     if (a.node.shape === "diamond") pts[0] = clipDiamond(pts[0], a);
     if (b.node.shape === "diamond") pts[pts.length - 1] = clipDiamond(pts[pts.length - 1], b);
-    prims.push({ k: "path", d: edgePath(pts), stroke: e.color ?? ARROW, sw: arrows ? 3.5 : 4.5, arrow: arrows });
+    // 流れ図（arrows）は直角に折れる線、マインドマップは曲線
+    const dir = rankdir;
+    const forward = dir === "TB" ? b.y > a.y + 1 : b.x > a.x + 1;
+    const bound = Math.max(...[...placed.values()].map((q) => (dir === "TB" ? q.x + q.w / 2 : q.y + q.h / 2)));
+    const lw0 = labelSize.get(`${e.from}\0${e.to}`)?.w ?? 0;
+    // 戻る線は、ラベルが他の箱にかからないよう、全部の箱から（ラベルの半分の幅 + 余白）離す
+    const orth = arrows ? (forward ? elbowPath(a, b, dir) : backPath(a, b, dir, Math.max(f * 0.9, lw0 / 2 + f * 0.4), bound)) : null;
+    prims.push({ k: "path", d: orth ? orth.d : edgePath(pts), stroke: e.color ?? ARROW, sw: arrows ? 3.5 : 4.5, arrow: arrows });
     const ls = labelSize.get(`${e.from}\0${e.to}`);
     if (ls && pe.x !== undefined) {
-      labelPrims.push({ k: "rect", x: pe.x - ls.w / 2, y: pe.y - ls.h / 2, w: ls.w, h: ls.h, rx: 6, fill: SLIDE_BG });
-      labelPrims.push({ k: "text", x: pe.x, y: pe.y, lines: ls.lines, size: f * 0.85, weight: 700, fill: PALE, anchor: "middle" });
-      blocks.push({ x: pe.x - ls.w / 2, y: pe.y - ls.h / 2, w: ls.w, h: ls.h });
+      const lx = orth ? orth.label.x : pe.x;
+      const ly = orth ? orth.label.y : pe.y;
+      labelPrims.push({ k: "rect", x: lx - ls.w / 2, y: ly - ls.h / 2, w: ls.w, h: ls.h, rx: 6, fill: SLIDE_BG });
+      labelPrims.push({ k: "text", x: lx, y: ly, lines: ls.lines, size: f * 0.85, weight: 700, fill: PALE, anchor: "middle" });
+      blocks.push({ x: lx - ls.w / 2, y: ly - ls.h / 2, w: ls.w, h: ls.h });
     }
   }
   for (const p of placed.values()) {
@@ -136,7 +148,21 @@ function layoutOnce(
   prims.push(...labelPrims);
 
   const { width, height } = g.graph();
-  return { w: width ?? 0, h: height ?? 0, prims, blocks };
+  // 戻る矢印は図の外側（上下に流れる図は右、左右に流れる図は下）を回るので、その分を足す
+  const hasBack =
+    arrows &&
+    edges.some((e) => {
+      const a = placed.get(e.from)!;
+      const b = placed.get(e.to)!;
+      return !(rankdir === "TB" ? b.y > a.y + 1 : b.x > a.x + 1);
+    });
+  // 戻る矢印の線とラベル（中心が線の上）が収まる幅
+  const backW = Math.max(
+    f * 0.9,
+    ...edges.map((e) => (labelSize.get(`${e.from}\0${e.to}`)?.w ?? 0) + f * 0.8),
+  );
+  const extra = hasBack ? backW + f * 1.0 : 0;
+  return { w: (width ?? 0) + (rankdir === "TB" ? extra : 0), h: (height ?? 0) + (rankdir === "LR" ? extra : 0), prims, blocks };
 }
 
 // 上下と左右の両方で配置し、枠に大きく収まる方を使う（図の枠は縦長にも横長にもなるため）

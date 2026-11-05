@@ -6,7 +6,7 @@ import { HTML_ONLY_TYPES, isSpecText, parseSpec } from "./spec";
 
 // 実際の枠の大きさ（インチ × 100）の例：小さめ・ほぼ正方形・横長
 const SIZES: [number, number][] = [
-  [450, 470],
+  [490, 500],
   [520, 540],
   [760, 520],
   [1130, 540],
