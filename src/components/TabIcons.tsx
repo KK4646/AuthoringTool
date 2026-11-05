@@ -46,3 +46,25 @@ export function EditIcon(props: IconProps) {
     </Svg>
   );
 }
+
+/** 開発用タブ：図解（箱と矢印） */
+export function DiagramIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="4" width="7" height="6" rx="1" />
+      <rect x="14" y="14" width="7" height="6" rx="1" />
+      <path d="M10 7h4a3 3 0 0 1 3 3v4M17 14l-2-2M17 14l2-2" />
+    </Svg>
+  );
+}
+
+/** 開発用タブ：資料全体（重なったスライド） */
+export function DeckIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="6" y="3" width="15" height="11" rx="1.5" />
+      <path d="M3 8v10a1.5 1.5 0 0 0 1.5 1.5H17" />
+      <path d="M10 8h7M10 11h4" />
+    </Svg>
+  );
+}
