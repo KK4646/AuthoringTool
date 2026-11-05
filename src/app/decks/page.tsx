@@ -7,7 +7,7 @@ export default async function DecksPage() {
   const decks = await listDeckSummaries();
 
   return (
-    <main className="flex w-full flex-col gap-6 px-4 py-6 md:px-8">
+    <main className="flex w-full flex-col gap-6 px-5 py-6 md:px-16">
       <h1 className="text-xl font-bold">履歴</h1>
       {decks.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">まだ作ったスライドはありません。</p>
