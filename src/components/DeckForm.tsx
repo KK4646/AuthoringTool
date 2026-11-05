@@ -483,7 +483,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
                     dragRef.current = { sectionId: s.id, subId: sub.id };
                     e.dataTransfer.effectAllowed = "move";
                   }}
-                  className="shrink-0 cursor-grab select-none px-1 text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
+                  className="w-6 shrink-0 cursor-grab select-none text-center text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
                   aria-label={`小項目${i + 1}-${j + 1}をドラッグして並べ替え`}
                 >
                   ⠿
@@ -509,13 +509,18 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
                 </div>
               </div>
             ))}
-            <button
-              type="button"
-              className="ml-8 w-fit rounded-md border border-[var(--border)] px-3 py-1.5 text-xs transition-transform active:scale-95"
-              onClick={() => addSub(s.id)}
-            >
-              ＋小項目を追加
-            </button>
+            {/* 小項目の入力欄と左右の端をそろえる（つかむ部分・番号と同じ幅の空きを左に置く） */}
+            <div className="ml-8 flex items-center gap-2">
+              <span className="w-6 shrink-0" />
+              <span className="w-8 shrink-0" />
+              <button
+                type="button"
+                className="h-5 flex-1 rounded-md border border-[var(--border)] text-xs leading-none transition-transform active:scale-[0.98]"
+                onClick={() => addSub(s.id)}
+              >
+                ＋小項目を追加
+              </button>
+            </div>
           </div>
         ))}
         <button
