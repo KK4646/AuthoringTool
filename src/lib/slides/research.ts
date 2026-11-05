@@ -333,8 +333,8 @@ number はスライド番号です。全${topics.length}枚すべてについて
 - content: 見出し＋箇条書き1段。資料として読める密度にするため、bullets に見出し行を${limits.maxHeadings}項目以内（1項目全角${limits.maxHeadingChars}文字以内。
   「〜の役割」のように何についてかを示す）、details に各見出し行の下の説明行を${limits.maxDetails}行以内ずつ（details[i] が bullets[i] の説明。
   1行全角${limits.maxDetailChars}文字以内で、具体的な事実・理由・例を書く）。見出し行だけで終わらせず、全ての見出し行に説明行を付ける。
-  各見出しの最後の説明行は「つまり、〜ということ」の形で、その見出しの内容を見る人にとっての意味に抽象化して要約する
-  （例: 「つまり、必要な部分だけを外に見せて、壊されたくない部分は守れるということ」）
+  各見出しの最後の説明行は、その見出しの内容を見る人にとっての意味に抽象化した要約にする。
+  書き出しや文末の型を決めず、見出しごとに言い方を変える（同じスライドの中で、同じ書き出し・同じ文末を2回使わない）
 - two-content: 2つのまとまりを左右2段で並べる。bullets（左）と right（右）にそれぞれ${limits.maxBullets}項目以内、
   1項目全角${limits.maxCharsPerColumnBullet}文字以内
 - comparison: 2つのものを比べる話題（AとBの違い・長所と短所・昔と今など）。leftLabel / rightLabel に比べるものの名前
