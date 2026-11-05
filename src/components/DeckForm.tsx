@@ -419,7 +419,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
           <div
             key={s.id}
             data-frame
-            className="flex flex-col gap-2 rounded-xl border border-[var(--border-strong)] p-3"
+            className="flex flex-col gap-2"
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => {
               const d = dragRef.current;
@@ -443,29 +443,24 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
                 ⠿
               </span>
               <span className="w-6 shrink-0 text-right text-[var(--muted)]">{i + 1}.</span>
-              <input
-                className={inputClass}
-                value={s.text}
-                onChange={(e) => updateSection(s.id, e.target.value)}
-                placeholder="中項目を入力"
-              />
-              {/* 小項目の追加は中項目の行に置く（下に点線のボタンを並べるより迷わないため） */}
-              <button
-                type="button"
-                className="shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs transition-transform active:scale-95"
-                onClick={() => addSub(s.id)}
-              >
-                ＋小項目
-              </button>
-              <button
-                type="button"
-                className="shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs transition-transform active:scale-95 disabled:opacity-30"
-                onClick={() => removeSection(s.id)}
-                disabled={sectionInputs.length === 1}
-                aria-label={`中項目${i + 1}を取り除く`}
-              >
-                ×
-              </button>
+              {/* 取り除く「×」は入力欄の枠の中（右端）に置く */}
+              <div className="relative flex-1">
+                <input
+                  className={`${inputClass} pr-10`}
+                  value={s.text}
+                  onChange={(e) => updateSection(s.id, e.target.value)}
+                  placeholder="中項目を入力"
+                />
+                <button
+                  type="button"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md border border-[var(--border)] px-2 py-0.5 text-xs transition-transform active:scale-95 disabled:opacity-30"
+                  onClick={() => removeSection(s.id)}
+                  disabled={sectionInputs.length === 1}
+                  aria-label={`中項目${i + 1}を取り除く`}
+                >
+                  ×
+                </button>
+              </div>
             </div>
             {s.subs.map((sub, j) => (
               <div
@@ -496,22 +491,31 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
                 <span className="w-8 shrink-0 text-right text-xs text-[var(--muted)]">
                   {i + 1}-{j + 1}
                 </span>
-                <input
-                  className={inputClass}
-                  value={sub.text}
-                  onChange={(e) => updateSub(s.id, sub.id, e.target.value)}
-                  placeholder="小項目を入力"
-                />
-                <button
-                  type="button"
-                  className="shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs transition-transform active:scale-95"
-                  onClick={() => removeSub(s.id, sub.id)}
-                  aria-label={`小項目${i + 1}-${j + 1}を取り除く`}
-                >
-                  ×
-                </button>
+                <div className="relative flex-1">
+                  <input
+                    className={`${inputClass} pr-10`}
+                    value={sub.text}
+                    onChange={(e) => updateSub(s.id, sub.id, e.target.value)}
+                    placeholder="小項目を入力"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md border border-[var(--border)] px-2 py-0.5 text-xs transition-transform active:scale-95"
+                    onClick={() => removeSub(s.id, sub.id)}
+                    aria-label={`小項目${i + 1}-${j + 1}を取り除く`}
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
             ))}
+            <button
+              type="button"
+              className="ml-8 w-fit rounded-md border border-[var(--border)] px-3 py-1.5 text-xs transition-transform active:scale-95"
+              onClick={() => addSub(s.id)}
+            >
+              ＋小項目を追加
+            </button>
           </div>
         ))}
         <button
