@@ -41,6 +41,7 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
   保存の形は `bullets: string[]` のままで、説明行だけ行頭にタブを付ける。列は足さない。扱うときは必ず
   `src/lib/slides/nesting.ts` を通す（`isSub` / `lineText`）。枠に収まらないときは `render.ts` が文字を小さくする（11pt まで）。
   上限は `config/layout.json` の `maxHeadings` / `maxHeadingChars` / `maxDetails` / `maxDetailChars`。ほかの置き方は平らなまま
+- 図解の見た目・文字・置き方の規則は `src/lib/diagram/DESIGN.md` が正典。**図解を直す前に必ず読む**（同じ指示を二度させないため）
 - 図解（`diagram`）は、データ（JSON）で持つ。AI は座標を書かず、種類ごとの決まった形のデータだけを返し、座標は `src/lib/diagram/` が
   決まった計算で出して SVG にする（2026-11-05）。種類は flow（流れ図・相関図・帯つき）・mindmap・timeline・sequence・steps・pie・bar・line・quadrant・cycle・matrix・stats・funnel・venn。
   cycle/matrix/stats/funnel/venn は HTML 版だけ（`HTML_ONLY_TYPES`。SVG 版・サーバーの描画検査は持たず、データの形だけ確かめる）。
