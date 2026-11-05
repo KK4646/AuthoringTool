@@ -43,41 +43,32 @@ describe("contentSlideItems（文字の大きさの調整）", () => {
   });
 });
 
-describe("箇条書き＋コード＋図解の黒い枠", () => {
+describe("箇条書き＋コード＋図解（左に箇条書きとコード、右半分に図）", () => {
   const layout = loadLayout();
   const content = {
     heading: "h",
     layout: "content-code-diagram" as const,
-    bullets: ["要点1", "要点2"],
+    bullets: ["とても長い箇条書きの文で、左の段をどこまで広げようとしても広がらない例です"],
     code: "a = 1\nb = 2",
-    diagram: "flowchart TD\n  A --> B",
+    diagram: "{}",
     sources: [],
   };
   const items = contentSlideItems(layout.layouts["content-code-diagram"], content);
   const get = (key: string) => items.find((i) => i.key === key)!.box as TextBox;
 
-  it("黒い枠を一番下に敷き、右端まで広げる", () => {
-    expect(items[0].key).toBe("panel");
-    const panel = get("panel");
-    expect(panel.x + panel.w).toBeCloseTo(12.5);
-    expect(panel.fill).toBe("1E1E1E");
-    // コードの枠は下地と重ねるだけで、塗りは持たない
-    expect(get("code").fill).toBeUndefined();
-  });
-
-  it("図は黒い枠の中の、コードの右に収まる", () => {
-    const panel = get("panel");
+  it("コードの黒背景は、左の段のコードの枠だけ（右へ伸ばさず、図をその中に入れない）", () => {
+    expect(items.some((i) => i.key === "panel")).toBe(false);
     const code = get("code");
-    const diagram = get("diagram");
-    expect(diagram.x).toBeGreaterThanOrEqual(code.x + code.w);
-    expect(diagram.x + diagram.w).toBeLessThanOrEqual(panel.x + panel.w);
-    expect(diagram.y).toBeGreaterThanOrEqual(panel.y);
-    expect(diagram.y + diagram.h).toBeLessThanOrEqual(panel.y + panel.h);
+    expect(code.fill).toBe("1E1E1E");
+    expect(code.x + code.w).toBeLessThanOrEqual(get("diagram").x);
   });
 
-  it("コードか図が無いスライドには黒い下地を敷かない", () => {
-    const noDiagram = contentSlideItems(layout.layouts["content-code-diagram"], { ...content, diagram: undefined });
-    expect(noDiagram.some((i) => i.key === "panel")).toBe(false);
+  it("図は右半分に大きく置く（箇条書きの長さで狭めない）", () => {
+    const diagram = get("diagram");
+    expect(diagram.x).toBeGreaterThan(5.5);
+    expect(diagram.w).toBeGreaterThan(6);
+    expect(diagram.h).toBeGreaterThan(5);
+    expect(diagram.x + diagram.w).toBeLessThanOrEqual(12.6);
   });
 });
 
@@ -123,29 +114,6 @@ describe("fitItems（文字があふれないようにする）", () => {
     const base = layout.layouts.code.code!.fontSize;
     const code = "x".repeat(120);
     expect(sizeOf(items({ heading: "h", bullets: [], sources: [], layout: "code", code }), "code")).toBeLessThan(base);
-  });
-});
-
-describe("箇条書き＋コード＋図解（コードと図を近づける）", () => {
-  const layout = loadLayout();
-  const items = (bullets: string[]) =>
-    contentSlideItems(layout.layouts["content-code-diagram"], {
-      heading: "h",
-      bullets,
-      sources: [],
-      layout: "content-code-diagram",
-      code: "a = 1\nb = 2",
-      diagram: "x",
-    });
-  const box = (list: ReturnType<typeof items>, key: string) => list.find((i) => i.key === key)!.box;
-
-  it("コードの枠は一番長い行までに詰め、図はそのすぐ右から左寄せで始める（箇条書きが長くても離れない）", () => {
-    const long = items(["とても長い箇条書きの文でコードの枠まで広げようとしても、コードは広がらない例です"]);
-    const code = box(long, "code");
-    const diagram = box(long, "diagram") as { x: number; align: string };
-    expect(code.w).toBeLessThan(3);
-    expect(diagram.x - (code.x + code.w)).toBeLessThan(0.5);
-    expect(diagram.align).toBe("left");
   });
 });
 

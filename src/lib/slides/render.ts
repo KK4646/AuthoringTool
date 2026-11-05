@@ -57,6 +57,8 @@ export function flexDiagramLayout(c: ContentLayout, content: Subsection): Conten
   const text = c[key];
   const diagram = c.diagram;
   if (!text || !diagram || diagram.x <= text.x) return c;
+  // 箇条書き＋コード＋図解は、左の段（箇条書きとコード）と右半分の図に、設定の幅のまま分ける（文の長さで図を狭めない）
+  if (c.code && c.diagram) return c;
   // 点と字下げ・枠の内側の余白の分（約0.8インチ）を足す。足りないと最後の1文字だけ折り返す
   const longest = Math.max(0, ...content.bullets.map((b) => textWidth(b, text.fontSize))) + 0.8;
   // 左の段の下にコード枠がある置き方（箇条書き＋コード＋図解）は、コードの一番長い行（行番号の分も足す）も収まる幅にする
@@ -252,45 +254,10 @@ function stackCode(c: ContentLayout, content: Subsection): ContentLayout {
   };
 }
 
-// 右端（見出しの右端と同じ。config/layout.json の heading は x 0.8 + w 11.7）
-const PANEL_RIGHT = 12.5;
-const PANEL_PAD = 0.2; // 黒い枠の端と図の間
-
-// 箇条書き＋コード＋図解の置き方は、黒い枠（コードの枠）を右端まで広げ、その中の左にコード・右に図を入れる
-// （2026-11-02、ユーザーの指示）。箇条書きは枠の上で横幅いっぱいに使う。
-// 黒い塗りは文字を持たない「panel」の枠にして、コードの枠は塗りなしで重ねる
-function panelCodeDiagram(c: ContentLayout, original: ContentLayout, content: Subsection): { layout: ContentLayout; panel?: TextBox } {
-  const text = c.left;
-  const code = c.code;
-  const diagram = c.diagram;
-  const fill = original.code?.fill;
-  if (!text || !code || !diagram || !fill || code.y <= text.y) return { layout: c };
-  // コード枠は元の下端まで使える高さにして、図もその中に収める
-  const bottom = (original.code?.y ?? code.y) + (original.code?.h ?? code.h);
-  const panel: TextBox = { ...code, w: PANEL_RIGHT - code.x, h: bottom - code.y, fill };
-  // コードの枠は、一番長い行が収まる幅までに詰める（箇条書きの長さに引きずられて広がると、コードと図が離れて見づらいため）。
-  // 図は、そのすぐ右から始めて左に寄せる
-  const codeW = Math.min(code.w, codeTextWidth(content.code ?? "", code) + 0.2);
-  const x = code.x + codeW + PANEL_PAD;
-  return {
-    panel,
-    layout: {
-      ...c,
-      left: { ...text, w: PANEL_RIGHT - text.x },
-      code: { ...code, w: codeW, fill: undefined, h: panel.h },
-      diagram: { ...diagram, x, y: code.y + PANEL_PAD, w: PANEL_RIGHT - PANEL_PAD - x, h: panel.h - PANEL_PAD * 2, align: "left" },
-    },
-  };
-}
-
 // 本文スライド1枚分の文字枠と中身の対応。pptx もプレビューもこれを描く。
 // includeEmpty を付けると中身が空の枠も返す（編集画面で空の枠に書き込めるようにするため）
 export function contentSlideItems(layoutDef: ContentLayout, content: Subsection, includeEmpty = false): SlideItem[] {
-  const { layout: c, panel } = panelCodeDiagram(
-    stackCode(growParagraphs(growLists(flexDiagramLayout(layoutDef, content), content), content), content),
-    layoutDef,
-    content,
-  );
+  const c = stackCode(growParagraphs(growLists(flexDiagramLayout(layoutDef, content), content), content), content);
   const texts: [BoxKey, TextBox | undefined, string | undefined][] = [
     ["heading", c.heading, content.heading],
     ["leftLabel", c.leftLabel, content.leftLabel],
@@ -308,8 +275,6 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
     ["right", c.right, content.right],
   ];
   return fitItems([
-    // 黒い枠は一番下に敷く（中身は無い）
-    ...(panel && content.code && content.diagram ? [{ key: "panel" as const, box: panel, kind: "text" as const, text: "" }] : []),
     ...texts.flatMap(([key, box, text]) =>
       box && (text || includeEmpty) ? [{ key, box, kind: "text" as const, text: text ?? "" }] : [],
     ),
