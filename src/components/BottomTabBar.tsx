@@ -51,7 +51,7 @@ export function BottomTabBar() {
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`mx-1 my-1.5 flex flex-[1.5] flex-col items-center justify-center gap-0.5 rounded-2xl bg-[var(--accent)] px-2 py-2 text-xs font-bold whitespace-nowrap text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out active:scale-95 ${
+                  className={`mx-1 my-1.5 flex flex-[1.5] flex-col items-center justify-center gap-0.5 rounded-full bg-[var(--accent)] px-2 py-2 text-xs font-bold whitespace-nowrap text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out active:scale-95 ${
                     active ? "ring-2 ring-[var(--accent)]/40 ring-offset-2" : ""
                   }`}
                 >
@@ -104,7 +104,7 @@ export function BottomTabBar() {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`mb-3 flex items-center gap-3 rounded-2xl bg-[var(--accent)] px-4 py-4 text-left text-[22px] font-bold whitespace-nowrap text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out hover:brightness-95 active:scale-95 ${
+                className={`mb-3 flex items-center gap-3 rounded-full bg-[var(--accent)] px-4 py-4 text-left text-[22px] font-bold whitespace-nowrap text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out hover:brightness-95 active:scale-95 ${
                   active ? "ring-2 ring-[var(--accent)]/40 ring-offset-2" : ""
                 }`}
               >
