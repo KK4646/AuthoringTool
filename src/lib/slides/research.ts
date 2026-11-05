@@ -367,7 +367,8 @@ number はスライド番号です。全${topics.length}枚すべてについて
   - プログラミング・コマンド・設定ファイルなどで、書き方そのものを見せる話題（文法・書式・コマンドの一覧など）→ code
   - 手順・流れ・仕組み・原因と結果・時系列の変化など、段階やつながりを図で見せられる話題 → diagram か content-diagram
     （図の補足に要点を並べたいときは content-diagram）
-  - 割合・内訳（pie）・大きさの比較（bar）・時間の変化（line）・2軸での位置づけ（quadrant）の図は、必ず diagram-full にする（右に小さく置かない）
+  - 割合・内訳（pie）・大きさの比較（bar）・時間の変化（line）・2軸での位置づけ（quadrant）・段階を踏む流れ（steps）の図は、必ず diagram-full にする（右に小さく置かない）
+  - 図を見れば分かることを言い直すだけの箇条書き（「三つの段階」「画面とサーバーのやり取り」など）は付けない。図だけで伝わるなら diagram-full にする。箇条書きを付けるのは、図に書かれていない理由・注意点・補足があるときだけ
   - ただし code・diagram・diagram-full・content-diagram・content-code-diagram を合わせて全体の半分までにする
 - content: 見出し＋箇条書き1段。資料として読める密度にするため、bullets に見出し行を${limits.maxHeadings}項目以内（1項目全角${limits.maxHeadingChars}文字以内。
   「〜の役割」のように何についてかを示す）、details に各見出し行の下の説明行を${limits.maxDetails}行以内ずつ（details[i] が bullets[i] の説明。

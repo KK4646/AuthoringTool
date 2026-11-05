@@ -94,6 +94,15 @@ describe("normalizeSlide", () => {
     expect(normalizeSlide({ ...raw, layout: "diagram-full", bullets: ["x"], diagram: "" }, limits).layout).toBe("content");
   });
 
+  it("段階の図も画面全体の置き方にする", () => {
+    const steps = JSON.stringify({ type: "steps", steps: [{ title: "a" }, { title: "b" }] });
+    expect(normalizeSlide({ ...raw, layout: "diagram", bullets: ["三つの段階"], diagram: steps }, limits)).toEqual({
+      layout: "diagram-full",
+      bullets: [],
+      diagram: steps,
+    });
+  });
+
   it("置き方で使う項目だけを残し、前後の空白と空の項目を落とし、上限で切る", () => {
     expect(
       normalizeSlide(

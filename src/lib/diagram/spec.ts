@@ -123,8 +123,8 @@ export function parseSpec(text: string): { ok: true; spec: DiagramSpec } | { ok:
   return { ok: true, spec: parsed.data };
 }
 
-// 画面全体で見せたほうがよい図の種類（数値や位置づけが主役の図）。右に小さく置かず、1スライドを使う
-export const FULL_SLIDE_TYPES: DiagramSpec["type"][] = ["quadrant", "pie", "bar", "line"];
+// 画面全体で見せたほうがよい図の種類（数値や位置づけ、段階が主役の図。図を見れば分かるので、言い直しの箇条書きは付けない）。右に小さく置かず、1スライドを使う
+export const FULL_SLIDE_TYPES: DiagramSpec["type"][] = ["quadrant", "pie", "bar", "line", "steps"];
 
 // 図のデータの文字列が、画面全体で見せる種類か（読めないデータは false）
 export function isFullSlideType(text: string): boolean {

@@ -50,7 +50,8 @@ export const DEV_DECK: Deck = {
       sources: [],
       subsections: [
         slide({ heading: "カプセル化の基本", layout: "content-diagram", bullets: ["データを隠す", "窓口だけ公開する", "中身は後から変えられる"], diagram: json("mindmap") }),
-        slide({ heading: "カプセル化の進め方", layout: "diagram", bullets: ["三つの段階"], diagram: json("steps") }),
+        slide({ heading: "カプセル化の進め方", layout: "diagram-full", bullets: [], diagram: json("steps") }),
+        slide({ heading: "入力チェックの流れ", layout: "diagram", bullets: ["範囲外の値はセッターの中で弾く", "弾いた理由を画面に返せる"], diagram: json("flow") }),
         slide({ heading: "対応の優先度", layout: "diagram-full", bullets: [], diagram: json("quadrant") }),
       ],
     },
@@ -65,7 +66,7 @@ export const DEV_DECK: Deck = {
           bullets: ["append() は末尾に追加", "length() は文字数を返す"],
           code: '#include <string>\nstd::string s = "This is a ";\ns.append("pen.");\nint n = s.length();',
         }),
-        slide({ heading: "呼び出しの順番", layout: "diagram", bullets: ["画面とサーバーのやり取り"], diagram: json("sequence") }),
+        slide({ heading: "呼び出しの順番", layout: "diagram-full", bullets: [], diagram: json("sequence") }),
         slide({ heading: "規格の歩み", layout: "content-diagram", bullets: ["書き方が段階的に進化", "標準ライブラリも拡充"], diagram: json("timeline") }),
       ],
     },
