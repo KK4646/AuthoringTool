@@ -7,7 +7,7 @@ type Timeline = Extract<DiagramSpec, { type: "timeline" }>;
 export function buildTimeline(spec: Timeline, f: number, W: number, H: number): string {
   const n = spec.events.length;
   const pill = (when: string, k: number) =>
-    `<div data-text style="display:inline-block;background:${PASTELS[k]};color:${INK};font-weight:700;font-size:${f}px;line-height:1.3;padding:${f * 0.25}px ${f * 0.7}px;border-radius:999px;${SHADOW}white-space:nowrap">${esc(when)}</div>`;
+    `<div data-text style="display:block;text-align:center;background:${PASTELS[k]};color:${INK};font-weight:700;font-size:${f}px;line-height:1.3;padding:${f * 0.25}px ${f * 0.7}px;border-radius:999px;${SHADOW}white-space:nowrap;min-width:${f * 4.6}px;box-sizing:border-box">${esc(when)}</div>`;
   const dot = (k: number) =>
     `<div style="width:${f * 1.1}px;height:${f * 1.1}px;border-radius:50%;background:${PASTELS[k]};border:4px solid ${BORDERS[k]};${SHADOW}box-sizing:border-box"></div>`;
   const horizontal = W >= H * 1.5 && n <= 6;
@@ -37,7 +37,7 @@ export function buildTimeline(spec: Timeline, f: number, W: number, H: number): 
     .map((e, i) => {
       const k = i % PASTELS.length;
       return (
-        `<div style="display:flex;justify-content:flex-end">${pill(e.when, k)}</div>` +
+        `<div>${pill(e.when, k)}</div>` +
         `<div style="position:relative;display:flex;align-items:center;justify-content:center;align-self:stretch">` +
         `<div style="position:absolute;left:calc(50% - 2px);width:4px;top:${i === 0 ? "50%" : "-" + f * 1.8 + "px"};bottom:${i === n - 1 ? "50%" : "-" + f * 1.8 + "px"};background:${ARROW}"></div>` +
         `<div style="position:relative">${dot(k)}</div>` +

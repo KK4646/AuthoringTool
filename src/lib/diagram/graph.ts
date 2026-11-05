@@ -5,7 +5,8 @@ import type { DiagramSpec } from "./spec";
 
 // 箱と矢印の図（流れ図・相関図・マインドマップ）。位置は dagre が計算し、箱の大きさは文字から決める
 
-export type GNode = { id: string; label: string; shape: "box" | "round" | "diamond"; fill: string; stroke: string; big?: boolean };
+// outline は背景を塗らず枠線だけで囲む、square は角を立てる（HTML 版で使う。SVG 版は使わない）
+export type GNode = { id: string; label: string; shape: "box" | "round" | "diamond"; fill: string; stroke: string; big?: boolean; outline?: boolean; square?: boolean };
 export type GEdge = { from: string; to: string; label?: string; color?: string };
 
 type Placed = { node: GNode; lines: string[]; x: number; y: number; w: number; h: number };
@@ -164,6 +165,9 @@ export function flowToGraph(spec: Extract<DiagramSpec, { type: "flow" }>): Graph
     // 判断（ひし形）は橙、始まりと終わり（round）は緑と紫、ふつうの箱は青
     fill: n.shape === "diamond" ? PASTELS[2] : n.shape === "round" ? PASTELS[i === 0 ? 1 : 3] : PASTELS[0],
     stroke: n.shape === "diamond" ? BORDERS[2] : n.shape === "round" ? BORDERS[i === 0 ? 1 : 3] : BORDERS[0],
+    // ふつうの箱は角を立てた塗り、始まりと終わり（round）は枠線だけの丸、判断（ひし形）は塗り
+    outline: n.shape === "round",
+    square: n.shape === "box",
   }));
   return { nodes, edges: spec.edges, prefer: spec.direction === "LR" ? "LR" : "TB", arrows: true };
 }
@@ -176,7 +180,7 @@ export function mindmapToGraph(spec: Extract<DiagramSpec, { type: "mindmap" }>):
     nodes.push({ id: `b${i}`, label: b.label, shape: "round", fill: PASTELS[c], stroke: BORDERS[c] });
     edges.push({ from: "root", to: `b${i}`, color: BORDERS[c] });
     b.children.forEach((label, j) => {
-      nodes.push({ id: `b${i}c${j}`, label, shape: "box", fill: PASTELS[c], stroke: BORDERS[c] });
+      nodes.push({ id: `b${i}c${j}`, label, shape: "box", fill: PASTELS[c], stroke: BORDERS[c], outline: true, square: true });
       edges.push({ from: `b${i}`, to: `b${i}c${j}`, color: BORDERS[c] });
     });
   });

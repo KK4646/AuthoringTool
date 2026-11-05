@@ -24,7 +24,7 @@ export function buildQuadrant(spec: Quadrant, f: number, W: number, H: number): 
     H,
     `<div style="position:absolute;inset:${f * 0.6}px;display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:${f * 0.5}px;row-gap:${f * 0.4}px">` +
       `<div style="display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;text-align:right;max-width:${f * 7}px">${axis(spec.yAxis[1])}${axis(spec.yAxis[0])}</div>` +
-      `<div data-plot style="position:relative;border:2px solid ${ARROW};border-radius:14px;overflow:hidden;background:#2D4472">` +
+      `<div data-plot style="position:relative;border:2px solid ${ARROW};border-radius:6px;overflow:hidden;background:#2D4472">` +
       `<div style="position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">` +
       [0, 1, 2, 3].map((q) => `<div style="background:${tints[q][0]};opacity:${tints[q][1]}"></div>`).join("") +
       `</div>` +

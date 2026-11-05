@@ -36,7 +36,7 @@ export function buildPie(spec: Pie, f: number, W: number, H: number): string {
         const pct = Math.round((it.value / total) * 100);
         const text = spec.unit === "%" ? `${it.label}　${num(it.value, spec.unit)}` : `${it.label}　${num(it.value, spec.unit)}（${pct}%）`;
         return (
-          `<div style="display:flex;align-items:center;gap:${f * 0.6}px"><div style="flex:0 0 auto;width:${f * 0.9}px;height:${f * 0.9}px;border-radius:5px;background:${PASTELS[i % PASTELS.length]};border:2px solid ${BORDERS[i % BORDERS.length]};box-sizing:border-box"></div>` +
+          `<div style="display:flex;align-items:center;gap:${f * 0.6}px"><div style="flex:0 0 auto;width:${f * 0.9}px;height:${f * 0.9}px;border-radius:2px;background:${PASTELS[i % PASTELS.length]};border:2px solid ${BORDERS[i % BORDERS.length]};box-sizing:border-box"></div>` +
           `<div data-text style="font-weight:700;font-size:${f}px;line-height:1.3;color:${PALE}">${esc(text)}</div></div>`
         );
       })

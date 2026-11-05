@@ -15,11 +15,18 @@ function nodeHtml(n: GNode, f: number): string {
   const bg = diamond
     ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 6px rgba(11,20,38,.45))"><polygon points="50,2 98,50 50,98 2,50" fill="${n.fill}" stroke="${n.stroke}" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
     : "";
-  const box = diamond ? "" : `background:${n.fill};border:3px solid ${n.stroke};border-radius:${n.shape === "round" ? "999px" : "12px"};${SHADOW}`;
+  const radius = n.shape === "round" ? "999px" : n.square ? "4px" : "12px";
+  // 枠線だけの箱は塗らず影も付けない。文字は明るい色にする
+  const box = diamond
+    ? ""
+    : n.outline
+      ? `background:transparent;border:3px solid ${n.stroke};border-radius:${radius};`
+      : `background:${n.fill};border:3px solid ${n.stroke};border-radius:${radius};${SHADOW}`;
+  const color = n.outline ? PALE : INK;
   return (
-    `<div data-node="${esc(n.id)}" data-shape="${n.shape}" style="position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;max-width:var(--maxw);min-width:min-content;overflow-wrap:normal;padding:${pad};${box}">` +
+    `<div data-node="${esc(n.id)}" data-group="${n.shape}${n.big ? "-big" : ""}${n.outline ? "-o" : ""}" data-shape="${n.shape}" style="position:absolute;left:0;top:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:max-content;max-width:var(--maxw);min-width:min-content;overflow-wrap:normal;padding:${pad};${box}">` +
     bg +
-    `<div data-text style="position:relative;font-weight:700;font-size:${size}px;line-height:1.3;color:${INK};text-align:center">${esc(n.label)}</div></div>`
+    `<div data-text style="position:relative;font-weight:700;font-size:${size}px;line-height:1.3;color:${color};text-align:center">${esc(n.label)}</div></div>`
   );
 }
 
@@ -57,8 +64,22 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
         // 箱の文字の折り返し幅（上下に流れる図は広め、左右に流れる図は段が増えるので狭め）
         const maxW = Math.max(f * 5, (dir === "TB" ? Math.min(W * 0.5, f * 14) : Math.min(W * 0.3, f * 11)) * widen);
         root.style.setProperty("--maxw", `${maxW}px`);
+        // 同じ役割の箱は、いちばん大きい箱にそろえる（大きさの統一感のため）
+        for (const el of nodeEls) {
+          el.style.width = "max-content"; // 自然な幅に戻す（空にすると幅が最小まで縮む）
+          el.style.height = "";
+        }
+        const groupMax = new Map<string, { w: number; h: number }>();
+        for (const el of nodeEls) {
+          const k = el.dataset.group!;
+          const cur = groupMax.get(k) ?? { w: 0, h: 0 };
+          groupMax.set(k, { w: Math.max(cur.w, el.offsetWidth), h: Math.max(cur.h, el.offsetHeight) });
+        }
         const sizes = new Map<string, Measured>();
-        for (const el of nodeEls) sizes.set(el.dataset.node!, { id: el.dataset.node!, w: el.offsetWidth, h: el.offsetHeight, shape: el.dataset.shape! });
+        for (const el of nodeEls) {
+          const m = groupMax.get(el.dataset.group!)!;
+          sizes.set(el.dataset.node!, { id: el.dataset.node!, w: m.w, h: m.h, shape: el.dataset.shape! });
+        }
         const gr = new Graph({ multigraph: false });
         gr.setGraph({ rankdir: dir, nodesep: f * 1.2, ranksep: f * 1.7, edgesep: f * 0.6, marginx: pad, marginy: pad, acyclicer: "greedy" });
         gr.setDefaultEdgeLabel(() => ({}));
@@ -82,6 +103,11 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
           apply: () => {
             // 選んだ案の折り返し幅に戻してから、位置を決める（箱の大きさがその幅で測った値になるように）
             root.style.setProperty("--maxw", `${maxW}px`);
+            for (const el of nodeEls) {
+              const m = sizes.get(el.dataset.node!)!;
+              el.style.width = `${m.w}px`;
+              el.style.height = `${m.h}px`;
+            }
             const placed = new Map<string, { x: number; y: number; w: number; h: number; shape: string }>();
             for (const el of nodeEls) {
               const p = gr.node(el.dataset.node!);

@@ -10,7 +10,7 @@ export function buildSequence(spec: Sequence, f: number, W: number, H: number): 
   const actors = spec.actors
     .map((a, i) => {
       const k = i % PASTELS.length;
-      return `<div data-text data-fit style="flex:1 1 0;min-width:0;display:flex;justify-content:center"><div style="max-width:92%;background:${PASTELS[k]};border:3px solid ${BORDERS[k]};border-radius:12px;${SHADOW}padding:${f * 0.4}px ${f * 0.8}px;font-weight:700;font-size:${f}px;line-height:1.3;color:${INK};text-align:center">${esc(a)}</div></div>`;
+      return `<div data-text data-fit style="flex:1 1 0;min-width:0;display:flex;justify-content:center"><div style="width:92%;box-sizing:border-box;background:${PASTELS[k]};border:3px solid ${BORDERS[k]};border-radius:5px;${SHADOW}padding:${f * 0.4}px ${f * 0.8}px;font-weight:700;font-size:${f}px;line-height:1.3;color:${INK};text-align:center">${esc(a)}</div></div>`;
     })
     .join("");
   const lifelines = spec.actors
