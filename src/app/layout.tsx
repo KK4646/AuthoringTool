@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <div
           className={
             user
-              ? "flex flex-1 flex-col md:w-full md:flex-row md:items-start"
+              ? "flex flex-1 flex-col md:w-full md:flex-row md:items-start md:px-10"
               : "flex flex-1 flex-col"
           }
         >
