@@ -103,6 +103,66 @@ function fitNested(box: TextBox, lines: string[]): number {
   return size;
 }
 
+// ---- 文字があふれないようにする（最後の仕上げ）----
+// どの枠も、文字の量から折り返しを見積もり、枠の高さ（コードは幅も）に収まるまで文字を小さくする。
+// 見出しは読みやすさのため 18pt まで、それ以外は 10pt まで。それでも収まらない分は、AI への文字数の上限で防ぐ
+const FIT_MIN_PT = 10;
+const FIT_MIN_HEADING_PT = 18;
+const FIT_INSET = 0.2; // 枠の上下の余白の合計（インチ）
+
+// 文章（改行で区切った段落）の高さ（インチ）。幅は枠の幅から内側の余白を引いたもの
+function paragraphsHeight(text: string, size: number, boxW: number): number {
+  const rows = text
+    .split("\n")
+    .reduce((n, part) => n + Math.max(1, Math.ceil(textWidth(part, size) / Math.max(boxW - 0.3, 0.5))), 0);
+  return (rows * size * 1.2) / 72 + 0.1;
+}
+
+// 箇条書きの高さ（インチ）。点と字下げの分（0.8）を幅から引き、項目の間の空きも足す
+function bulletsHeight(lines: string[], size: number, boxW: number, bullet: boolean): number {
+  if (hasNesting(lines)) return nestedHeight(lines, size, boxW);
+  const pt = lines.reduce((sum, line) => {
+    const rows = Math.max(1, Math.ceil(textWidth(line, size) / Math.max(boxW - 0.8, 0.5)));
+    return sum + rows * size * 1.25 + (bullet ? 8 : 4);
+  }, 0);
+  return pt / 72 + FIT_INSET;
+}
+
+function shrink(start: number, min: number, fits: (size: number) => boolean): number {
+  let size = start;
+  while (size > min && !fits(size)) size--;
+  return size;
+}
+
+// コードは折り返さないので、一番長い行の幅と行数の両方を見る
+function codeFits(code: string, size: number, box: TextBox): boolean {
+  const inset = (box.inset ?? 0.1) * 2;
+  const lines = code.split("\n");
+  const width = Math.max(0, ...lines.map((l) => (l.length + 4) * 0.6)) * size / 72 + inset;
+  return width <= box.w && (lines.length * size * 1.25) / 72 + inset <= box.h;
+}
+
+export function fitItems(items: SlideItem[]): SlideItem[] {
+  return items.map((item) => {
+    if (item.kind === "shape" || item.kind === "image") return item;
+    const box = item.box;
+    const start = box.fontSize;
+    let size = start;
+    if (item.kind === "list") {
+      if (item.lines.length === 0) return item;
+      size = shrink(start, FIT_MIN_PT, (f) => bulletsHeight(item.lines, f, box.w, item.bullet) <= box.h);
+    } else if (item.key === "diagram" || item.key === "panel" || !item.text) {
+      return item;
+    } else if (item.key === "code") {
+      size = shrink(start, FIT_MIN_PT, (f) => codeFits(item.text, f, box));
+    } else {
+      const min = ["heading", "title", "subtitle"].includes(item.key) ? FIT_MIN_HEADING_PT : FIT_MIN_PT;
+      size = shrink(start, Math.min(min, start), (f) => paragraphsHeight(item.text, f, box.w) <= box.h);
+    }
+    return size === start ? item : { ...item, box: { ...box, fontSize: size } };
+  });
+}
+
 // 箇条書きの文字を、どの項目も1行に収まり、全項目が枠の高さに収まる最大の大きさにする。
 // 2段の置き方は左右で同じ大きさにそろえる。図のある置き方は左の段の幅を文に合わせているので変えない
 function growLists(c: ContentLayout, content: Subsection): ContentLayout {
@@ -240,7 +300,7 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
     ["left", c.left, content.bullets],
     ["right", c.right, content.right],
   ];
-  return [
+  return fitItems([
     // 黒い枠は一番下に敷く（中身は無い）
     ...(panel && content.code && content.diagram ? [{ key: "panel" as const, box: panel, kind: "text" as const, text: "" }] : []),
     ...texts.flatMap(([key, box, text]) =>
@@ -251,7 +311,7 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
         ? [{ key, box, kind: "list" as const, lines: lines ?? [], bullet: true }]
         : [],
     ),
-  ];
+  ]);
 }
 
 // スライド全体を、1枚ずつの「背景＋文字」の並びにする（表紙 → 目次 → 本文 → 出典）
@@ -262,20 +322,20 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
   slides.push({
     background: t.background,
     backgroundColor: t.backgroundColor,
-    items: [
+    items: fitItems([
       { key: "title", box: t.title, kind: "text", text: deck.title },
       ...(deck.subtitle ? [{ key: "subtitle" as const, box: t.subtitle, kind: "text" as const, text: deck.subtitle }] : []),
-    ],
+    ]),
   });
 
   const a = layout.agenda;
   slides.push({
     background: a.background,
     backgroundColor: a.backgroundColor,
-    items: [
+    items: fitItems([
       { key: "heading", box: a.heading, kind: "text", text: "アジェンダ" },
       { key: "body", box: a.body, kind: "list", lines: deck.sections.map((s) => s.heading), bullet: true },
-    ],
+    ]),
   });
 
   const contentSlide = (content: Subsection, source: RenderedSlide["source"]): RenderedSlide => {
@@ -292,7 +352,7 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
     slides.push({
       background: d.background,
       backgroundColor: d.backgroundColor,
-      items: [{ key: "heading", box: d.heading, kind: "text", text: section.heading }],
+      items: fitItems([{ key: "heading", box: d.heading, kind: "text", text: section.heading }]),
     });
     subsections.forEach((sub, j) => slides.push(contentSlide(sub, { i, j })));
   });
@@ -305,10 +365,10 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
     slides.push({
       background: s.background,
       backgroundColor: s.backgroundColor,
-      items: [
+      items: fitItems([
         { key: "heading", box: s.heading, kind: "text", text: i === 0 ? "出典" : "出典（続き）" },
         { key: "body", box: s.body, kind: "list", lines: page.map((src) => `${src.title}${usedInLabel(src)}\n${src.url}`), bullet: false },
-      ],
+      ]),
     });
   }
   return slides;

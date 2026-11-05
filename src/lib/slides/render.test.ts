@@ -88,12 +88,39 @@ describe("contentSlideItems（入れ子の箇条書き）", () => {
       (i) => i.key === "body",
     )!.box as TextBox;
 
-  it("量が少なければ設定の大きさのまま、多ければ枠に収まるよう小さくする（11pt まで）", () => {
+  it("量が少なければ設定の大きさのまま、多ければ枠に収まるよう小さくする（10pt まで）", () => {
     const base = layout.layouts.content.body!.fontSize;
     const few = ["見出し", "\t説明です"];
     const many = Array.from({ length: 4 }, (_, i) => [`見出し${i}`, ...Array.from({ length: 3 }, () => "\t" + "あ".repeat(80))]).flat();
     expect(box(few).fontSize).toBe(base);
     expect(box(many).fontSize).toBeLessThan(base);
-    expect(box(many).fontSize).toBeGreaterThanOrEqual(11);
+    expect(box(many).fontSize).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe("fitItems（文字があふれないようにする）", () => {
+  const layout = loadLayout();
+  const items = (content: Parameters<typeof contentSlideItems>[1]) => contentSlideItems(layout.layouts[content.layout ?? "content"], content);
+  const sizeOf = (list: ReturnType<typeof contentSlideItems>, key: string) => (list.find((i) => i.key === key)!.box as TextBox).fontSize;
+
+  it("長すぎる見出しは、1行に収まるよう小さくする（18pt まで）。短ければそのまま", () => {
+    const base = layout.layouts.content.heading!.fontSize;
+    const short = items({ heading: "短い見出し", bullets: ["a"], sources: [], layout: "content" });
+    const long = items({ heading: "とても長い見出しで、一行には到底収まらないほど文字が多く並んでいる例です", bullets: ["a"], sources: [], layout: "content" });
+    expect(sizeOf(short, "heading")).toBe(base);
+    expect(sizeOf(long, "heading")).toBeLessThan(base);
+    expect(sizeOf(long, "heading")).toBeGreaterThanOrEqual(18);
+  });
+
+  it("折り返しで高さが足りなくなる箇条書きは、収まるまで小さくする", () => {
+    const base = layout.layouts.content.body!.fontSize;
+    const bullets = Array.from({ length: 12 }, () => "あ".repeat(60));
+    expect(sizeOf(items({ heading: "h", bullets, sources: [], layout: "content" }), "body")).toBeLessThan(base);
+  });
+
+  it("横に長いコードは、枠の幅に収まるまで小さくする", () => {
+    const base = layout.layouts.code.code!.fontSize;
+    const code = "x".repeat(120);
+    expect(sizeOf(items({ heading: "h", bullets: [], sources: [], layout: "code", code }), "code")).toBeLessThan(base);
   });
 });
