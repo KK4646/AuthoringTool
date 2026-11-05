@@ -41,6 +41,10 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
   保存の形は `bullets: string[]` のままで、説明行だけ行頭にタブを付ける。列は足さない。扱うときは必ず
   `src/lib/slides/nesting.ts` を通す（`isSub` / `lineText`）。枠に収まらないときは `render.ts` が文字を小さくする（11pt まで）。
   上限は `config/layout.json` の `maxHeadings` / `maxHeadingChars` / `maxDetails` / `maxDetailChars`。ほかの置き方は平らなまま
+- 図解（`diagram`）は、データ（JSON）で持つ。AI は座標を書かず、種類ごとの決まった形のデータだけを返し、座標は `src/lib/diagram/` が
+  決まった計算で出して SVG にする（2026-11-05）。種類は flow（流れ図・相関図）・mindmap・timeline・sequence・steps・pie・bar・line・quadrant。
+  データの形は `spec.ts` が正本。描いたあとに崩れ（文字のはみ出し・重なり）を検査し、読めない大きさになる図は失敗にする。
+  AI の返したデータは `normalizeSlide` で描けるか確かめ、描けなければ図なしの置き方に戻す。`{` で始まらない記法は古い履歴の Mermaid として今までどおり描く
 - スライドの「枠と中身」は `renderDeck()`（`src/lib/slides/render.ts`）が正本。pptx（`pptx.ts`）と詳細画面の
   プレビュー（`SlidePreview`）はどちらもこれを描くので、枠を足すときは render.ts を直す
 

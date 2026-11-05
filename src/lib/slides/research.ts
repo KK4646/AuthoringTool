@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
+import { canDrawDiagram } from "@/lib/diagram/render";
 import { MINDSET } from "@/lib/slides/mindset";
 import { nestLines } from "@/lib/slides/nesting";
 import { loadLayout } from "@/lib/slides/layout";
@@ -210,9 +211,23 @@ type SlideLimits = {
 // 本文スライドの見出し・出典以外の中身
 export type SlideBody = Omit<Subsection, "heading" | "sources">;
 
+function prettyJson(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
+}
+
 // AI の返した1枚を、置き方に必要な項目がそろった形に直す。足りなければ1つのコンテンツに戻し、
 // 置き方で使わない項目は捨てる
-export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBody {
+export function normalizeSlide(
+  raw: ComposedSlide,
+  limits: SlideLimits,
+  // 図のデータを使ってよいか。無ければ中身は問わない（古い履歴や手で書いた記法を扱うため）。
+  // AI の返したデータは、検査して描けるものだけを使う
+  canDraw?: (layout: AiLayout, diagram: string) => boolean,
+): SlideBody {
   const { maxBullets } = limits;
   const clean = (list: string[]) =>
     list.map((t) => t.trim()).filter(Boolean).slice(0, maxBullets);
@@ -231,7 +246,9 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
     .split("\n")
     .slice(0, limits.maxCodeLines)
     .join("\n");
-  const diagram = raw.diagram.trim();
+  const drawn = raw.diagram.trim();
+  // 検査を通ったデータ（JSON）は、編集画面で直しやすいよう字下げして保存する
+  const diagram = drawn && (!canDraw || canDraw(raw.layout, drawn)) ? (canDraw ? prettyJson(drawn) : drawn) : "";
 
   switch (raw.layout) {
     case "comparison":
@@ -278,6 +295,17 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
     return { layout: "content", bullets: nestLines(items) };
   }
   return { layout: "content", bullets: [...bullets, ...right].slice(0, maxBullets) };
+}
+
+// AI の返した図のデータを、使う置き方の枠の大きさで実際に描けるか調べる関数。
+// 左の文の長さで図の幅が変わるので、いちばん狭い幅・設定の幅・広い幅の3通りで確かめる
+function diagramChecker(): (layout: AiLayout, diagram: string) => boolean {
+  const layouts = loadLayout().layouts;
+  return (layout, diagram) => {
+    const box = layouts[layout]?.diagram;
+    if (!box) return false;
+    return canDrawDiagram(diagram, [Math.min(box.w, 4.9), box.w, Math.max(box.w, 7)].map((w) => [w * 100, box.h * 100]));
+  };
 }
 
 // リサーチのメモから、全スライド分の置き方と本文を1回の依頼で作る。戻り値は topics と同じ並び
@@ -347,24 +375,30 @@ number はスライド番号です。全${topics.length}枚すべてについて
 - code: コード例を見せるスライド。bullets に${limits.maxCodeBullets}項目以内の短い説明（1項目全角${limits.maxCharsPerBullet}文字以内）、
   code にコード（${limits.maxCodeLines}行以内・1行半角${limits.maxCodeLineChars}文字以内。改行と字下げはそのまま。説明は // などのコメントで短く）
 - diagram: 流れ・手順・仕組み・関係を図で見せると分かりやすいもの。左に短い説明、右に図を大きく見せる。
-  bullets に${limits.maxCodeBullets}項目以内の短い説明（1項目全角${limits.maxCharsPerColumnBullet}文字以内）、diagram に図の記法
+  bullets に${limits.maxCodeBullets}項目以内の短い説明（1項目全角${limits.maxCharsPerColumnBullet}文字以内）、diagram に図のデータ（JSON）
 - content-diagram: 左に要点の箇条書き、右に図。bullets に${limits.maxBullets}項目以内、1項目全角${limits.maxCharsPerColumnBullet}文字以内、
-  diagram に図の記法（右の枠は縦長に近いので、flowchart なら TD にする）
+  diagram に図のデータ（JSON。右の枠は縦長に近いので、flow なら direction は TD にする）
 - content-code-diagram: プログラミングの話題で、仕組みの図と実際のコードの両方があると分かりやすいもの。左上に要点、左下にコード、右に図。
   bullets に${limits.maxCodeBullets}項目以内（1項目全角${limits.maxCharsPerColumnBullet}文字以内）、
-  code に図と同じ内容を表す短いコード（${limits.maxComboCodeLines}行以内・1行半角${limits.maxComboCodeLineChars}文字以内）、diagram に図の記法
-- 図の記法（diagram・content-diagram・content-code-diagram の diagram）は Mermaid。内容に最も合う種類を次から選ぶ
-  - 手順・流れ・仕組み・原因と結果 → flowchart（1行目は "flowchart TD" か "flowchart LR"）。ノードは A["文字"] のように必ず "" で囲む。
-    矢印の文字は付けないか短く（A -->|"文字"| B の形で、必ず "" で囲む）。一直線に並ぶノードは6個まで（LR なら4個まで）にし、それより多い流れは
-    段階をまとめる（長すぎると図が小さくなるため）
-  - 図の形を一本道に決めつけず、中身の関係に合う形にする。分かれ道（条件で分かれる）・合流・繰り返し（最後から最初へ戻る矢印）・
-    親子の階層（1つの箱から複数の箱へ）・グループ分け（subgraph でまとめる）など。ノードの形も役割で変えてよい
-    （判断は B{"文字"}、始まりと終わりは A(["文字"])、データは C[("文字")]）
-  - 同じ資料の中で、同じ種類・同じ形の図を続けない
-  - 年や時期ごとの出来事 → timeline（1行目は "timeline"、次の行から "    2017 : 出来事"）
-  - 1つのテーマから広がる要素・分類 → mindmap（1行目は "mindmap"、次の行に "  root((テーマ))"、要素は字下げで階層を表す）
-  - 人やシステムの間のやり取りの順番 → sequenceDiagram（1行目は "sequenceDiagram"、"    A->>B: 文字" の形）
-  - どの種類でも、要素は${limits.maxDiagramNodes}個以内、1つの要素の文字は全角${limits.maxDiagramNodeChars}文字以内
+  code に図と同じ内容を表す短いコード（${limits.maxComboCodeLines}行以内・1行半角${limits.maxComboCodeLineChars}文字以内）、diagram に図のデータ（JSON）
+- 図のデータ（diagram・content-diagram・content-code-diagram の diagram）は JSON の文字列で書く。座標や色は書かない（こちらで計算する）。
+  必ず "type" を持ち、内容に最も合う種類を次から選ぶ。決まった形から外れると図が作れないので、項目名と個数の上限を守る
+  - 手順・流れ・分かれ道・原因と結果・関係（相関図）→ {"type":"flow","direction":"TD","nodes":[{"id":"a","label":"文字","shape":"box"}],
+    "edges":[{"from":"a","to":"b","label":"短い文字（任意）"}]}
+    shape は box・round（始まりと終わり）・diamond（条件の判断）。ノードは10個以内・1つ全角28文字以内、矢印は16本以内・文字は全角14文字以内。
+    すべてのノードをどれかの矢印につなぐ。条件で分かれる・戻る・合流する形も使ってよい。相関図は、矢印の label に関係（「売る」「含む」など）を書く
+  - 1つのテーマから広がる要素・分類 → {"type":"mindmap","root":"テーマ","branches":[{"label":"枝","children":["葉"]}]}
+    枝は2〜6個・全角16文字以内、葉は枝ごとに4個以内・全体で14個以内・全角18文字以内
+  - 年や時期ごとの出来事 → {"type":"timeline","events":[{"when":"2017年","label":"出来事"}]}（2〜6個。when は全角10文字以内、label は全角34文字以内）
+  - 人やシステムの間のやり取りの順番 → {"type":"sequence","actors":["利用者","画面"],"messages":[{"from":"利用者","to":"画面","label":"ボタンを押す"}]}
+    登場者は2〜5人・全角10文字以内、メッセージは8個以内・全角22文字以内。from と to は actors にある名前（同じ名前は不可）
+  - 段階を踏む流れ → {"type":"steps","steps":[{"title":"見出し","text":"短い説明（任意）"}]}（2〜5個。title は全角14文字以内、text は全角40文字以内）
+  - 割合・内訳 → {"type":"pie","unit":"%","items":[{"label":"名前","value":45}]}（2〜8個。value は正の数）
+  - 大きさの比較 → {"type":"bar","unit":"件","items":[{"label":"名前","value":120}]}（2〜8個。value は0以上）
+  - 時間による変化 → {"type":"line","unit":"人","points":[{"label":"1月","value":120}]}（3〜8個。label は全角8文字以内）
+  - 2つの軸で位置づけ → {"type":"quadrant","xAxis":["左","右"],"yAxis":["下","上"],"points":[{"label":"名前","x":0.2,"y":0.8}]}（2〜8個。x・y は 0〜1）
+  - pie・bar・line の数値は、リサーチメモに書かれている数値だけを使う。メモにない数値を作らない（数値が無ければ別の種類にする）
+  - 同じ資料の中で、同じ種類の図を続けない。内容に合うなら、流れ図だけでなくグラフ・相関図・4象限なども選ぶ
 - 選んだ置き方で使わない項目は空（"" や []）にする。details は content のときだけ使い、それ以外は []
 
 書き方
@@ -387,7 +421,7 @@ ${notes}
   return topics.map((t, i) => {
     const slide = byNumber.get(i + 1);
     if (!slide) throw new Error(`${t.topic}の本文を作れませんでした。もう一度試してください。`);
-    return normalizeSlide(slide, limits);
+    return normalizeSlide(slide, limits, diagramChecker());
   });
 }
 

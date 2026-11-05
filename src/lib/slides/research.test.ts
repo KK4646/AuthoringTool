@@ -66,6 +66,17 @@ describe("normalizeSlide", () => {
     });
   });
 
+  it("図のデータは、描けるものだけ字下げして残し、描けなければ図なしの置き方に戻す", () => {
+    const pie = JSON.stringify({ type: "pie", items: [{ label: "a", value: 1 }, { label: "b", value: 2 }] });
+    const ok = normalizeSlide({ ...raw, layout: "diagram", diagram: pie }, limits, () => true);
+    expect(ok).toMatchObject({ layout: "diagram" });
+    expect((ok as { diagram: string }).diagram).toContain('\n  "type": "pie"');
+    expect(normalizeSlide({ ...raw, layout: "diagram", bullets: ["a"], diagram: pie }, limits, () => false)).toEqual({
+      layout: "content",
+      bullets: ["a"],
+    });
+  });
+
   it("置き方で使う項目だけを残し、前後の空白と空の項目を落とし、上限で切る", () => {
     expect(
       normalizeSlide(

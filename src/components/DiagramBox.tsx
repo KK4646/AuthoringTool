@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { isSpecText } from "@/lib/diagram/spec";
+import { renderSpecText } from "@/lib/diagram/render";
 import { DIAGRAM_BUCKET, DIAGRAM_PX_PER_INCH, diagramKey, diagramPath, quoteEdgeLabels } from "@/lib/slides/diagram";
 import type { TextBox } from "@/lib/slides/layout";
 import { createClient } from "@/lib/supabase/client";
@@ -236,6 +238,12 @@ const fitScale = (d: { w: number; h: number }, box: TextBox) => Math.min(box.w /
 // 図を描く。flowchart は左右（LR）と上下（TD）の両方で描き、枠に収めたとき大きく見える方を使う
 // （図の枠は右側の縦長なので、横に並ぶ図は小さくなりやすい。2026-10-29 ユーザーの指示で上から下を基本にした）
 async function renderSvg(code: string, box: TextBox): Promise<string> {
+  // データ（JSON）の図は自前の描画で、古い履歴の Mermaid の記法は今までどおり mermaid で描く
+  if (isSpecText(code)) {
+    const result = renderSpecText(code, box.w * 100, box.h * 100);
+    if (!result.ok) throw new Error(result.error);
+    return result.svg;
+  }
   const first = await renderOnce(code);
   const direction = /^(\s*(?:flowchart|graph)\s+)(LR|RL|TD|TB|BT)\b/;
   const m = code.match(direction);
@@ -318,7 +326,7 @@ export async function saveDiagrams(diagrams: { code: string; box: TextBox }[]): 
  */
 export function DiagramBox({ code, box, style }: { code: string; box: TextBox; style: CSSProperties }) {
   const [svg, setSvg] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   // 図の描き方は枠の幅と高さだけで決まる。位置だけが変わったとき（自由編集で動かしたとき）に描き直さないよう、枠は ref で持つ
   const boxRef = useRef(box);
   useEffect(() => {
@@ -332,11 +340,11 @@ export function DiagramBox({ code, box, style }: { code: string; box: TextBox; s
       .then((result) => {
         if (cancelled) return;
         setSvg(result);
-        setFailed(false);
+        setFailed("");
         // 保存に失敗しても画面の図は出す（pptx には記法の文字が入る）
         savePng(code, result, box);
       })
-      .catch(() => !cancelled && setFailed(true));
+      .catch((e) => !cancelled && setFailed(e instanceof Error && isSpecText(code) ? e.message : "記法を確認してください"));
     return () => {
       cancelled = true;
     };
@@ -345,7 +353,7 @@ export function DiagramBox({ code, box, style }: { code: string; box: TextBox; s
   if (failed) {
     return (
       <div style={{ ...style, whiteSpace: "pre", fontFamily: "ui-monospace, monospace" }}>
-        <p style={{ color: "#FCA5A5", whiteSpace: "normal" }}>図を描けませんでした（記法を確認してください）</p>
+        <p style={{ color: "#FCA5A5", whiteSpace: "normal" }}>図を描けませんでした（{failed}）</p>
         {code}
       </div>
     );
