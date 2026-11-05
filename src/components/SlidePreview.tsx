@@ -1,5 +1,6 @@
 "use client";
 
+import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { DiagramBox } from "@/components/DiagramBox";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
@@ -271,15 +272,26 @@ export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
   return (
     <div data-box style={boxStyle(item.box)}>
       <div {...editable} style={{ minHeight: "1em" }}>
-        {lines.map((line, i) => (
-          <div
-            key={i}
-            className={item.bullet && !placeholder ? "relative pl-[1.1em] before:absolute before:left-[0.2em] before:content-['•']" : ""}
-            style={{ marginBottom: fontSize(item.bullet ? 8 : 4), whiteSpace: "pre-wrap" }}
-          >
-            <Runs text={line} />
-          </div>
-        ))}
+        {lines.map((line, i) => {
+          // 入れ子（見出し行＋説明行）は、見出し行を太字、説明行を一段下げて少し小さくする
+          const nested = hasNesting(lines);
+          const sub = isSub(line);
+          return (
+            <div
+              key={i}
+              data-level={sub ? 1 : 0}
+              className={item.bullet && !placeholder ? "relative pl-[1.1em] before:absolute before:left-[0.2em] before:content-['•']" : ""}
+              style={{
+                marginBottom: fontSize(nested ? paragraphGap(lines, i) : item.bullet ? 8 : 4),
+                whiteSpace: "pre-wrap",
+                ...(sub ? { marginLeft: "1.3em", fontSize: fontSize(subFontSize(item.box.fontSize)) } : {}),
+                ...(nested && !sub ? { fontWeight: 700 } : {}),
+              }}
+            >
+              <Runs text={lineText(line)} />
+            </div>
+          );
+        })}
       </div>
     </div>
   );

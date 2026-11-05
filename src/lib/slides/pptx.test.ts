@@ -11,6 +11,18 @@ function slideCount(buffer: Buffer): number {
 
 const source = (i: number) => ({ title: `出典${i}`, url: `https://example.com/${i}` });
 
+describe("buildPptx（入れ子の箇条書き）", () => {
+  it("見出し行と説明行を含む本文でも作れる", async () => {
+    const deck: Deck = {
+      title: "テスト",
+      subtitle: "",
+      sources: [],
+      sections: [{ heading: "A", bullets: ["見出し", "\t説明1", "\t説明2"], sources: [] }],
+    };
+    expect(slideCount(await buildPptx(deck))).toBe(3);
+  });
+});
+
 describe("buildPptx", () => {
   it("表紙・目次・中項目ごと・出典の順に枚数ができる", async () => {
     const deck: Deck = {

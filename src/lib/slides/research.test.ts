@@ -51,6 +51,21 @@ describe("normalizeSlide", () => {
   };
   const limits = { maxBullets: 5, maxCodeBullets: 2, maxCodeLines: 3, maxComboCodeLines: 2 };
 
+  it("「1つのコンテンツ」は見出し行の下に説明行を付けた入れ子にし、行数は上限で切る", () => {
+    const out = normalizeSlide(
+      { ...raw, bullets: ["A", "B", "C"], details: [["a1", "a2", "a3"], ["b1"], ["c1"]] },
+      { ...limits, maxHeadings: 2, maxDetails: 2 },
+    );
+    expect(out).toEqual({ layout: "content", bullets: ["A", "\ta1", "\ta2", "B", "\tb1"] });
+  });
+
+  it("説明行がすべて空なら、今までどおり平らな箇条書きのまま", () => {
+    expect(normalizeSlide({ ...raw, bullets: ["a", "b"], details: [[], [""]] }, limits)).toEqual({
+      layout: "content",
+      bullets: ["a", "b"],
+    });
+  });
+
   it("置き方で使う項目だけを残し、前後の空白と空の項目を落とし、上限で切る", () => {
     expect(
       normalizeSlide(

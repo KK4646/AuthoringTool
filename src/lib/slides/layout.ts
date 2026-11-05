@@ -55,6 +55,10 @@ export type Layout = {
   content: {
     maxBullets: number;
     maxCharsPerBullet: number;
+    maxHeadings: number; // 「1つのコンテンツ」の見出し行の数・文字数、その下の説明行の数・文字数
+    maxHeadingChars: number;
+    maxDetails: number;
+    maxDetailChars: number;
     maxCharsPerColumnBullet: number;
     maxCaptionChars: number;
     maxBubbleLargeChars: number;

@@ -80,3 +80,20 @@ describe("箇条書き＋コード＋図解の黒い枠", () => {
     expect(noDiagram.some((i) => i.key === "panel")).toBe(false);
   });
 });
+
+describe("contentSlideItems（入れ子の箇条書き）", () => {
+  const layout = loadLayout();
+  const box = (bullets: string[]) =>
+    contentSlideItems(layout.layouts.content, { heading: "h", bullets, sources: [], layout: "content" }).find(
+      (i) => i.key === "body",
+    )!.box as TextBox;
+
+  it("量が少なければ設定の大きさのまま、多ければ枠に収まるよう小さくする（11pt まで）", () => {
+    const base = layout.layouts.content.body!.fontSize;
+    const few = ["見出し", "\t説明です"];
+    const many = Array.from({ length: 4 }, (_, i) => [`見出し${i}`, ...Array.from({ length: 3 }, () => "\t" + "あ".repeat(80))]).flat();
+    expect(box(few).fontSize).toBe(base);
+    expect(box(many).fontSize).toBeLessThan(base);
+    expect(box(many).fontSize).toBeGreaterThanOrEqual(11);
+  });
+});

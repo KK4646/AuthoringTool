@@ -1,6 +1,7 @@
 // プレビューの中で文字を直すときの、画面（contentEditable）と [[色|語]] の印つき文字列との行き来。
 // 色を付けた部分は <span data-color="黄などのキー"> で持つ
 
+import { withLevel } from "@/lib/slides/nesting";
 import { EMPHASIS_COLORS, hexOf, type EmphasisKey } from "@/lib/slides/emphasis";
 
 const KEYS = new Set<string>(EMPHASIS_COLORS.map((c) => c.key));
@@ -31,8 +32,8 @@ function inlineToMarked(node: Node): string {
 export function readLines(root: HTMLElement): string[] {
   const lines: string[] = [];
   let current = "";
-  const flush = () => {
-    for (const line of current.split("\n")) if (line.trim()) lines.push(line.trim());
+  const flush = (level = 0) => {
+    for (const line of current.split("\n")) if (line.trim()) lines.push(withLevel(line.trim(), level));
     current = "";
   };
   for (const node of Array.from(root.childNodes)) {
@@ -40,7 +41,8 @@ export function readLines(root: HTMLElement): string[] {
     if (isBlock) {
       flush();
       current = Array.from(node.childNodes).map(inlineToMarked).join("");
-      flush();
+      // 入れ子の説明行は data-level="1"（Enter で増えた行も同じ印を引き継ぐ）
+      flush(node.dataset.level === "1" ? 1 : 0);
     } else {
       current += inlineToMarked(node);
     }

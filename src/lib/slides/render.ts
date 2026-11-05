@@ -1,5 +1,6 @@
 import type { ContentLayout, Layout, TextBox } from "@/lib/slides/layout";
 import { splitRuns } from "@/lib/slides/emphasis";
+import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
 import { allSources, type Deck, type Source, type Subsection } from "@/lib/slides/types";
 
 // 本文スライドの文字枠のキー（config/layout.json の layouts.<置き方> のキーと同じ）
@@ -81,6 +82,27 @@ const codeTextWidth = (code: string, box: TextBox) =>
 const GROW_MAX = 1.4;
 const GROW_MAX_PT = 30;
 
+// 入れ子の箇条書き（見出し行＋説明行）の高さ（インチ）。長い行は折り返すので、行ごとに枠の幅から行数を見積もる
+function nestedHeight(lines: string[], size: number, boxWidth: number): number {
+  const pt = lines.reduce((sum, line, i) => {
+    const sub = isSub(line);
+    const fs = sub ? subFontSize(size) : size;
+    const avail = boxWidth - 0.8 - (sub ? 0.4 : 0);
+    const rows = Math.max(1, Math.ceil(textWidth(lineText(line), fs) / avail));
+    return sum + rows * fs * 1.25 + paragraphGap(lines, i);
+  }, 0);
+  return pt / 72 + 0.2;
+}
+
+// 入れ子の箇条書きは、枠の高さに収まる最大の大きさ（設定の大きさが上限、下は 11pt）にする。
+// 量が多いので、平らな箇条書きのように大きくはせず、収まらないときだけ小さくする
+const NESTED_MIN_PT = 11;
+function fitNested(box: TextBox, lines: string[]): number {
+  let size = box.fontSize;
+  while (size > NESTED_MIN_PT && nestedHeight(lines, size, box.w) > box.h) size--;
+  return size;
+}
+
 // 箇条書きの文字を、どの項目も1行に収まり、全項目が枠の高さに収まる最大の大きさにする。
 // 2段の置き方は左右で同じ大きさにそろえる。図のある置き方は左の段の幅を文に合わせているので変えない
 function growLists(c: ContentLayout, content: Subsection): ContentLayout {
@@ -91,9 +113,14 @@ function growLists(c: ContentLayout, content: Subsection): ContentLayout {
     ["right", content.right ?? []],
   ];
   let scale = Infinity;
+  const fitted: Partial<Record<"body" | "left" | "right", TextBox>> = {};
   for (const [key, lines] of lists) {
     const box = c[key];
     if (!box || lines.length === 0) continue;
+    if (hasNesting(lines)) {
+      fitted[key] = { ...box, fontSize: fitNested(box, lines) };
+      continue;
+    }
     const max = Math.min(box.fontSize * GROW_MAX, Math.max(GROW_MAX_PT, box.fontSize));
     let f = box.fontSize;
     const fits = (size: number) =>
@@ -101,9 +128,15 @@ function growLists(c: ContentLayout, content: Subsection): ContentLayout {
     while (f + 1 <= max && fits(f + 1)) f++;
     scale = Math.min(scale, f / box.fontSize);
   }
-  if (!Number.isFinite(scale) || scale <= 1) return c;
-  const grow = (box: TextBox | undefined) => box && { ...box, fontSize: Math.round(box.fontSize * scale) };
-  return { ...c, body: grow(c.body), left: grow(c.left), right: grow(c.right) };
+  const grow = (box: TextBox | undefined) =>
+    box && (Number.isFinite(scale) && scale > 1 ? { ...box, fontSize: Math.round(box.fontSize * scale) } : box);
+  // 入れ子の枠は自分で決めた大きさのまま、ほかの枠だけを大きくする
+  return {
+    ...c,
+    body: fitted.body ?? grow(c.body),
+    left: fitted.left ?? grow(c.left),
+    right: fitted.right ?? grow(c.right),
+  };
 }
 
 // 文章（説明文・吹き出しの文）は折り返してよいので、行数を見積もって枠の高さに収まる最大の大きさにする

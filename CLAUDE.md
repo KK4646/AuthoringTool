@@ -37,6 +37,10 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
   AI への指示にも同じ値を使う
 - 文字の色（強調）は本文の文字列の中に `[[色|語]]` の印として持つ（`src/lib/slides/emphasis.ts`）。列は足さない。
   文字を画面に出す・pptx に書くときは必ず `splitRuns()` を通す（印が文字として出てしまうため）
+- 「1つのコンテンツ」の箇条書きは入れ子（見出し行＋その下の説明行）で、参考資料（`19_アクセス指定子.pptx`）の密度に合わせる（2026-11-05）。
+  保存の形は `bullets: string[]` のままで、説明行だけ行頭にタブを付ける。列は足さない。扱うときは必ず
+  `src/lib/slides/nesting.ts` を通す（`isSub` / `lineText`）。枠に収まらないときは `render.ts` が文字を小さくする（11pt まで）。
+  上限は `config/layout.json` の `maxHeadings` / `maxHeadingChars` / `maxDetails` / `maxDetailChars`。ほかの置き方は平らなまま
 - スライドの「枠と中身」は `renderDeck()`（`src/lib/slides/render.ts`）が正本。pptx（`pptx.ts`）と詳細画面の
   プレビュー（`SlidePreview`）はどちらもこれを描くので、枠を足すときは render.ts を直す
 

@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
+import { nestLines } from "@/lib/slides/nesting";
 import { loadLayout } from "@/lib/slides/layout";
 import type { Deck, Outline, ResearchRequest, Section, Source, Subsection } from "@/lib/slides/types";
 
@@ -18,7 +19,7 @@ const SINGLE_SLIDE_SEARCHES = 2;
 
 // AI の返事の長さの上限。スライドの枚数に合わせて増やし、返事が途中で切れないようにする
 // （1枚あたりの量は目安。モデルの出力上限を超えないよう上で止める）
-const TOKENS_PER_SLIDE = 1500;
+const TOKENS_PER_SLIDE = 2500;
 const MIN_OUTPUT_TOKENS = 16000;
 const MAX_OUTPUT_TOKENS = 64000;
 function outputTokens(slideCount: number): number {
@@ -181,6 +182,8 @@ type AiLayout = (typeof AI_LAYOUTS)[number];
 type ComposedSlide = {
   layout: AiLayout;
   bullets: string[];
+  // 「1つのコンテンツ」だけで使う。bullets[i] の下にぶら下がる説明行（bullets と同じ並び）
+  details?: string[][];
   right: string[];
   leftLabel: string;
   rightLabel: string;
@@ -191,7 +194,14 @@ type ComposedSlide = {
 };
 
 // normalizeSlide で切りそろえる上限（config/layout.json の content）
-type SlideLimits = { maxBullets: number; maxCodeBullets: number; maxCodeLines: number; maxComboCodeLines: number };
+type SlideLimits = {
+  maxBullets: number;
+  maxCodeBullets: number;
+  maxCodeLines: number;
+  maxComboCodeLines: number;
+  maxHeadings?: number; // 無ければ maxBullets
+  maxDetails?: number; // 無ければ説明行は付けない
+};
 
 // 本文スライドの見出し・出典以外の中身
 export type SlideBody = Omit<Subsection, "heading" | "sources">;
@@ -254,6 +264,15 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
       break;
     }
   }
+  // 「1つのコンテンツ」は見出し行と、その下の説明行（入れ子）にする。説明行が無ければ今までどおり平らな箇条書き
+  if (raw.layout === "content" && (raw.details ?? []).some((d) => d.some((t) => t.trim()))) {
+    const headings = raw.bullets.map((t) => t.trim());
+    const items = headings
+      .map((heading, i) => ({ heading, details: (raw.details?.[i] ?? []).slice(0, limits.maxDetails ?? 0) }))
+      .filter((it) => it.heading)
+      .slice(0, limits.maxHeadings ?? maxBullets);
+    return { layout: "content", bullets: nestLines(items) };
+  }
   return { layout: "content", bullets: [...bullets, ...right].slice(0, maxBullets) };
 }
 
@@ -270,6 +289,7 @@ async function composeSlides(
         number: z.number().int(),
         layout: z.enum(AI_LAYOUTS),
         bullets: z.array(z.string()),
+        details: z.array(z.array(z.string())),
         right: z.array(z.string()),
         leftLabel: z.string(),
         rightLabel: z.string(),
@@ -304,7 +324,9 @@ number はスライド番号です。全${topics.length}枚すべてについて
   - 手順・流れ・仕組み・原因と結果・時系列の変化など、段階やつながりを図で見せられる話題 → diagram か content-diagram
     （図の補足に要点を並べたいときは content-diagram）
   - ただし code・diagram・content-diagram・content-code-diagram を合わせて全体の半分までにする
-- content: 見出し＋箇条書き1段。bullets に${limits.maxBullets}項目以内、1項目全角${limits.maxCharsPerBullet}文字以内
+- content: 見出し＋箇条書き1段。資料として読める密度にするため、bullets に見出し行を${limits.maxHeadings}項目以内（1項目全角${limits.maxHeadingChars}文字以内。
+  「〜の役割」のように何についてかを示す）、details に各見出し行の下の説明行を${limits.maxDetails}行以内ずつ（details[i] が bullets[i] の説明。
+  1行全角${limits.maxDetailChars}文字以内で、具体的な事実・理由・例を書く）。見出し行だけで終わらせず、全ての見出し行に説明行を付ける
 - two-content: 2つのまとまりを左右2段で並べる。bullets（左）と right（右）にそれぞれ${limits.maxBullets}項目以内、
   1項目全角${limits.maxCharsPerColumnBullet}文字以内
 - comparison: 2つのものを比べる話題（AとBの違い・長所と短所・昔と今など）。leftLabel / rightLabel に比べるものの名前
@@ -335,7 +357,7 @@ number はスライド番号です。全${topics.length}枚すべてについて
   - 1つのテーマから広がる要素・分類 → mindmap（1行目は "mindmap"、次の行に "  root((テーマ))"、要素は字下げで階層を表す）
   - 人やシステムの間のやり取りの順番 → sequenceDiagram（1行目は "sequenceDiagram"、"    A->>B: 文字" の形）
   - どの種類でも、要素は${limits.maxDiagramNodes}個以内、1つの要素の文字は全角${limits.maxDiagramNodeChars}文字以内
-- 選んだ置き方で使わない項目は空（"" や []）にする
+- 選んだ置き方で使わない項目は空（"" や []）にする。details は content のときだけ使い、それ以外は []
 
 書き方
 - 文字数は枠に収めるため厳守。体言止めなどで簡潔に

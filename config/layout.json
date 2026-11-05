@@ -20,6 +20,10 @@
   "content": {
     "maxBullets": 5,
     "maxCharsPerBullet": 45,
+    "maxHeadings": 4,
+    "maxHeadingChars": 30,
+    "maxDetails": 3,
+    "maxDetailChars": 80,
     "maxCharsPerColumnBullet": 22,
     "maxCaptionChars": 80,
     "maxBubbleLargeChars": 40,
