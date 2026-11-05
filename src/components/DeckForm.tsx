@@ -24,6 +24,8 @@ const STAGE_LABELS = {
   save: "3/3 履歴に保存しています。",
 } as const;
 
+// ドラッグ中の状態。scope は並べ替える範囲（"sec" か "sub<中項目の番号>"）、from/over は元と今の位置
+type Drag = { scope: string; id: number; from: number; over: number; dy: number; shift: number };
 type TextInput = { id: number; text: string };
 // 中項目1つ分の入力欄。subs は小項目（任意）
 type SectionInput = TextInput & { subs: TextInput[] };
@@ -113,8 +115,82 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
     setProposal(null);
   }
 
-  // ドラッグで並べ替える。つかんでいる中項目（または小項目）を、落とした先の位置へ移す
-  const dragRef = useRef<{ sectionId: number; subId?: number } | null>(null);
+  // ドラッグで並べ替える。つかんだ項目はカーソルに合わせて動き、ほかの項目は上下に避ける。
+  // 離した位置で順番を確定する（マウスも指も pointer イベントで同じ扱い）
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragInfo = useRef<{ rects: { id: number; top: number; height: number }[]; startY: number } | null>(null);
+  const latestDrag = useRef<Drag | null>(null);
+  latestDrag.current = drag;
+
+  function startDrag(e: React.PointerEvent, scope: string, id: number) {
+    e.preventDefault();
+    const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-drag-scope="${scope}"]`));
+    const rects = els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { id: Number(el.dataset.dragId), top: r.top, height: r.height };
+    });
+    const from = rects.findIndex((r) => r.id === id);
+    if (from < 0) return;
+    const gap = rects.length > 1 ? Math.max(0, rects[1].top - (rects[0].top + rects[0].height)) : 0;
+    dragInfo.current = { rects, startY: e.clientY };
+    setDrag({ scope, id, from, over: from, dy: 0, shift: rects[from].height + gap });
+  }
+
+  const dragKey = drag ? `${drag.scope}:${drag.id}` : "";
+  useEffect(() => {
+    if (!dragKey) return;
+    const move = (e: PointerEvent) => {
+      const info = dragInfo.current;
+      if (!info) return;
+      const dy = e.clientY - info.startY;
+      setDrag((d) => {
+        if (!d) return d;
+        const center = info.rects[d.from].top + info.rects[d.from].height / 2 + dy;
+        let over = 0;
+        info.rects.forEach((r, j) => {
+          if (j !== d.from && r.top + r.height / 2 < center) over++;
+        });
+        return { ...d, dy, over };
+      });
+    };
+    const up = () => {
+      const d = latestDrag.current;
+      const info = dragInfo.current;
+      if (d && info && d.over !== d.from) {
+        const toId = info.rects[d.over].id;
+        if (d.scope === "sec") moveSection(d.id, toId);
+        else moveSub(Number(d.scope.slice(3)), d.id, toId);
+      }
+      setDrag(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [dragKey]);
+
+  // ドラッグ中の見た目。つかんだ項目はカーソルに付いて動き、間を通られた項目は1つ分ずれる
+  function dragStyle(scope: string, id: number, index: number): React.CSSProperties | undefined {
+    if (!drag || drag.scope !== scope) return undefined;
+    if (drag.id === id) {
+      return {
+        transform: `translateY(${drag.dy}px)`,
+        position: "relative",
+        zIndex: 50,
+        background: "var(--background)",
+        boxShadow: "0 6px 20px rgba(0,0,0,0.18)",
+        borderRadius: 8,
+      };
+    }
+    let y = 0;
+    if (drag.from < drag.over && index > drag.from && index <= drag.over) y = -drag.shift;
+    if (drag.from > drag.over && index >= drag.over && index < drag.from) y = drag.shift;
+    return { transform: `translateY(${y}px)`, transition: "transform 150ms ease" };
+  }
 
   function moveSection(fromId: number, toId: number) {
     if (fromId === toId) return;
@@ -418,26 +494,16 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         {sectionInputs.map((s, i) => (
           <div
             key={s.id}
-            data-frame
+            data-drag-scope="sec"
+            data-drag-id={s.id}
+            style={dragStyle("sec", s.id, i)}
             className="flex flex-col gap-2"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => {
-              const d = dragRef.current;
-              if (d && d.subId === undefined) moveSection(d.sectionId, s.id);
-              dragRef.current = null;
-            }}
           >
             <div className="flex items-center gap-2">
               {/* つかむ部分。ここをドラッグすると中項目ごと並べ替わる */}
               <span
-                draggable
-                onDragStart={(e) => {
-                  dragRef.current = { sectionId: s.id };
-                  e.dataTransfer.effectAllowed = "move";
-                  const frame = e.currentTarget.closest("[data-frame]");
-                  if (frame) e.dataTransfer.setDragImage(frame, 0, 0);
-                }}
-                className="shrink-0 cursor-grab select-none px-1 text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
+                onPointerDown={(e) => startDrag(e, "sec", s.id)}
+                className="shrink-0 cursor-grab touch-none select-none px-1 text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
                 aria-label={`中項目${i + 1}をドラッグして並べ替え`}
               >
                 ⠿
@@ -453,7 +519,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
                 />
                 <button
                   type="button"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md border border-[var(--border)] px-2 py-0.5 text-xs transition-transform active:scale-95 disabled:opacity-30"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md px-2 py-0.5 text-base leading-none text-[var(--muted)] transition-colors hover:text-[var(--foreground)] active:scale-95 disabled:opacity-30"
                   onClick={() => removeSection(s.id)}
                   disabled={sectionInputs.length === 1}
                   aria-label={`中項目${i + 1}を取り除く`}
@@ -465,25 +531,14 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
             {s.subs.map((sub, j) => (
               <div
                 key={sub.id}
+                data-drag-scope={`sub${s.id}`}
+                data-drag-id={sub.id}
+                style={dragStyle(`sub${s.id}`, sub.id, j)}
                 className="ml-8 flex items-center gap-2"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  const d = dragRef.current;
-                  if (d && d.subId !== undefined && d.sectionId === s.id) {
-                    e.stopPropagation();
-                    moveSub(s.id, d.subId, sub.id);
-                  }
-                  dragRef.current = null;
-                }}
               >
                 <span
-                  draggable
-                  onDragStart={(e) => {
-                    e.stopPropagation();
-                    dragRef.current = { sectionId: s.id, subId: sub.id };
-                    e.dataTransfer.effectAllowed = "move";
-                  }}
-                  className="w-6 shrink-0 cursor-grab select-none text-center text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
+                  onPointerDown={(e) => startDrag(e, `sub${s.id}`, sub.id)}
+                  className="w-6 shrink-0 cursor-grab touch-none select-none text-center text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
                   aria-label={`小項目${i + 1}-${j + 1}をドラッグして並べ替え`}
                 >
                   ⠿
@@ -500,7 +555,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
                   />
                   <button
                     type="button"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md border border-[var(--border)] px-2 py-0.5 text-xs transition-transform active:scale-95"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md px-2 py-0.5 text-base leading-none text-[var(--muted)] transition-colors hover:text-[var(--foreground)] active:scale-95"
                     onClick={() => removeSub(s.id, sub.id)}
                     aria-label={`小項目${i + 1}-${j + 1}を取り除く`}
                   >
@@ -515,7 +570,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
               <span className="w-8 shrink-0" />
               <button
                 type="button"
-                className="h-10 flex-1 rounded-md border border-[var(--border)] text-xs leading-none transition-[transform,background-color,border-color] hover:border-[var(--accent)] hover:bg-[var(--accent)]/10 hover:text-[var(--accent)] active:scale-[0.98]"
+                className="h-10 flex-1 rounded-md border border-[var(--border)] text-base leading-none transition-[transform,background-color,border-color] hover:border-[var(--accent)] hover:bg-[var(--accent)]/10 hover:text-[var(--accent)] active:scale-[0.98]"
                 onClick={() => addSub(s.id)}
               >
                 ＋小項目を追加
