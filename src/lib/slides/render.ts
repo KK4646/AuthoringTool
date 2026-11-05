@@ -1,5 +1,6 @@
 import type { ContentLayout, Layout, TextBox } from "@/lib/slides/layout";
 import { splitRuns } from "@/lib/slides/emphasis";
+import { rowsOf } from "@/lib/slides/wrap";
 import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
 import { allSources, type Deck, type Source, type Subsection } from "@/lib/slides/types";
 
@@ -88,7 +89,7 @@ function nestedHeight(lines: string[], size: number, boxWidth: number): number {
     const sub = isSub(line);
     const fs = sub ? subFontSize(size) : size;
     const avail = boxWidth - 0.8 - (sub ? 0.4 : 0);
-    const rows = Math.max(1, Math.ceil(textWidth(lineText(line), fs) / avail));
+    const rows = rowsOf(lineText(line), avail, fs);
     return sum + rows * fs * 1.25 + paragraphGap(lines, i);
   }, 0);
   return pt / 72 + 0.2;
@@ -114,7 +115,7 @@ const FIT_INSET = 0.2; // 枠の上下の余白の合計（インチ）
 function paragraphsHeight(text: string, size: number, boxW: number): number {
   const rows = text
     .split("\n")
-    .reduce((n, part) => n + Math.max(1, Math.ceil(textWidth(part, size) / Math.max(boxW - 0.3, 0.5))), 0);
+    .reduce((n, part) => n + rowsOf(part, Math.max(boxW - 0.3, 0.5), size), 0);
   return (rows * size * 1.2) / 72 + 0.1;
 }
 
@@ -122,7 +123,7 @@ function paragraphsHeight(text: string, size: number, boxW: number): number {
 function bulletsHeight(lines: string[], size: number, boxW: number, bullet: boolean): number {
   if (hasNesting(lines)) return nestedHeight(lines, size, boxW);
   const pt = lines.reduce((sum, line) => {
-    const rows = Math.max(1, Math.ceil(textWidth(line, size) / Math.max(boxW - 0.8, 0.5)));
+    const rows = rowsOf(line, Math.max(boxW - 0.8, 0.5), size);
     return sum + rows * size * 1.25 + (bullet ? 8 : 4);
   }, 0);
   return pt / 72 + FIT_INSET;
@@ -214,7 +215,7 @@ function growParagraphs(c: ContentLayout, content: Subsection): ContentLayout {
     if (!box || !text) continue;
     // 1行に入る幅（インチ）は枠の幅から内側の余白を引いたもの。文の幅をそれで割って行数にする
     const fits = (size: number) => {
-      const lines = text.split("\n").reduce((n, part) => n + Math.max(1, Math.ceil(textWidth(part, size) / (box.w - 0.3))), 0);
+      const lines = text.split("\n").reduce((n, part) => n + rowsOf(part, box.w - 0.3, size), 0);
       return (lines * size * 1.3) / 72 + 0.2 <= box.h;
     };
     let f = box.fontSize;

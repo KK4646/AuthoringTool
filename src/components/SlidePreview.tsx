@@ -1,10 +1,10 @@
 "use client";
 
+import { breaksOf, splitRunsAt } from "@/lib/slides/wrap";
 import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { DiagramBox } from "@/components/DiagramBox";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
-import { splitRuns } from "@/lib/slides/emphasis";
 import type { TextBox } from "@/lib/slides/layout";
 import type { Frame, RenderedSlide, SlideItem } from "@/lib/slides/render";
 import { createClient } from "@/lib/supabase/client";
@@ -50,17 +50,22 @@ export function boxStyle(box: TextBox): CSSProperties {
 }
 
 // [[色|語]] の印を色に変えて出す。編集中は span に data-color を持たせ、保存時に読み戻す
-export function Runs({ text }: { text: string }) {
+export function Runs({ text, breaks = [] }: { text: string; breaks?: number[] }) {
   return (
     <>
-      {splitRuns(text).map((run, i) => {
+      {splitRunsAt(text, breaks).map((run, i) => {
         const key = run.color ? run.key : undefined;
-        return key ? (
-          <span key={i} data-color={key} style={{ color: `#${run.color}` }}>
-            {run.text}
-          </span>
-        ) : (
-          <span key={i}>{run.text}</span>
+        return (
+          <Fragment key={i}>
+            {run.br && <br />}
+            {key ? (
+              <span data-color={key} style={{ color: `#${run.color}` }}>
+                {run.text}
+              </span>
+            ) : (
+              <span>{run.text}</span>
+            )}
+          </Fragment>
         );
       })}
     </>
@@ -260,7 +265,7 @@ export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
     return (
       <div data-box style={boxStyle(item.box)}>
         <div {...editable} style={{ whiteSpace: "pre-wrap", minHeight: "1em" }}>
-          <Runs text={item.text} />
+          <Runs text={item.text} breaks={editing ? [] : breaksOf(item.text, item.box.w - 0.3, item.box.fontSize)} />
         </div>
       </div>
     );
@@ -288,7 +293,10 @@ export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
                 ...(nested && !sub ? { fontWeight: 700 } : {}),
               }}
             >
-              <Runs text={lineText(line)} />
+              <Runs
+                text={lineText(line)}
+                breaks={editing || !item.bullet ? [] : breaksOf(lineText(line), item.box.w - 0.8 - (sub ? 0.4 : 0), sub ? subFontSize(item.box.fontSize) : item.box.fontSize)}
+              />
             </div>
           );
         })}

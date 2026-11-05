@@ -4,7 +4,7 @@ import PptxGenJS from "pptxgenjs";
 import { diagramKey } from "@/lib/slides/diagram";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
-import { splitRuns } from "@/lib/slides/emphasis";
+import { breaksOf, splitRunsAt } from "@/lib/slides/wrap";
 import { loadLayout, type TextBox } from "@/lib/slides/layout";
 import { toRenderedSlides, type FreeSlide } from "@/lib/slides/elements";
 import { renderDeck, type RenderedSlide, type SlideItem } from "@/lib/slides/render";
@@ -40,12 +40,13 @@ function boxOptions(box: TextBox, fontFace: string): TextProps {
 }
 
 // 1つの文字列を、[[色|語]] の印で色分けした区切りに変える。色の無い区切りは枠の既定の色で描かれる
-function runs(text: string, paragraph: TextProps = {}, every: TextProps = {}) {
-  const parts = splitRuns(text);
+function runs(text: string, paragraph: TextProps = {}, every: TextProps = {}, breaks: number[] = []) {
+  const parts = splitRunsAt(text, breaks);
   return parts.map((run, i): { text: string; options: TextProps } => ({
     text: run.text,
     options: {
       ...every, // 全ての区切りに付ける設定（太字・文字の大きさ）
+      ...(run.br ? { softBreakBefore: true } : {}), // 折り返しの位置での改行（箇条書きの点を増やさない）
       ...(run.color ? { color: run.color } : {}),
       // 段落の設定（箇条書き・改行）は最初の区切りにだけ付ける。途中に付けると段落が分かれる
       ...(i === 0 ? paragraph : {}),
@@ -54,7 +55,7 @@ function runs(text: string, paragraph: TextProps = {}, every: TextProps = {}) {
 }
 
 // 箇条書き。出典の一覧は点なしの段落にする。入れ子（見出し行＋説明行）なら、見出し行は太字、説明行は一段下げて少し小さくする
-function listLines(lines: string[], bullet: boolean, fontSize: number) {
+function listLines(lines: string[], bullet: boolean, fontSize: number, boxW: number) {
   const nested = hasNesting(lines);
   return lines.flatMap((line, i) => {
     const sub = isSub(line);
@@ -63,7 +64,10 @@ function listLines(lines: string[], bullet: boolean, fontSize: number) {
       ? { bullet: true, paraSpaceAfter: gap, ...(sub ? { indentLevel: 1 } : {}) }
       : { paraSpaceAfter: gap };
     const every: TextProps = nested ? (sub ? { fontSize: subFontSize(fontSize) } : { bold: true }) : {};
-    const parts = runs(lineText(line), paragraph, every);
+    // 点と字下げの分（0.8、説明行は +0.4）を除いた幅で、読みやすい位置に折り返す。出典のように改行を含む行は枠まかせ
+    const size = sub ? subFontSize(fontSize) : fontSize;
+    const breaks = bullet ? breaksOf(lineText(line), boxW - 0.8 - (sub ? 0.4 : 0), size) : [];
+    const parts = runs(lineText(line), paragraph, every, breaks);
     // 改行は1項目の最後の区切りに付ける
     parts[parts.length - 1].options = { ...parts[parts.length - 1].options, breakLine: true };
     return parts;
@@ -152,8 +156,8 @@ async function buildPptxFromRendered(
       const image = item.kind === "text" && item.key === "diagram" ? diagramImages.get(diagramKey(item.text, item.box)) : undefined;
       if (image) slide.addImage({ data: image, x: item.box.x, y: item.box.y, w: item.box.w, h: item.box.h });
       else if (item.kind === "text" && item.key === "code") slide.addText(codeText(item.text), boxOptions(item.box, font));
-      else if (item.kind === "text") slide.addText(runs(item.text), boxOptions(item.box, font));
-      else slide.addText(listLines(item.lines, item.bullet, item.box.fontSize), boxOptions(item.box, font));
+      else if (item.kind === "text") slide.addText(runs(item.text, {}, {}, breaksOf(item.text, item.box.w - 0.3, item.box.fontSize)), boxOptions(item.box, font));
+      else slide.addText(listLines(item.lines, item.bullet, item.box.fontSize, item.box.w), boxOptions(item.box, font));
     }
   }
 
