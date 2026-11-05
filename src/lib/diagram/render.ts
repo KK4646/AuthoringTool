@@ -1,7 +1,7 @@
 import { layoutBar, layoutLine, layoutPie, layoutQuadrant } from "./charts";
 import { layoutFlow, layoutMindmap } from "./graph";
 import { layoutSequence, layoutSteps, layoutTimeline } from "./lists";
-import { fitScale, minFont, toSvg, validate, type Scene } from "./scene";
+import { fitScale, minFont, toSvg, validate, type DiagramAlign, type Scene } from "./scene";
 import { parseSpec, type DiagramSpec } from "./spec";
 
 // 図のデータを SVG にする入口。座標は決まった計算だけで作り、崩れがないか調べてから返す。
@@ -38,7 +38,7 @@ function layoutOf(spec: DiagramSpec, f: number, W: number, H: number): Scene | n
 export type RenderResult = { ok: true; svg: string; fontSize: number } | { ok: false; error: string };
 
 // W・H は枠の大きさ（インチ × 100）
-export function renderSpec(spec: DiagramSpec, W: number, H: number): RenderResult {
+export function renderSpec(spec: DiagramSpec, W: number, H: number, align: DiagramAlign = "center"): RenderResult {
   let best: { scene: Scene; effective: number } | null = null;
   let lastProblem = "どの文字の大きさでも収まりませんでした";
   for (const f of FONT_LADDER) {
@@ -62,14 +62,14 @@ export function renderSpec(spec: DiagramSpec, W: number, H: number): RenderResul
   }
   if (!best) return { ok: false, error: lastProblem };
   if (best.effective < MIN_EFFECTIVE_FONT) return { ok: false, error: "文字が小さくなりすぎて読めません" };
-  return { ok: true, svg: toSvg(best.scene, W, H), fontSize: best.effective };
+  return { ok: true, svg: toSvg(best.scene, W, H, align), fontSize: best.effective };
 }
 
 // 文字列（JSON）から SVG を作る
-export function renderSpecText(text: string, W: number, H: number): RenderResult {
+export function renderSpecText(text: string, W: number, H: number, align: DiagramAlign = "center"): RenderResult {
   const parsed = parseSpec(text);
   if (!parsed.ok) return { ok: false, error: parsed.error };
-  return renderSpec(parsed.spec, W, H);
+  return renderSpec(parsed.spec, W, H, align);
 }
 
 // 図のデータが読めて、どの枠の大きさ（W・H の組）でも崩れなく描けるか

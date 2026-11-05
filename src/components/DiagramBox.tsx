@@ -240,7 +240,7 @@ const fitScale = (d: { w: number; h: number }, box: TextBox) => Math.min(box.w /
 async function renderSvg(code: string, box: TextBox): Promise<string> {
   // データ（JSON）の図は自前の描画で、古い履歴の Mermaid の記法は今までどおり mermaid で描く
   if (isSpecText(code)) {
-    const result = renderSpecText(code, box.w * 100, box.h * 100);
+    const result = renderSpecText(code, box.w * 100, box.h * 100, box.align);
     if (!result.ok) throw new Error(result.error);
     return result.svg;
   }
@@ -274,7 +274,7 @@ async function svgToPng(svg: string, box: TextBox): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  canvas.getContext("2d")!.drawImage(img, width - w, (height - h) / 2, w, h);
+  canvas.getContext("2d")!.drawImage(img, box.align === "left" ? 0 : width - w, (height - h) / 2, w, h);
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("PNGにできませんでした"))), "image/png"),
   );

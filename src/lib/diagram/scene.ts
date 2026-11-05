@@ -115,9 +115,13 @@ export function fitScale(scene: Scene, W: number, H: number): number {
   return Math.min(W / scene.w, H / scene.h, MAX_UP);
 }
 
-export function toSvg(scene: Scene, W: number, H: number): string {
+// align は余った横の空きの置き方（right なら右に寄せ、左の文との間をあける。left なら左に寄せ、すぐ左にあるコードに近づける）
+export type DiagramAlign = "left" | "center" | "right";
+
+export function toSvg(scene: Scene, W: number, H: number, align: DiagramAlign = "center"): string {
   const s = fitScale(scene, W, H);
-  const tx = (W - scene.w * s) / 2;
+  const free = W - scene.w * s;
+  const tx = align === "left" ? 0 : align === "right" ? free : free / 2;
   const ty = (H - scene.h * s) / 2;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}">` +

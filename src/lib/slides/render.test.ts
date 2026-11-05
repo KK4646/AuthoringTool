@@ -124,3 +124,26 @@ describe("fitItems（文字があふれないようにする）", () => {
     expect(sizeOf(items({ heading: "h", bullets: [], sources: [], layout: "code", code }), "code")).toBeLessThan(base);
   });
 });
+
+describe("箇条書き＋コード＋図解（コードと図を近づける）", () => {
+  const layout = loadLayout();
+  const items = (bullets: string[]) =>
+    contentSlideItems(layout.layouts["content-code-diagram"], {
+      heading: "h",
+      bullets,
+      sources: [],
+      layout: "content-code-diagram",
+      code: "a = 1\nb = 2",
+      diagram: "x",
+    });
+  const box = (list: ReturnType<typeof items>, key: string) => list.find((i) => i.key === key)!.box;
+
+  it("コードの枠は一番長い行までに詰め、図はそのすぐ右から左寄せで始める（箇条書きが長くても離れない）", () => {
+    const long = items(["とても長い箇条書きの文でコードの枠まで広げようとしても、コードは広がらない例です"]);
+    const code = box(long, "code");
+    const diagram = box(long, "diagram") as { x: number; align: string };
+    expect(code.w).toBeLessThan(3);
+    expect(diagram.x - (code.x + code.w)).toBeLessThan(0.5);
+    expect(diagram.align).toBe("left");
+  });
+});

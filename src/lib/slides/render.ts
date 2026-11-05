@@ -256,7 +256,7 @@ const PANEL_PAD = 0.2; // 黒い枠の端と図の間
 // 箇条書き＋コード＋図解の置き方は、黒い枠（コードの枠）を右端まで広げ、その中の左にコード・右に図を入れる
 // （2026-11-02、ユーザーの指示）。箇条書きは枠の上で横幅いっぱいに使う。
 // 黒い塗りは文字を持たない「panel」の枠にして、コードの枠は塗りなしで重ねる
-function panelCodeDiagram(c: ContentLayout, original: ContentLayout): { layout: ContentLayout; panel?: TextBox } {
+function panelCodeDiagram(c: ContentLayout, original: ContentLayout, content: Subsection): { layout: ContentLayout; panel?: TextBox } {
   const text = c.left;
   const code = c.code;
   const diagram = c.diagram;
@@ -265,14 +265,17 @@ function panelCodeDiagram(c: ContentLayout, original: ContentLayout): { layout: 
   // コード枠は元の下端まで使える高さにして、図もその中に収める
   const bottom = (original.code?.y ?? code.y) + (original.code?.h ?? code.h);
   const panel: TextBox = { ...code, w: PANEL_RIGHT - code.x, h: bottom - code.y, fill };
-  const x = code.x + code.w + PANEL_PAD;
+  // コードの枠は、一番長い行が収まる幅までに詰める（箇条書きの長さに引きずられて広がると、コードと図が離れて見づらいため）。
+  // 図は、そのすぐ右から始めて左に寄せる
+  const codeW = Math.min(code.w, codeTextWidth(content.code ?? "", code) + 0.2);
+  const x = code.x + codeW + PANEL_PAD;
   return {
     panel,
     layout: {
       ...c,
       left: { ...text, w: PANEL_RIGHT - text.x },
-      code: { ...code, fill: undefined, h: panel.h },
-      diagram: { ...diagram, x, y: code.y + PANEL_PAD, w: PANEL_RIGHT - PANEL_PAD - x, h: panel.h - PANEL_PAD * 2 },
+      code: { ...code, w: codeW, fill: undefined, h: panel.h },
+      diagram: { ...diagram, x, y: code.y + PANEL_PAD, w: PANEL_RIGHT - PANEL_PAD - x, h: panel.h - PANEL_PAD * 2, align: "left" },
     },
   };
 }
@@ -283,6 +286,7 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
   const { layout: c, panel } = panelCodeDiagram(
     stackCode(growParagraphs(growLists(flexDiagramLayout(layoutDef, content), content), content), content),
     layoutDef,
+    content,
   );
   const texts: [BoxKey, TextBox | undefined, string | undefined][] = [
     ["heading", c.heading, content.heading],
