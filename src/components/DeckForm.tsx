@@ -11,7 +11,6 @@ import {
 import type { Layout } from "@/lib/slides/layout";
 import { MAX_TEMPLATE_NAME, type Template } from "@/lib/slides/templates";
 import { saveTemplateAction } from "@/app/templates/actions";
-import { OriginalDropdown } from "@/components/OriginalDropdown";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
 
@@ -322,9 +321,6 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
             onChange={(e) => setTarget(e.target.value)}
             placeholder="例: プログラミング初心者の大学1年生"
           />
-          <span className="text-xs text-[var(--muted)]">
-            書くと、言葉づかいと説明の深さをその人に合わせます。空のままでも進めます。
-          </span>
         </label>
       ))}
 
@@ -369,18 +365,23 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       {card(3, <>
       <div className="flex flex-col gap-2 text-sm">
         <span className="font-medium">構成（中項目・小項目）</span>
-        <span className="text-xs text-[var(--muted)]">
-          入れた構成はそのまま守ります。「提案をもらう」で、足したほうがよい項目を提案できます。空のまま提案をもらうと、題材とターゲットから構成を作ります。
-        </span>
         {templates.length > 0 && (
-          // ドロップダウンは既定で全幅なので、親で幅を止める（共通ルール「トグルの横幅」）
-          <div className="max-w-xs">
-            <OriginalDropdown
-              value={templateId}
-              onChange={applyTemplate}
-              options={templates.map((t) => ({ value: t.id, label: t.name }))}
-              placeholder="テンプレートから入れる"
-            />
+          // テンプレートは名前のボタンから選ぶ。押すと中項目・小項目がその内容に置き換わる
+          <div className="flex flex-wrap gap-2">
+            {templates.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => applyTemplate(t.id)}
+                className={`rounded-full border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
+                  templateId === t.id
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                    : "border-[var(--border)] hover:border-[var(--accent)]"
+                }`}
+              >
+                {t.name}
+              </button>
+            ))}
           </div>
         )}
         {sectionInputs.map((s, i) => (
@@ -562,7 +563,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       )}
       {loading && (
         <p className="text-sm text-[var(--muted)]">
-          {STAGE_LABELS[stage]} 数分かかることがあります。
+          {STAGE_LABELS[stage]}
         </p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}

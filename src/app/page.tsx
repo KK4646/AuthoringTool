@@ -1,7 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DeckForm } from "@/components/DeckForm";
-import { DiagramCleanup } from "@/components/DiagramCleanup";
 import { TemplateList } from "@/components/TemplateList";
 import { loadLayout } from "@/lib/slides/layout";
 import { listTemplates } from "@/lib/slides/templates";
@@ -22,8 +21,6 @@ export default async function HomePage() {
         <h2 className="font-semibold">中項目のテンプレートの管理</h2>
         <TemplateList templates={templates} />
       </section>
-
-      <DiagramCleanup />
 
       <form action="/auth/signout" method="post">
         <button className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95">

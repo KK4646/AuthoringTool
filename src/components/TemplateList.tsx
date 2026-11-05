@@ -17,9 +17,7 @@ export function TemplateList({ templates }: { templates: Template[] }) {
 
   if (templates.length === 0) {
     return (
-      <p className="text-sm text-[var(--muted)]">
-        まだありません。作成画面の「中項目をテンプレートに保存」から作れます。
-      </p>
+      <p className="text-sm text-[var(--muted)]">まだありません。</p>
     );
   }
 
