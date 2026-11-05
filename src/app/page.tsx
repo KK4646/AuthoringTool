@@ -10,7 +10,7 @@ export default async function HomePage() {
   const templates = await listTemplates(await createClient());
 
   return (
-    <main className="flex w-full flex-col gap-6 px-5 py-6 md:px-16">
+    <main className="flex w-full flex-col gap-6 px-10 py-6 md:px-32">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold">スライドを作る</h1>
       </header>

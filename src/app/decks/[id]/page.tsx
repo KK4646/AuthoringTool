@@ -19,7 +19,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
   const sources = allSources(deck);
 
   return (
-    <main className="flex w-full flex-col gap-6 px-5 py-6 md:px-16">
+    <main className="flex w-full flex-col gap-6 px-10 py-6 md:px-32">
       <Link
         href="/decks"
         className="w-fit rounded-lg border border-[var(--border)] px-3 py-1 text-xs transition-transform hover:border-[var(--accent)] active:scale-95"
