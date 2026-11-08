@@ -6,8 +6,11 @@ export const SLIDE_BG = "#24365A";
 export const INK = "#1F2A44"; // 箱の中の文字
 export const PALE = "#F5F7FB"; // 背景の上の文字
 export const ARROW = "#A9C4EE";
-export const PASTELS = ["#DCE8FA", "#DDF3EA", "#FBE8D8", "#EDE3F7", "#FAF1C9", "#F7DDE6", "#D9F0F7", "#E6EBF2"];
-export const BORDERS = ["#9DB9E6", "#8FD1B5", "#E6B58A", "#BBA4E0", "#D9C46A", "#E39AB4", "#7FC6DA", "#B4BECE"];
+// 背景の青と同系色（明るさと色味を少しずつ変えた青）。色相はそろえ、強調だけ補色の ACCENT を使う
+export const PASTELS = ["#DCE8FA", "#B5CEF3", "#D3EAF5", "#C2C9F2", "#E6EEFB", "#9FBEEC", "#CBE4EE", "#D8D3F5"];
+export const BORDERS = ["#9DB9E6", "#7FA0DA", "#8CC4DC", "#9AA3E0", "#B4C8EC", "#6F93D2", "#86BCCB", "#A9A0DB"];
+// 強調に使う補色（青の反対側のオレンジ）。1つの図で1〜2か所だけ
+export const ACCENT = { fill: "#FBE8D8", border: "#E6B58A" };
 
 export type Prim =
   // shadow は柔らかい影（浮いて見せる）、opacity は塗りの透け具合

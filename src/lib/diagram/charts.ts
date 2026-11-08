@@ -1,4 +1,4 @@
-import { ARROW, BORDERS, LINE_HEIGHT, PALE, PASTELS, textBox, type Box, type Prim, type Scene } from "./scene";
+import { ACCENT, ARROW, BORDERS, LINE_HEIGHT, PALE, PASTELS, textBox, type Box, type Prim, type Scene } from "./scene";
 import { maxLineWidth, textWidth, wrapText } from "./text";
 import type { DiagramSpec } from "./spec";
 
@@ -137,7 +137,7 @@ export function layoutLine(spec: Spec<"line">, f: number, W: number, H: number):
   const top1 = vs.indexOf(Math.max(...vs));
   pts.forEach((p, i) => {
     // 一番大きい点だけ橙で大きく見せる
-    prims.push({ k: "circle", cx: p.x, cy: p.y, r: f * (i === top1 ? 0.6 : 0.45), fill: PASTELS[i === top1 ? 2 : 0], stroke: BORDERS[i === top1 ? 2 : 0], sw: 3, shadow: true });
+    prims.push({ k: "circle", cx: p.x, cy: p.y, r: f * (i === top1 ? 0.6 : 0.45), fill: i === top1 ? ACCENT.fill : PASTELS[0], stroke: i === top1 ? ACCENT.border : BORDERS[0], sw: 3, shadow: true });
     const vw = textWidth(values[i], f * 0.9) + f * 0.4;
     prims.push({ k: "rect", x: p.x - vw / 2, y: p.y - f * 1.15 - f * 0.55, w: vw, h: f * 1.1, rx: 6, fill: "#24365A" });
     prims.push({ k: "text", x: p.x, y: p.y - f * 1.15, lines: [values[i]], size: f * 0.9, weight: 700, fill: PALE, anchor: "middle" });

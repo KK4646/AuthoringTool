@@ -1,5 +1,5 @@
 import { Graph, layout } from "@dagrejs/dagre";
-import { ARROW, BORDERS, INK, LINE_HEIGHT, PALE, PASTELS, fitScale, type Prim, type Scene } from "./scene";
+import { ACCENT, ARROW, BORDERS, INK, LINE_HEIGHT, PALE, PASTELS, fitScale, type Prim, type Scene } from "./scene";
 import { backPath, elbowPath } from "./orth";
 import { maxLineWidth, wrapText } from "./text";
 import type { DiagramSpec } from "./spec";
@@ -195,8 +195,8 @@ export function flowToGraph(spec: Extract<DiagramSpec, { type: "flow" }>): Graph
     label: n.label,
     shape: n.shape,
     // 判断（ひし形）は橙、始まりと終わり（round）は緑と紫、ふつうの箱は青
-    fill: n.shape === "diamond" ? PASTELS[2] : n.shape === "round" ? PASTELS[i === 0 ? 1 : 3] : PASTELS[0],
-    stroke: n.shape === "diamond" ? BORDERS[2] : n.shape === "round" ? BORDERS[i === 0 ? 1 : 3] : BORDERS[0],
+    fill: n.shape === "diamond" ? ACCENT.fill : n.shape === "round" ? PASTELS[i === 0 ? 1 : 3] : PASTELS[0],
+    stroke: n.shape === "diamond" ? ACCENT.border : n.shape === "round" ? BORDERS[i === 0 ? 1 : 3] : BORDERS[0],
     // ふつうの箱は角を立てた塗り、始まりと終わり（round）は丸みのある塗り（箱と同じ大きさ・同じ作り）、判断（ひし形）は塗り
     square: n.shape === "box",
   }));
