@@ -42,8 +42,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   const [subtitle, setSubtitle] = useState("");
   const [target, setTarget] = useState("");
   const [urlInputs, setUrlInputs] = useState<TextInput[]>([{ id: 1000, text: "" }]);
-  const [step, setStep] = useState(0); // 0:題材 1:ターゲット 2:ソース 3:構成
-  const [proposing, setProposing] = useState(false);
+    const [proposing, setProposing] = useState(false);
   const [proposal, setProposal] = useState<{ sections: Outline[]; comment: string } | null>(null);
   const [proposalError, setProposalError] = useState("");
   const [sectionInputs, setSectionInputs] = useState<SectionInput[]>([
@@ -82,7 +81,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   const slideCount = countContentSlides(sections);
   const urls = urlInputs.map((u) => u.text.trim()).filter(Boolean);
   const badUrl = urls.find((u) => !/^https?:\/\/\S+$/.test(u));
-  const canSubmit = title.trim() !== "" && sections.length > 0 && !loading;
+  const canSubmit = title.trim() !== "" && sections.length > 0 && !badUrl && !loading;
 
   // 構成の提案をもらう。指定した構成があれば残したまま、足したほうがよい項目を提案してもらう
   async function handlePropose() {
@@ -288,7 +287,6 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       })),
     );
     setProposal(null);
-    setStep(3);
   }
 
   function openSaveTemplate() {
@@ -384,29 +382,17 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   }
 
   const STEPS = ["題材", "ターゲット", "ソース", "構成"];
-  const canNext = step === 0 ? title.trim() !== "" : step === 2 ? !badUrl : true; // 今の枠の入力が整っているか
 
-
-  // 各段階は長方形の枠にして、1画面に上から下へ並べる。「次へ」を押すと次の枠が下に出る
-  const card = (n: number, children: React.ReactNode) =>
-    step < n ? null : (
-      <section key={n} className="flex flex-col gap-5 rounded-xl border border-[var(--border-strong)] p-4 md:p-6">
-        <h2 className="text-base font-bold">
-          {n + 1}. {STEPS[n]}
-        </h2>
-        {children}
-        {step === n && n < 3 && (
-          <button
-            type="button"
-            onClick={() => setStep(n + 1)}
-            disabled={!canNext}
-            className="w-fit rounded-full bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
-          >
-            {(n === 1 && target.trim() === "") || (n === 2 && urls.length === 0) ? "スキップ" : "次へ"}
-          </button>
-        )}
-      </section>
-    );
+  // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
+  const card = (n: number, children: React.ReactNode) => (
+    <section key={n} className="flex flex-col gap-5 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 p-4 md:p-6">
+      <h2 className="flex items-center gap-3 text-base font-bold text-[var(--accent)]">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{n + 1}</span>
+        {STEPS[n]}
+      </h2>
+      {children}
+    </section>
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -414,7 +400,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       {card(0, <>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">
-          1枚目のスライドタイトル（テーマ）
+          1枚目のスライドタイトル
           <span className="ml-2 rounded-full bg-[var(--danger)] px-2 py-0.5 text-xs text-white">
             必須
           </span>
@@ -435,7 +421,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">サブタイトル（任意・表紙に表示）</span>
+        <span className="font-medium">サブタイトル</span>
         <input
           className={inputClass}
           value={subtitle}
@@ -447,7 +433,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
       {card(1, (
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">ターゲット（任意・誰に向けた資料か）</span>
+          <span className="font-medium">ターゲット</span>
           <input
             className={inputClass}
             value={target}
@@ -459,7 +445,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
       {card(2, (
         <div className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">ソース（任意・取り入れてほしいページのURL、5つまで）</span>
+          <span className="font-medium">ソースのURL</span>
           {urlInputs.map((u) => (
             <div key={u.id} className="flex items-center gap-2">
               <input
@@ -497,7 +483,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
       {card(3, <>
       <div className="flex flex-col gap-2 text-sm">
-        <span className="font-medium">構成（中項目・小項目）</span>
+        <span className="font-medium">構成</span>
         {templates.length > 0 && (
           // テンプレートは名前のボタンから選ぶ。押すと中項目・小項目がその内容に置き換わる
           <div className="flex flex-wrap gap-2">
@@ -719,7 +705,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
           className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95"
           onClick={handleSample}
         >
-          サンプル文で配置を確認（API不使用）
+          サンプル文で配置を確認
         </button>
       </div>
 
@@ -729,7 +715,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       </section>
       </>)}
 
-      {step >= 3 && sections.length > 0 && (
+      {sections.length > 0 && (
         <p className="text-sm text-[var(--muted)]">
           本文スライド {slideCount}枚
         </p>
