@@ -130,7 +130,7 @@ function layoutOnce(
     const lw0 = labelSize.get(`${e.from}\0${e.to}`)?.w ?? 0;
     // 戻る線は、ラベルが他の箱にかからないよう、全部の箱から（ラベルの半分の幅 + 余白）離す
     const lh0 = labelSize.get(`${e.from}\0${e.to}`)?.h ?? 0;
-    const orth = arrows ? (forward ? elbowPath(a, b, dir, lw0, lh0) : backPath(a, b, dir, f * 0.9, bound, lw0, lh0)) : null;
+    const orth = arrows ? (forward ? elbowPath(a, b, dir, lw0, lh0) : backPath(a, b, dir, f * 0.9, bound, lw0, lh0, [...placed.values()], (g.graph().ranksep ?? f * 1.7) / 2)) : null;
     prims.push({ k: "path", d: orth ? orth.d : edgePath(pts), stroke: e.color ?? ARROW, sw: arrows ? 3.5 : 4.5, arrow: arrows });
     const ls = labelSize.get(`${e.from}\0${e.to}`);
     if (ls && pe.x !== undefined) {

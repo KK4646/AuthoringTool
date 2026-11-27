@@ -29,16 +29,53 @@ export function elbowPath(a: Box, b: Box, dir: "TB" | "LR", lw = 0, lh = 0): { d
   return { d: `M${x1},${y1} H${xm} V${y2} H${x2}`, label: { x: xm + lw / 2 + SIDE, y: (y1 + y2) / 2 } };
 }
 
-// 戻る矢印も直角に折れる線にする。上下に流れる図は右側、左右に流れる図は下側へ回り込む
-export function backPath(a: Box, b: Box, dir: "TB" | "LR", gap: number, bound = -Infinity, lw = 0, lh = 0): { d: string; label: Label } {
-  if (dir === "TB") {
-    const x1 = a.x + a.w / 2;
-    const x2 = b.x + b.w / 2;
-    const xr = Math.max(x1, x2, bound) + gap; // bound: 全部の箱の右端（間にある箱の脇を通らないため）
-    return { d: `M${x1},${a.y} H${xr} V${b.y} H${x2}`, label: { x: xr + lw / 2 + SIDE, y: (a.y + b.y) / 2 } };
-  }
-  const y1 = a.y + a.h / 2;
-  const y2 = b.y + b.h / 2;
-  const yb = Math.max(y1, y2, bound) + gap;
-  return { d: `M${a.x},${y1} V${yb} H${b.x} V${y2}`, label: { x: (a.x + b.x) / 2, y: yb + lh / 2 + SIDE } };
+// 戻る矢印も直角に折れる線にする。上下に流れる図は右側、左右に流れる図は下側へ回り込む。
+// obstacles（全部の箱）を渡すと、横に出る線がほかの箱を突き抜けるときは、箱の下か上から出入りする
+// （同じ段の右に別の箱があると、線がその箱の裏を通って「余計な線」に見えていたため）。clear は段と段の間の半分
+export function backPath(
+  a: Box,
+  b: Box,
+  dir: "TB" | "LR",
+  gap: number,
+  bound = -Infinity,
+  lw = 0,
+  lh = 0,
+  obstacles: Box[] = [],
+  clear = gap,
+): { d: string; label: Label } {
+  // 左右に流れる図は x と y を入れ替えて、上下に流れる図と同じ計算にする
+  const swap = dir === "LR";
+  const t = (q: Box): Box => (swap ? { x: q.y, y: q.x, w: q.h, h: q.w } : q);
+  const A = t(a);
+  const B = t(b);
+  const obs = obstacles.map(t);
+  const pad = 4;
+  // 高さ y の横線が x の範囲で、箱（except を除く）を突き抜けるか
+  const hits = (y: number, xa: number, xb: number, except: Box[]) =>
+    obs.some(
+      (o) =>
+        !except.some((e) => e.x === o.x && e.y === o.y) &&
+        y > o.y - o.h / 2 - pad &&
+        y < o.y + o.h / 2 + pad &&
+        Math.max(xa, xb) > o.x - o.w / 2 &&
+        Math.min(xa, xb) < o.x + o.w / 2,
+    );
+  const xr = Math.max(A.x + A.w / 2, B.x + B.w / 2, bound) + gap; // 全部の箱の右端の外側を通る
+
+  // 箱の出入り口の候補: 右の辺（横線だけ）→ 下の辺 → 上の辺（縦に少し出てから横へ）
+  const ends = (q: Box) => [
+    { pts: [{ x: q.x + q.w / 2, y: q.y }], y: q.y, x0: q.x + q.w / 2 },
+    { pts: [{ x: q.x, y: q.y + q.h / 2 }, { x: q.x, y: q.y + q.h / 2 + clear }], y: q.y + q.h / 2 + clear, x0: q.x },
+    { pts: [{ x: q.x, y: q.y - q.h / 2 }, { x: q.x, y: q.y - q.h / 2 - clear }], y: q.y - q.h / 2 - clear, x0: q.x },
+  ];
+  const pick = (q: Box) => ends(q).find((c) => !hits(c.y, c.x0, xr, [q])) ?? ends(q)[0];
+  const out = pick(A);
+  const inn = pick(B);
+  const pts = [...out.pts, { x: xr, y: out.y }, { x: xr, y: inn.y }, ...[...inn.pts].reverse()];
+  const back = (p: { x: number; y: number }) => (swap ? { x: p.y, y: p.x } : p);
+  const real = pts.map(back);
+  const d = real.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
+  const mid = (out.y + inn.y) / 2;
+  const label = swap ? { x: mid, y: xr + lh / 2 + SIDE } : { x: xr + lw / 2 + SIDE, y: mid };
+  return { d, label };
 }

@@ -155,7 +155,7 @@ export function buildGraph(g: { nodes: GNode[]; edges: GEdge[]; prefer: "TB" | "
               const b = placed.get(e.to)!;
               // 進む向きの矢印は、直角に折れる線にする（流れ図の見やすさのため）。戻る矢印と木の線は dagre の曲線のまま
               const forward = g.elbow && (dir === "TB" ? b.y > a.y + 1 : b.x > a.x + 1);
-              const elbow = g.elbow ? (forward ? elbowPath(a, b, dir, lwOf(i), lhOf(i)) : backPath(a, b, dir, f * 0.9, bound, lwOf(i), lhOf(i))) : null;
+              const elbow = g.elbow ? (forward ? elbowPath(a, b, dir, lwOf(i), lhOf(i)) : backPath(a, b, dir, f * 0.9, bound, lwOf(i), lhOf(i), [...placed.values()], rankGap / 2)) : null;
               if (a.shape === "diamond") pts[0] = clipDiamond(pts[0], a);
               if (b.shape === "diamond") pts[pts.length - 1] = clipDiamond(pts[pts.length - 1], b);
               paths += `<path d="${elbow ? elbow.d : edgePath(pts)}" fill="none" stroke="${e.color ?? ARROW}" stroke-width="${g.arrows ? 3.5 : 4.5}" stroke-linecap="${g.elbow ? "butt" : "round"}" stroke-linejoin="${g.elbow ? "miter" : "round"}"${g.arrows ? ' marker-end="url(#arrow)"' : ""}/>`;
