@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { courseContext, parseCurriculum, summarizeDeck } from "./courses";
+import { courseContext, deckDetail, parseCurriculum, summarizeDeck } from "./courses";
 
 describe("授業の回", () => {
   const curriculum = [
@@ -28,6 +28,19 @@ describe("授業の回", () => {
 
   it("要約は中項目と小項目の見出しから作る", () => {
     expect(summarizeDeck([{ heading: "if" }, { heading: "比較", subsections: [{ heading: "==" }, { heading: "<" }] }])).toBe("if／比較（==・<）");
+  });
+
+  it("直前の回の中身を、見出しと箇条書きのまま指示に入れる", () => {
+    const detail = deckDetail([{ heading: "if文", bullets: ["条件で分ける"], subsections: [{ heading: "else", bullets: ["それ以外"] }] }]);
+    expect(detail).toContain("■ if文");
+    expect(detail).toContain("▸ else");
+    const text = courseContext({ schoolName: "", course: { name: "x", language: "", minutes: null, curriculum: [] }, sessionNo: 2, previous: [], lastDetail: detail });
+    expect(text).toContain("直前の回のスライドの中身");
+    expect(text).toContain("- 条件で分ける");
+  });
+
+  it("中身が長すぎるときは切る", () => {
+    expect(deckDetail([{ heading: "a", bullets: ["x".repeat(100)] }], 20)).toMatch(/以下略/);
   });
 
   it("形の崩れたカリキュラムは空として読む", () => {

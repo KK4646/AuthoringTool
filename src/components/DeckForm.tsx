@@ -281,7 +281,8 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
     if (!course) return;
     setSessionNo(no);
     const plan = course.curriculum[no - 1];
-    setTitle(plan?.theme || `${course.name} 第${no}回`);
+    // 回のテーマがあればタイトルに入れる（無ければ入力済みのタイトルを残す）
+    if (plan?.theme) setTitle(plan.theme);
     if (course.templateId && templates.some((t) => t.id === course.templateId)) {
       applyTemplate(course.templateId);
     } else if (plan && plan.topics.length > 0) {

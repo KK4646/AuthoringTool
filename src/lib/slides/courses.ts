@@ -76,12 +76,32 @@ export function summarizeDeck(sections: { heading: string; subsections?: { headi
     .join("／");
 }
 
+/** 資料の中身（見出しと箇条書き）を、AI に読ませる文にする。長すぎるときは切る */
+export function deckDetail(
+  sections: { heading: string; bullets: string[]; subsections?: { heading: string; bullets: string[] }[] }[],
+  max = 4000,
+): string {
+  const out: string[] = [];
+  for (const s of sections) {
+    out.push(`  ■ ${s.heading}`);
+    for (const b of s.bullets) out.push(`    - ${b.trim()}`);
+    for (const sub of s.subsections ?? []) {
+      out.push(`    ▸ ${sub.heading}`);
+      for (const b of sub.bullets) out.push(`      - ${b.trim()}`);
+    }
+  }
+  const text = out.join("\n");
+  return text.length > max ? `${text.slice(0, max)}…（以下略）` : text;
+}
+
 /** AI への指示に足す「授業の中のこの回」の説明 */
 export function courseContext(args: {
   schoolName: string;
   course: Pick<Course, "name" | "language" | "minutes" | "curriculum">;
   sessionNo: number;
   previous: { sessionNo: number; title: string; summary: string }[];
+  // 直前の回の中身（見出しと箇条書き）。書き方・深さ・用語をそろえるために読ませる
+  lastDetail?: string;
 }): string {
   const { course, sessionNo } = args;
   const plan = course.curriculum[sessionNo - 1];
@@ -95,6 +115,10 @@ export function courseContext(args: {
   if (args.previous.length > 0) {
     lines.push("- 前の回までに扱った内容は次のとおり。同じ説明や同じ例を繰り返さず、用語や書き方はそろえる。必要なら復習として短く触れるだけにする");
     for (const p of args.previous) lines.push(`  - 第${p.sessionNo}回「${p.title}」: ${p.summary}`);
+  }
+  if (args.lastDetail) {
+    lines.push("- 直前の回のスライドの中身は次のとおり。説明の深さ・言葉づかい・用語・コードの書き方をこれにそろえ、内容がつながるようにする");
+    lines.push(args.lastDetail);
   }
   if (next) lines.push(`- 次の第${sessionNo + 1}回では「${next.theme}」（${next.topics.join("、")}）を扱うので、そこには踏み込まない`);
   return lines.join("\n");

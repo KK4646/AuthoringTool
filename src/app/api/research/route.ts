@@ -1,8 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getAuthUser, createClient } from "@/lib/supabase/server";
 import { researchDeck } from "@/lib/slides/research";
-import { ResearchRequestSchema } from "@/lib/slides/types";
-import { courseContext, parseCurriculum, summarizeDeck } from "@/lib/slides/courses";
+import { parseSections, ResearchRequestSchema } from "@/lib/slides/types";
+import { courseContext, deckDetail, parseCurriculum, summarizeDeck } from "@/lib/slides/courses";
 
 // Web検索を含むため時間がかかる（公開環境での上限秒数）
 export const maxDuration = 300;
@@ -32,21 +32,25 @@ export async function POST(request: Request) {
     if (!c) return Response.json({ error: "授業が見つかりません。" }, { status: 400 });
     const { data: prev } = await supabase
       .from("decks")
-      .select("session_no, title, summary, created_at")
+      .select("session_no, title, summary, sections, created_at")
       .eq("course_id", courseId)
       .lt("session_no", sessionNo)
       .order("created_at", { ascending: false });
     // 同じ回を作り直したときは、いちばん新しいものだけを使う
-    const latest = new Map<number, { sessionNo: number; title: string; summary: string }>();
+    const latest = new Map<number, { sessionNo: number; title: string; summary: string; sections: unknown }>();
     for (const p of prev ?? []) {
-      if (p.session_no && !latest.has(p.session_no)) latest.set(p.session_no, { sessionNo: p.session_no, title: p.title, summary: p.summary });
+      if (p.session_no && !latest.has(p.session_no))
+        latest.set(p.session_no, { sessionNo: p.session_no, title: p.title, summary: p.summary, sections: p.sections });
     }
+    // 直前の回（いちばん番号が大きい前の回）は、要約だけでなく中身も読ませる
+    const last = [...latest.values()].sort((a, b) => b.sessionNo - a.sessionNo)[0];
     const school = c.schools as unknown as { name: string } | null;
     course = courseContext({
       schoolName: school?.name ?? "",
       course: { name: c.name, language: c.language, minutes: c.minutes, curriculum: parseCurriculum(c.curriculum) },
       sessionNo,
       previous: [...latest.values()].sort((a, b) => a.sessionNo - b.sessionNo),
+      lastDetail: last ? deckDetail(parseSections(last.sections)) : undefined,
     });
   }
 
