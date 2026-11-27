@@ -13,7 +13,6 @@ import { MAX_TEMPLATE_NAME, type Template } from "@/lib/slides/templates";
 import { DEV_TEMPLATE, isDevTrigger } from "@/lib/slides/devTemplate";
 import { saveTemplateAction } from "@/app/templates/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { TemplateList } from "@/components/TemplateList";
 import { Modal } from "@/components/Modal";
 
 const inputClass =
@@ -81,6 +80,9 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   const slideCount = countContentSlides(sections);
   const urls = urlInputs.map((u) => u.text.trim()).filter(Boolean);
   const badUrl = urls.find((u) => !/^https?:\/\/\S+$/.test(u));
+  // 作成ボタンが押せない理由（押せるときは null）
+  const blockReason =
+    title.trim() === "" ? "タイトルを入れてください" : badUrl ? "URLの形を直してください" : sections.length === 0 ? "構成に中項目を1つ以上入れてください" : null;
   const canSubmit = title.trim() !== "" && sections.length > 0 && !badUrl && !loading;
 
   // 構成の提案をもらう。指定した構成があれば残したまま、足したほうがよい項目を提案してもらう
@@ -384,10 +386,12 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   const STEPS = ["題材", "ターゲット", "ソース", "構成"];
 
   // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
+  const done = [title.trim() !== "", target.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
   const card = (n: number, children: React.ReactNode) => (
     <section key={n} className="flex flex-col gap-5 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 p-4 md:p-6">
       <h2 className="flex items-center gap-3 text-base font-bold text-[var(--accent)]">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{n + 1}</span>
+        {/* 入力を終えた枠は番号をチェックの印にする */}
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? "✓" : n + 1}</span>
         {STEPS[n]}
       </h2>
       {children}
@@ -421,7 +425,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">サブタイトル</span>
+        <span className="font-medium">サブタイトル <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
         <input
           className={inputClass}
           value={subtitle}
@@ -433,7 +437,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
       {card(1, (
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">ターゲット</span>
+          <span className="font-medium">ターゲット <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
           <input
             className={inputClass}
             value={target}
@@ -445,7 +449,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
       {card(2, (
         <div className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">ソースのURL</span>
+          <span className="font-medium">ソースのURL <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
           {urlInputs.map((u) => (
             <div key={u.id} className="flex items-center gap-2">
               <input
@@ -483,7 +487,17 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
       {card(3, <>
       <div className="flex flex-col gap-2 text-sm">
-        <span className="font-medium">構成</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-medium">構成</span>
+          <button
+            type="button"
+            className="w-fit rounded-full border border-[var(--accent)] px-5 py-2 text-sm text-[var(--accent)] transition-transform active:scale-95 disabled:opacity-50"
+            onClick={handlePropose}
+            disabled={proposing || loading}
+          >
+            {proposing ? "提案を考えています…" : sections.length > 0 ? "構成の提案をもらう" : "構成を提案してもらう"}
+          </button>
+        </div>
         {templates.length > 0 && (
           // テンプレートは名前のボタンから選ぶ。押すと中項目・小項目がその内容に置き換わる
           <div className="flex flex-wrap gap-2">
@@ -651,14 +665,6 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       )}
 
       <div className="flex flex-col gap-2 text-sm">
-        <button
-          type="button"
-          className="w-fit rounded-full border border-[var(--accent)] px-5 py-2 text-sm text-[var(--accent)] transition-transform active:scale-95 disabled:opacity-50"
-          onClick={handlePropose}
-          disabled={proposing || loading}
-        >
-          {proposing ? "提案を考えています…" : sections.length > 0 ? "構成の提案をもらう" : "構成を提案してもらう"}
-        </button>
         {proposalError && <p className="text-sm text-red-600">{proposalError}</p>}
         {proposal && (
           <div className="flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3">
@@ -691,41 +697,41 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         )}
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="rounded-full bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
-          onClick={handleResearch}
-          disabled={!canSubmit}
-        >
-          {loading ? `リサーチ中…（${elapsed}秒）` : "リサーチしてスライド案を作る"}
-        </button>
-        <button
-          type="button"
-          className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95"
-          onClick={handleSample}
-        >
-          サンプル文で配置を確認
-        </button>
-      </div>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">テンプレートの管理</h2>
-        <TemplateList templates={templates} />
-      </section>
       </>)}
 
-      {sections.length > 0 && (
-        <p className="text-sm text-[var(--muted)]">
-          本文スライド {slideCount}枚
-        </p>
-      )}
-      {loading && (
-        <p className="text-sm text-[var(--muted)]">
-          {STAGE_LABELS[stage]}
-        </p>
-      )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {/* 作成ボタンは画面の下に固定する（枠が縦に長く、ボタンが隠れるため）。スマホは下部タブバーの上 */}
+      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[5] -mx-2 flex flex-col gap-2 rounded-xl border border-[var(--accent)]/30 bg-[var(--background)] p-3 shadow-md md:bottom-4">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="rounded-full bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+            onClick={handleResearch}
+            disabled={!canSubmit}
+          >
+            {loading ? `リサーチ中…（${elapsed}秒）` : "リサーチしてスライド案を作る"}
+          </button>
+          <button
+            type="button"
+            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95"
+            onClick={handleSample}
+          >
+            サンプル文で配置を確認
+          </button>
+        </div>
+        {!loading && blockReason && <p className="text-sm text-[var(--danger)]">{blockReason}</p>}
+        {sections.length > 0 && (
+          <p className="text-sm text-[var(--muted)]">
+            本文スライド {slideCount}枚
+          </p>
+        )}
+        {loading && (
+          <p className="text-sm text-[var(--muted)]">
+            {STAGE_LABELS[stage]}
+          </p>
+        )}
+        {error && <p className="text-sm text-red-600">{error}</p>}
+      </div>
 
       {doneId && (
         <Modal onClose={() => setDoneId(null)}>

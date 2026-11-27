@@ -30,6 +30,7 @@ export async function saveTemplateAction(
   if (error) return { error: "テンプレートの保存に失敗しました。" };
 
   revalidatePath("/");
+  revalidatePath("/templates");
   return {};
 }
 
@@ -41,4 +42,5 @@ export async function deleteTemplateAction(id: string) {
   if (error) throw new Error("テンプレートの削除に失敗しました");
 
   revalidatePath("/");
+  revalidatePath("/templates");
 }

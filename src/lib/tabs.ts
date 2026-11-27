@@ -1,11 +1,12 @@
 import type { Tab } from "@/components/BottomTabBar";
-import { DeckIcon, DiagramIcon, EditIcon, HistoryIcon, SlidesIcon } from "@/components/TabIcons";
+import { DeckIcon, DiagramIcon, EditIcon, HistoryIcon, SlidesIcon, TemplateIcon } from "@/components/TabIcons";
 
 /** このアプリのタブ一覧。見た目と動きは共通の BottomTabBar が持つ */
 const BASE_TABS: Tab[] = [
   { href: "/", label: "スライドを作成", Icon: SlidesIcon, primary: true },
   { href: "/decks", label: "履歴", Icon: HistoryIcon },
   { href: "/edit", label: "編集", Icon: EditIcon },
+  { href: "/templates", label: "テンプレート", Icon: TemplateIcon },
 ];
 
 // 開発中だけ出す確認用のタブ（API を使わずに、図解と資料全体の見た目を確かめるページ）。本番には出さない

@@ -95,7 +95,7 @@ export function BottomTabBar({ footer }: { footer?: ReactNode }) {
       </nav>
 
       {/* PC: 画面左側5分の1を色の帯にし、その上に文字だけのタブを並べる（slide-app だけの見た目。exceptions.txt） */}
-      <nav className="sticky top-0 hidden h-screen w-1/5 shrink-0 flex-col bg-[var(--accent)]/10 pt-20 md:flex">
+      <nav className="sticky top-0 hidden h-screen w-1/5 shrink-0 flex-col bg-[var(--accent)]/20 pt-20 md:flex">
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);
@@ -106,8 +106,8 @@ export function BottomTabBar({ footer }: { footer?: ReactNode }) {
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-3 px-8 py-4 text-left ${tab.primary ? "mb-3 text-[22px] font-bold" : "text-xl"} whitespace-nowrap transition-colors duration-150 ease-out active:scale-[0.98] ${
                 active
-                  ? "bg-[var(--accent)]/20 font-semibold text-[var(--accent)]"
-                  : "text-[var(--foreground)] hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"
+                  ? "bg-[var(--accent)]/30 font-semibold text-[var(--accent)]"
+                  : "text-[var(--foreground)] hover:bg-[var(--accent)]/25 hover:text-[var(--accent)]"
               }`}
             >
               <Icon active={active} size={tab.primary ? 33 : 30} />
@@ -115,7 +115,7 @@ export function BottomTabBar({ footer }: { footer?: ReactNode }) {
             </Link>
           );
         })}
-        {footer && <div className="mt-auto px-6 pb-8">{footer}</div>}
+        {footer && <div className="mt-auto pb-8">{footer}</div>}
       </nav>
     </>
   );

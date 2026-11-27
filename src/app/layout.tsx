@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <BottomTabBar
               footer={
                 <form action="/auth/signout" method="post">
-                  <button className="w-full rounded-full border border-[var(--border)] px-4 py-2.5 text-base transition-transform active:scale-95 hover:border-[var(--accent)]">
+                  <button className="w-full px-8 py-4 text-left text-xl transition-colors duration-150 hover:bg-[var(--accent)]/25 hover:text-[var(--accent)] active:scale-[0.98]">
                     ログアウト
                   </button>
                 </form>

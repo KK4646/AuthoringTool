@@ -27,6 +27,16 @@ export function SlidesIcon(props: IconProps) {
   );
 }
 
+/** テンプレートタブ：重ねた紙 */
+export function TemplateIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="7" y="3" width="13" height="15" rx="1.5" />
+      <path d="M4 7v12.5A1.5 1.5 0 0 0 5.5 21H16" />
+    </Svg>
+  );
+}
+
 /** 履歴タブ：時計 */
 export function HistoryIcon(props: IconProps) {
   return (
