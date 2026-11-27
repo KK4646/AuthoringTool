@@ -123,6 +123,9 @@ export const ResearchRequestSchema = z.object({
   target: z.string().trim().default(""),
   urls: z.array(z.url("URLの形が正しくありません")).max(5, "URLは5つまでです").default([]),
   sections: OutlineListSchema,
+  // 授業の第何回として作るか（任意）。あれば前の回までの要約などを AI に渡し、履歴を授業とつなぐ
+  courseId: z.uuid().optional(),
+  sessionNo: z.number().int().positive().optional(),
 });
 
 export type ResearchRequest = z.infer<typeof ResearchRequestSchema>;

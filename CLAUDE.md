@@ -53,6 +53,11 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
 - スライドの「枠と中身」は `renderDeck()`（`src/lib/slides/render.ts`）が正本。pptx（`pptx.ts`）と詳細画面の
   プレビュー（`SlidePreview`）はどちらもこれを描くので、枠を足すときは render.ts を直す
 
+- 学校法人（`schools`）→ 授業（`courses`）→ 回（`decks.course_id` + `session_no`）の3段（0131、2026-11-28）。授業は全回の内容を
+  `curriculum` (jsonb、`[{theme, topics, excludes}]`、配列の順番が第何回か) に持ち、読むときは `parseCurriculum()` を通す。
+  回を作るときは `courseContext()`（`src/lib/slides/courses.ts`）で、その回の範囲・前の回までの要約・次の回の予定を調べる指示に足す。
+  要約（`decks.summary`）は AI を使わず見出しの一覧から作る（`summarizeDeck()`）。学校法人・授業を消しても資料は消さず、つながりだけ外れる
+
 ## 対象外
 
 スライド枚数の自動調整（箇条書きの手直し画面は 2026-10-21 に入れた）

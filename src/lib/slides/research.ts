@@ -63,7 +63,7 @@ async function researchAll(
   title: string,
   topics: SlideTopic[],
   maxSearches = MAX_SEARCHES,
-  context: { target?: string; urls?: string[] } = {},
+  context: { target?: string; urls?: string[]; course?: string } = {},
 ): Promise<{ notes: string; sources: Source[] }> {
   const urls = context.urls ?? [];
   const client = createAnthropic();
@@ -78,7 +78,7 @@ ${numberedTopics(topics)}
 ${MINDSET}
 
 - Web検索は${maxSearches}回までです。複数のスライドに使える情報源をまとめて探してください
-${context.target ? `- 資料を読む人は「${context.target}」です。その人に合う言葉と深さで要点を選ぶ\n` : ""}${urls.length > 0 ? `- 次のページは必ず読み（web_fetch）、内容を取り入れてください。足りない部分だけ検索で補う\n${urls.map((u) => `  - ${u}`).join("\n")}\n` : ""}- スライドごとに「【スライド番号】」の見出しを付け、要点を日本語の箇条書き（5項目程度まで）でまとめる
+${context.course ? `${context.course}\n` : ""}${context.target ? `- 資料を読む人は「${context.target}」です。その人に合う言葉と深さで要点を選ぶ\n` : ""}${urls.length > 0 ? `- 次のページは必ず読み（web_fetch）、内容を取り入れてください。足りない部分だけ検索で補う\n${urls.map((u) => `  - ${u}`).join("\n")}\n` : ""}- スライドごとに「【スライド番号】」の見出しを付け、要点を日本語の箇条書き（5項目程度まで）でまとめる
 - 各スライドで、見る人の悩みや得られる成果につながる情報を優先して集める
 - 具体的な事実・数値・年を優先し、信頼できる情報源（公的機関・論文・大手報道など）を使う
 - 情報が古い可能性があるものは時点を明記する
@@ -467,10 +467,15 @@ export function assembleSections(outlines: Outline[], bodies: SlideBody[]): Sect
 // onStage は、画面に進み具合を出すための通知（調べ始め・本文づくり始め）
 export type ResearchStage = "research" | "compose";
 
-export async function researchDeck(req: ResearchRequest, onStage?: (stage: ResearchStage) => void): Promise<Deck> {
+// course は授業の中のこの回の説明（courses.ts の courseContext）。あれば調べるときの指示に足す
+export async function researchDeck(
+  req: ResearchRequest,
+  onStage?: (stage: ResearchStage) => void,
+  course?: string,
+): Promise<Deck> {
   const topics = listSlideTopics(req.sections);
   onStage?.("research");
-  const { notes, sources } = await researchAll(req.title, topics, MAX_SEARCHES, req);
+  const { notes, sources } = await researchAll(req.title, topics, MAX_SEARCHES, { ...req, course });
   onStage?.("compose");
   const bodies = await composeSlides(req.title, topics, notes);
   return {

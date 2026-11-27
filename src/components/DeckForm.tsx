@@ -14,6 +14,13 @@ import { DEV_TEMPLATE, isDevTrigger } from "@/lib/slides/devTemplate";
 import { saveTemplateAction } from "@/app/templates/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
+import type { School } from "@/lib/slides/courses";
+
+// 選ぶボタン（学校法人・授業・回）。選んでいるものは塗りつぶす
+const chipClass = (active: boolean) =>
+  `rounded-full border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
+    active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)] hover:border-[var(--accent)]"
+  }`;
 
 const inputClass =
   "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]";
@@ -35,7 +42,13 @@ type SectionInput = TextInput & { subs: TextInput[] };
  * タイトルと中項目（任意で小項目）を入れてリサーチを始めるフォーム。終わったらポップアップを出し、編集タブのその資料へ移る。
  * 中項目・小項目はテンプレートから埋めたり、今の内容をテンプレートとして保存したりできる
  */
-export function DeckForm({ templates, layout }: { templates: Template[]; layout: Layout }) {
+export function DeckForm({ templates, schools, layout }: { templates: Template[]; schools: School[]; layout: Layout }) {
+  // どの授業の第何回として作るか（任意）。選ぶとタイトルと構成をその回の内容で埋める
+  const [schoolId, setSchoolId] = useState(schools.length === 1 ? schools[0].id : "");
+  const [courseId, setCourseId] = useState("");
+  const [sessionNo, setSessionNo] = useState<number | null>(null);
+  const school = schools.find((s) => s.id === schoolId);
+  const course = school?.courses.find((c) => c.id === courseId);
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -95,7 +108,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       const res = await fetch("/api/outline", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, target, urls, sections }),
+        body: JSON.stringify({ title, target, urls, sections, ...(course && sessionNo ? { courseId: course.id, sessionNo } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "提案に失敗しました。");
@@ -263,6 +276,20 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   }
 
   // テンプレートを選ぶと、中項目・小項目をその内容で置き換える
+  // 授業の回を選ぶ。テーマをタイトルに、構成は授業の「1回の流れ」があればそれ、無ければ扱う内容を中項目にする
+  function chooseSession(no: number) {
+    if (!course) return;
+    setSessionNo(no);
+    const plan = course.curriculum[no - 1];
+    setTitle(plan?.theme || `${course.name} 第${no}回`);
+    if (course.templateId && templates.some((t) => t.id === course.templateId)) {
+      applyTemplate(course.templateId);
+    } else if (plan && plan.topics.length > 0) {
+      setTemplateId("");
+      setSectionInputs(plan.topics.map((text) => ({ id: nextId.current++, text, subs: [] })));
+    }
+  }
+
   function applyTemplate(id: string) {
     setTemplateId(id);
     const template = templates.find((t) => t.id === id);
@@ -433,6 +460,65 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
       {/* 外側の枠。中に段階ごとの枠を並べる */}
       <div className="flex flex-col gap-4 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-3 md:p-5">
       {card(0, <>
+      {schools.length > 0 && (
+        // 授業の第何回として作るか。学校法人 → 授業 → 回の順に選ぶ（選ばなくても作れる）
+        <div className="flex flex-col gap-3 text-sm">
+          <span className="font-medium">
+            授業
+            <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span>
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {schools.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setSchoolId(s.id === schoolId ? "" : s.id);
+                  setCourseId("");
+                  setSessionNo(null);
+                }}
+                className={chipClass(s.id === schoolId)}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+          {school && (
+            <div className="flex flex-wrap gap-2">
+              {school.courses.length === 0 && <span className="text-[var(--muted)]">授業タブで授業を足してください</span>}
+              {school.courses.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    setCourseId(c.id === courseId ? "" : c.id);
+                    setSessionNo(null);
+                  }}
+                  className={chipClass(c.id === courseId)}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {course && (
+            <div className="flex flex-wrap gap-2">
+              {Array.from({ length: Math.max(course.totalSessions ?? 0, course.curriculum.length, 1) }, (_, i) => i + 1).map((no) => (
+                <button
+                  key={no}
+                  type="button"
+                  onClick={() => chooseSession(no)}
+                  title={course.curriculum[no - 1]?.theme}
+                  className={chipClass(no === sessionNo)}
+                >
+                  {/* 作成済みの回には ✓ を付ける */}
+                  第{no}回{course.doneSessions.includes(no) ? " ✓" : ""}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">
           1枚目のスライドタイトル

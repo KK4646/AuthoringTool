@@ -37,6 +37,16 @@ export function TemplateIcon(props: IconProps) {
   );
 }
 
+/** 授業タブ：学校の建物 */
+export function SchoolIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3 9.5 12 4l9 5.5" />
+      <path d="M5 10v9h14v-9M10 19v-5h4v5" />
+    </Svg>
+  );
+}
+
 /** 履歴タブ：時計 */
 export function HistoryIcon(props: IconProps) {
   return (

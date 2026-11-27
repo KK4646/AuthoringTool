@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getAuthUser, createClient } from "@/lib/supabase/server";
 import { researchDeck } from "@/lib/slides/research";
 import { ResearchRequestSchema } from "@/lib/slides/types";
+import { courseContext, parseCurriculum, summarizeDeck } from "@/lib/slides/courses";
 
 // Web検索を含むため時間がかかる（公開環境での上限秒数）
 export const maxDuration = 300;
@@ -18,16 +19,46 @@ export async function POST(request: Request) {
     return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
 
+  // 授業の第何回として作るときは、授業の情報と前の回までの要約を集める（どれも本人の行だけ。RLS）
+  const supabase = await createClient();
+  let course: string | undefined;
+  const { courseId, sessionNo } = parsed.data;
+  if (courseId && sessionNo) {
+    const { data: c } = await supabase
+      .from("courses")
+      .select("name, language, minutes, curriculum, schools(name)")
+      .eq("id", courseId)
+      .maybeSingle();
+    if (!c) return Response.json({ error: "授業が見つかりません。" }, { status: 400 });
+    const { data: prev } = await supabase
+      .from("decks")
+      .select("session_no, title, summary, created_at")
+      .eq("course_id", courseId)
+      .lt("session_no", sessionNo)
+      .order("created_at", { ascending: false });
+    // 同じ回を作り直したときは、いちばん新しいものだけを使う
+    const latest = new Map<number, { sessionNo: number; title: string; summary: string }>();
+    for (const p of prev ?? []) {
+      if (p.session_no && !latest.has(p.session_no)) latest.set(p.session_no, { sessionNo: p.session_no, title: p.title, summary: p.summary });
+    }
+    const school = c.schools as unknown as { name: string } | null;
+    course = courseContext({
+      schoolName: school?.name ?? "",
+      course: { name: c.name, language: c.language, minutes: c.minutes, curriculum: parseCurriculum(c.curriculum) },
+      sessionNo,
+      previous: [...latest.values()].sort((a, b) => a.sessionNo - b.sessionNo),
+    });
+  }
+
   // 長い依頼なので、進み具合を1行ずつの JSON（NDJSON）で流す。最後の行は { done } か { error }
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (line: object) => controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
       try {
-        const deck = await researchDeck(parsed.data, (stage) => send({ stage }));
+        const deck = await researchDeck(parsed.data, (stage) => send({ stage }), course);
         send({ stage: "save" });
         // 履歴に残す。保存に失敗しても、調べた内容は画面に返して無駄にしない
-        const supabase = await createClient();
         const { data, error } = await supabase
           .from("decks")
           .insert({
@@ -35,6 +66,7 @@ export async function POST(request: Request) {
             subtitle: deck.subtitle,
             sections: deck.sections,
             sources: deck.sources,
+            ...(courseId && sessionNo ? { course_id: courseId, session_no: sessionNo, summary: summarizeDeck(deck.sections) } : {}),
           })
           .select("id")
           .single();
