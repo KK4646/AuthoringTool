@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { deleteDecksAction } from "@/app/decks/actions";
 import type { DeckSummary } from "@/lib/slides/decks";
 import { buttonVariants } from "@/components/ui/button";
+import { toast } from "sonner";
 
 
 /**
@@ -50,6 +51,7 @@ export function DeckList({
       try {
         await deleteDecksAction(ids);
         setSelected(new Set());
+        toast.success(`${ids.length}件を削除しました`);
       } catch (e) {
         setError(e instanceof Error ? e.message : "削除に失敗しました");
       }

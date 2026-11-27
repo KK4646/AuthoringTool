@@ -4,6 +4,7 @@ import { BottomTabBar } from "@/components/BottomTabBar";
 import { getAuthUser } from "@/lib/supabase/server";
 import { DEFAULT_ACCENT_COLOR } from "@/lib/colors";
 import "./globals.css";
+import { Toaster } from "@/components/Toaster";
 
 // 画面の文字とスライドのプレビューの両方に使う角ゴシック体（pptx と同じフォント。config/layout.json の fontFace）
 const notoSansJp = Noto_Sans_JP({
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </div>
         </div>
+        <Toaster />
       </body>
     </html>
   );

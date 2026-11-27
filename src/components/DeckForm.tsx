@@ -15,6 +15,8 @@ import { saveTemplateAction } from "@/app/templates/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
 import type { School } from "@/lib/slides/courses";
+import { toast } from "sonner";
+import { motion } from "motion/react";
 
 // 選ぶボタン（学校法人・授業・回）。選んでいるものは塗りつぶす
 const chipClass = (active: boolean) =>
@@ -73,7 +75,6 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
   const [saving, setSaving] = useState(false); // 保存欄を開いているか
   const [templateName, setTemplateName] = useState("");
   const [confirmingOverwrite, setConfirmingOverwrite] = useState(false);
-  const [templateMessage, setTemplateMessage] = useState("");
   const [templateError, setTemplateError] = useState("");
   const [isSavingTemplate, startSaveTemplate] = useTransition();
 
@@ -323,7 +324,6 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
   function openSaveTemplate() {
     // 選んだテンプレートがあればその名前を入れておく（そのまま保存すると上書き）
     setTemplateName(templates.find((t) => t.id === templateId)?.name ?? "");
-    setTemplateMessage("");
     setTemplateError("");
     setSaving(true);
   }
@@ -347,7 +347,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
         return;
       }
       setSaving(false);
-      setTemplateMessage(`テンプレート「${templateName.trim()}」を保存しました。`);
+      toast.success(`テンプレート「${templateName.trim()}」を保存しました`);
     });
   }
 
@@ -430,31 +430,35 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
         <span className="flex-1">{STEPS[n]}</span>
         <span aria-hidden className={`text-sm transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "-rotate-90" : ""}`}>▼</span>
       </button>
-      {/* 畳む・開くは高さを動かして見せる（grid の行の高さ 0fr ⇔ 1fr を滑らかに変える） */}
-      <div
-        // 速く動き出して、だんだん遅くなりながら止まる（ease-out の強いカーブ）。開くときは中身が少し下から浮き上がる
-        className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}
+      {/* 畳む・開くは motion で高さ（auto まで）を動かす。速く動き出して、だんだん遅くなりながら止まる。
+          開くときは中身が少し下から浮き上がる。閉じても中身は残す（入力中の内容を保つため） */}
+      <motion.div
+        initial={false}
+        animate={closed[n] ? { height: 0, opacity: 0 } : { height: "auto", opacity: 1 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="overflow-hidden"
         inert={closed[n]}
       >
-        <div className="min-h-0 overflow-hidden">
-          <div
-            className={`flex flex-col gap-5 pt-5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "translate-y-3" : "translate-y-0"}`}
-          >
-            {children}
-            {/* 「次へ」で今の枠を閉じ、次の枠を開く */}
-            {n < 3 && (
-              <button
-                type="button"
-                onClick={() => setClosed((c) => ({ ...c, [n]: true, [n + 1]: false }))}
-                disabled={(n === 0 && !done[0]) || (n === 2 && !!badUrl)}
-                className="w-fit rounded-lg bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
-              >
-                次へ
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+        <motion.div
+          initial={false}
+          animate={{ y: closed[n] ? 12 : 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col gap-5 pt-5"
+        >
+          {children}
+          {/* 「次へ」で今の枠を閉じ、次の枠を開く */}
+          {n < 3 && (
+            <button
+              type="button"
+              onClick={() => setClosed((c) => ({ ...c, [n]: true, [n + 1]: false }))}
+              disabled={(n === 0 && !done[0]) || (n === 2 && !!badUrl)}
+              className="w-fit rounded-lg bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+            >
+              次へ
+            </button>
+          )}
+        </motion.div>
+      </motion.div>
     </section>
   );
 
@@ -773,7 +777,6 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
             中項目をテンプレートに保存
           </button>
         )}
-        {templateMessage && <p className="ml-8 text-sm text-[var(--muted)]">{templateMessage}</p>}
       </div>
 
       {confirmingOverwrite && (
