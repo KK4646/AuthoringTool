@@ -94,43 +94,28 @@ export function BottomTabBar({ footer }: { footer?: ReactNode }) {
         </div>
       </nav>
 
-      {/* PC: メインコンテンツの左側に並ぶ縦並びサイドバー(区切り線なし、画面最左には固定しない) */}
-      <nav className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-1 p-4 md:flex ${big ? "w-72 pt-20" : "w-56 pt-8"}`}>
+      {/* PC: 画面左側5分の1を色の帯にし、その上に文字だけのタブを並べる（slide-app だけの見た目。exceptions.txt） */}
+      <nav className="sticky top-0 hidden h-screen w-1/5 shrink-0 flex-col bg-[var(--accent)]/10 pt-20 md:flex">
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);
-          if (tab.primary) {
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`mb-3 flex items-center gap-3 rounded-full bg-[var(--accent)] px-4 py-4 text-left text-[22px] font-bold whitespace-nowrap text-[var(--accent-foreground)] shadow-sm transition-transform duration-150 ease-out hover:brightness-95 active:scale-95 ${
-                  active ? "ring-2 ring-[var(--accent)]/40 ring-offset-2" : ""
-                }`}
-              >
-                <Icon active size={33} />
-                {label}
-              </Link>
-            );
-          }
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-full px-4 ${big ? "py-4 text-xl" : "py-2.5 text-[15px]"} text-left transition-colors duration-150 ease-out ${
+              className={`flex items-center gap-3 px-8 py-4 text-left ${tab.primary ? "mb-3 text-[22px] font-bold" : "text-xl"} whitespace-nowrap transition-colors duration-150 ease-out active:scale-[0.98] ${
                 active
-                  ? "bg-[var(--accent)]/12 font-semibold text-[var(--accent)]"
-                  : "text-[var(--muted)] hover:bg-[var(--accent)]/8 hover:text-[var(--accent)]"
+                  ? "bg-[var(--accent)]/20 font-semibold text-[var(--accent)]"
+                  : "text-[var(--foreground)] hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"
               }`}
             >
-              <Icon active={active} size={big ? 30 : 22} />
+              <Icon active={active} size={tab.primary ? 33 : 30} />
               {label}
             </Link>
           );
         })}
-        {footer && <div className="mt-auto pb-4">{footer}</div>}
+        {footer && <div className="mt-auto px-6 pb-8">{footer}</div>}
       </nav>
     </>
   );

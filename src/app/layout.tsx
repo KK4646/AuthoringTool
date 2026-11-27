@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <div
           className={
             user
-              ? "flex flex-1 flex-col md:w-full md:flex-row md:items-start md:px-20"
+              ? "flex flex-1 flex-col md:w-full md:flex-row md:items-start"
               : "flex flex-1 flex-col"
           }
         >
@@ -65,7 +65,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <div
             className={
               user
-                ? "flex min-w-0 flex-1 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0"
+                ? "flex min-w-0 flex-1 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-12 md:pr-20"
                 : "flex flex-1 flex-col"
             }
           >
