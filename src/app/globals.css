@@ -14,13 +14,36 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 6px rgba(0, 0, 0, 0.05);
 }
 
+/*
+ * shadcn/ui の部品が使う色の名前を、このアプリの色に対応づける（2026-11-28）。
+ * 全アプリ共通の --accent（テーマカラー）と --muted（灰色の文字）は今の意味のまま残し、
+ * shadcn の名前では primary = テーマカラー、accent = テーマカラーの薄い背景、muted = 薄い灰色の背景 になる。
+ * アプリのコードは var(--accent) の形で書き、bg-accent などの shadcn の名前は部品の中だけで使う
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-foreground);
+  --color-secondary: color-mix(in oklab, var(--accent) 10%, white);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: #eef0f4;
+  --color-muted-foreground: var(--muted);
+  --color-accent: color-mix(in oklab, var(--accent) 10%, white);
+  --color-accent-foreground: var(--accent);
+  --color-destructive: #dc2626;
+  --color-border: var(--border);
+  --color-input: var(--border-strong);
+  --color-ring: var(--accent);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
   /* slide-app は画面の文字もすべて角ゴシック体（共通ルールの例外。ユーザーの指示、2026-11-28） */
   --font-sans: var(--font-noto-sans-jp);
   --font-mono: ui-monospace, Menlo, monospace;

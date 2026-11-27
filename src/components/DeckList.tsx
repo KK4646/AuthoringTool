@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { deleteDecksAction } from "@/app/decks/actions";
 import type { DeckSummary } from "@/lib/slides/decks";
+import { buttonVariants } from "@/components/ui/button";
 
 
 /**
@@ -64,7 +65,7 @@ export function DeckList({
               <button
                 type="button"
                 onClick={() => setSelected(allSelected ? new Set() : new Set(decks.map((d) => d.id)))}
-                className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform hover:border-[var(--accent)] active:scale-95"
+                className={buttonVariants({ variant: "outline" })}
               >
                 {allSelected ? "選択を外す" : "すべて選ぶ"}
               </button>
@@ -72,7 +73,7 @@ export function DeckList({
                 type="button"
                 disabled={selected.size === 0 || isPending}
                 onClick={() => setConfirming(true)}
-                className="rounded-lg border border-red-600 px-4 py-1.5 text-sm text-red-600 transition-transform active:scale-95 disabled:opacity-40"
+                className={buttonVariants({ variant: "outline", className: "border-red-600 text-red-600 hover:bg-red-50 hover:text-red-700" })}
               >
                 選んだ{selected.size}件を削除
               </button>
@@ -84,7 +85,7 @@ export function DeckList({
             setEditing((v) => !v);
             setSelected(new Set());
           }}
-          className="w-fit rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform hover:border-[var(--accent)] active:scale-95"
+          className={buttonVariants({ variant: "outline", className: "w-fit" })}
         >
           {editing ? "完了" : "編集"}
         </button>
@@ -105,7 +106,7 @@ export function DeckList({
           </thead>
           <tbody>
             {decks.map((d) => (
-              <tr key={d.id} className="border-b border-[var(--border)] last:border-b-0">
+              <tr key={d.id} className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
                 {editing && (
                   <td className="px-2 py-3">
                     {/* 標準のチェックボックスは使わない（共通ルール）。枠のあるボタンで選ぶ */}
@@ -132,14 +133,14 @@ export function DeckList({
                     {/* 文字を押して開く形にはしない（画面移動はボタンで行う。2026-10-22 ユーザーの指示） */}
                     <Link
                       href={`${hrefBase}/${d.id}`}
-                      className="shrink-0 rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform hover:border-[var(--accent)] active:scale-95"
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
                     >
                       {openLabel}
                     </Link>
                     {editHref && (
                       <Link
                         href={`/edit/${d.id}`}
-                        className="shrink-0 rounded-lg border border-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent)] transition-transform active:scale-95"
+                        className={buttonVariants({ variant: "secondary", size: "sm", className: "text-[var(--accent)]" })}
                       >
                         直す
                       </Link>

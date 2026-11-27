@@ -11,15 +11,14 @@ import {
   saveSchoolAction,
 } from "@/app/courses/actions";
 import type { Course, School } from "@/lib/slides/courses";
+import { buttonVariants } from "@/components/ui/button";
 
 const inputClass =
   "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
-const primaryButton =
-  "rounded-lg bg-[var(--accent)] px-5 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50";
-const plainButton =
-  "rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform hover:border-[var(--accent)] active:scale-95 disabled:opacity-50";
-const dangerButton =
-  "rounded-lg border border-red-600 px-4 py-1.5 text-sm text-red-600 transition-transform active:scale-95 disabled:opacity-50";
+// ボタンの見た目は shadcn/ui の Button と同じ（buttonVariants）
+const primaryButton = buttonVariants();
+const plainButton = buttonVariants({ variant: "outline" });
+const dangerButton = buttonVariants({ variant: "outline", className: "border-red-600 text-red-600 hover:bg-red-50 hover:text-red-700" });
 
 // 今開いている入力欄（学校法人の追加・名前の変更、授業の追加・編集）。一度に1つだけ開く
 type Panel =
@@ -124,7 +123,7 @@ function CourseTable({
             </tr>
           )}
           {courses.map((c) => (
-            <tr key={c.id} className="border-b border-[var(--border)] last:border-b-0">
+            <tr key={c.id} className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
               <td className={`${td} font-medium`}>{c.name}</td>
               <td className={td}>{c.totalSessions ? `${c.totalSessions}回` : "—"}</td>
               <td className={`${td} text-sm text-[var(--muted)]`}>

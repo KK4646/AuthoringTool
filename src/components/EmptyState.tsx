@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * データが無いときの表示。アイコン・一言・次にとる行動のボタンを出す
@@ -16,8 +17,7 @@ export function EmptyState({
   description?: string;
   action?: { label: string; href?: string; onClick?: () => void };
 }) {
-  const actionClass =
-    "rounded-lg bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] shadow-sm transition-[transform,filter] duration-150 hover:brightness-110 active:scale-95";
+  const actionClass = buttonVariants({ className: "shadow-sm" });
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
       <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)]/10 text-[var(--accent)]">{icon}</span>
