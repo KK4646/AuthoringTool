@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #000000;
+  /* 背景はわずかに青みのある灰色、文字はやや薄い黒（真っ白・真っ黒はコントラストが強すぎて平たく見えるため） */
+  --background: #f8f9fb;
+  --foreground: #1f2937;
   --surface: #ffffff;
   --border: rgba(0, 0, 0, 0.12);
   --border-strong: rgba(0, 0, 0, 0.24);
-  --muted: rgba(0, 0, 0, 0.55);
+  --muted: #6b7280;
   --danger: #ff7f7f;
   --accent: #3057a6;
   --accent-foreground: #ffffff;

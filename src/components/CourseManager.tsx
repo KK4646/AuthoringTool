@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { EmptyState } from "@/components/EmptyState";
+import { SchoolIcon } from "@/components/TabIcons";
 import {
   deleteCourseAction,
   deleteSchoolAction,
@@ -11,7 +13,7 @@ import {
 import type { Course, School } from "@/lib/slides/courses";
 
 const inputClass =
-  "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]";
+  "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 const primaryButton =
   "rounded-lg bg-[var(--accent)] px-5 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50";
 const plainButton =
@@ -56,7 +58,7 @@ export function CourseManager({ schools }: { schools: School[] }) {
         {panel?.kind === "school" && !panel.school && editor(panel)}
       </div>
 
-      {schools.length === 0 && <CourseTable courses={[]} empty="学校法人はありません" />}
+      {schools.length === 0 && <CourseTable courses={[]} empty="学校法人はありません" addSchool={() => setPanel({ kind: "school" })} />}
       {schools.map((s) => (
         <section key={s.id} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -73,6 +75,7 @@ export function CourseManager({ schools }: { schools: School[] }) {
           <CourseTable
             courses={s.courses}
             empty="授業はありません"
+            onAdd={() => setPanel({ kind: "course", schoolId: s.id })}
             onEdit={(c) => setPanel({ kind: "course", schoolId: s.id, course: c })}
           />
           {panel?.kind === "course" && panel.schoolId === s.id && panel.course && editor(panel)}
@@ -83,9 +86,21 @@ export function CourseManager({ schools }: { schools: School[] }) {
 }
 
 // 授業の表（授業名・全回数・作成済み）。作成済みの回は番号で出す
-function CourseTable({ courses, empty, onEdit }: { courses: Course[]; empty: string; onEdit?: (c: Course) => void }) {
+function CourseTable({
+  courses,
+  empty,
+  onEdit,
+  onAdd,
+  addSchool,
+}: {
+  courses: Course[];
+  empty: string;
+  onEdit?: (c: Course) => void;
+  onAdd?: () => void;
+  addSchool?: () => void;
+}) {
   return (
-    <div className="rounded-lg border border-[var(--border)]">
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
       <table className="w-full table-fixed border-collapse">
         <thead>
           <tr className="border-b border-[var(--border)]">
@@ -98,8 +113,13 @@ function CourseTable({ courses, empty, onEdit }: { courses: Course[]; empty: str
         <tbody>
           {courses.length === 0 && (
             <tr>
-              <td colSpan={4} className="px-4 py-8 text-center text-sm text-[var(--muted)]">
-                {empty}
+              <td colSpan={4}>
+                <EmptyState
+                  icon={<SchoolIcon active size={28} />}
+                  title={empty}
+                  description={onAdd ? "請け負っている授業を足すと、回ごとにスライドを作れます。" : "学校法人を足し、その中に授業を足します。"}
+                  action={onAdd ? { label: "＋ 授業を追加", onClick: onAdd } : addSchool ? { label: "＋ 学校法人を追加", onClick: addSchool } : undefined}
+                />
               </td>
             </tr>
           )}

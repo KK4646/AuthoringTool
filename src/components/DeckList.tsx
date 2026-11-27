@@ -92,7 +92,7 @@ export function DeckList({
       )}
 
       {/* 履歴は表で見せる（ユーザーの指示、2026-11-05）。横スクロールを出さないよう、タイトルは折り返し、スマホでは中項目の列を隠す */}
-      <div className="rounded-lg border border-[var(--border)]">
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         <table className="w-full table-fixed border-collapse text-base">
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-sm text-[var(--muted)]">

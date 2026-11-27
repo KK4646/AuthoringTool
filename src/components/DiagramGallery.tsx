@@ -91,7 +91,7 @@ export function DiagramGallery() {
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">図のデータ（JSON）を貼って試す</h2>
         <textarea
-          className="min-h-32 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 font-mono text-sm outline-none focus:border-[var(--accent)]"
+          className="min-h-32 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 font-mono text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder='{"type":"pie","unit":"%","items":[{"label":"A","value":60},{"label":"B","value":40}]}'

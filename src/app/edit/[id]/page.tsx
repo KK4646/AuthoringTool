@@ -26,7 +26,7 @@ export default async function EditDeckPage({ params }: PageProps<"/edit/[id]">) 
         ← 編集の一覧へ
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-bold">{deck.title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{deck.title}</h1>
         {deck.subtitle && <p className="text-sm">{deck.subtitle}</p>}
       </header>
 

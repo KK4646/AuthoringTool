@@ -13,7 +13,7 @@ export default async function HomePage() {
   return (
     <main className="flex w-full flex-col gap-6 px-6 py-6 md:px-10">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-bold">スライドを作る</h1>
+        <h1 className="text-2xl font-bold tracking-tight">スライドを作る</h1>
       </header>
       <DeckForm templates={templates} schools={schools} layout={loadLayout()} />
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { EmptyState } from "@/components/EmptyState";
+import { TemplateIcon } from "@/components/TabIcons";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { deleteTemplateAction } from "@/app/templates/actions";
 import type { Template } from "@/lib/slides/templates";
@@ -17,7 +19,14 @@ export function TemplateList({ templates }: { templates: Template[] }) {
 
   if (templates.length === 0) {
     return (
-      <p className="text-sm text-[var(--muted)]">まだありません。</p>
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+        <EmptyState
+          icon={<TemplateIcon active size={28} />}
+          title="テンプレートはまだありません"
+          description="作成画面の構成の枠で、今の中項目をテンプレートとして保存できます。"
+          action={{ label: "スライドを作成", href: "/" }}
+        />
+      </div>
     );
   }
 
@@ -49,7 +58,7 @@ export function TemplateList({ templates }: { templates: Template[] }) {
         {templates.map((t) => (
           <li
             key={t.id}
-            className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2"
+            className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
           >
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-sm font-medium">{t.name}</span>

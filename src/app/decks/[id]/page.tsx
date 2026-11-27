@@ -27,7 +27,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
         ← 履歴へ
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-bold">{deck.title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{deck.title}</h1>
         {deck.subtitle && <p className="text-sm">{deck.subtitle}</p>}
         <p className="text-xs text-[var(--muted)]">{jstDateString(createdAt)} 作成</p>
       </header>

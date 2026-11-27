@@ -23,7 +23,7 @@ const chipClass = (active: boolean) =>
   }`;
 
 const inputClass =
-  "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]";
+  "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 
 // 進み具合の表示（サーバーから流れてくる段階）
 const STAGE_LABELS = {
@@ -417,7 +417,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
   // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
   const done = [title.trim() !== "", target.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
   const card = (n: number, children: React.ReactNode) => (
-    <section key={n} className="flex flex-col rounded-xl border border-[var(--accent)]/30 bg-[var(--background)] p-4 md:p-6">
+    <section key={n} className="flex flex-col rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] p-4 md:p-6">
       {/* 見出しを押すと枠を畳む・開く（入力を終えた枠を閉じて縦の長さを減らすため） */}
       <button
         type="button"
@@ -823,7 +823,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
       </div>
 
       {/* 作成ボタンは画面の下に固定する（枠が縦に長く、ボタンが隠れるため）。スマホは下部タブバーの上 */}
-      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[5] -mx-2 flex flex-col gap-2 rounded-xl border border-[var(--accent)]/30 bg-[var(--background)] p-3 shadow-md md:bottom-4">
+      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[5] -mx-2 flex flex-col gap-2 rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] p-3 shadow-md md:bottom-4">
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
@@ -857,7 +857,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
 
       {doneId && (
         <Modal onClose={() => setDoneId(null)}>
-          <div className="flex flex-col gap-4 rounded-lg border border-[var(--border)] bg-[var(--background)] p-5 shadow-lg">
+          <div className="flex flex-col gap-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 shadow-lg">
             <p className="text-sm">スライド案ができました。履歴に保存しました。</p>
             <div className="flex justify-end gap-2">
               <button

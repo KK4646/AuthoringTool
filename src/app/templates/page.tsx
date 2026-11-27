@@ -9,7 +9,7 @@ export default async function TemplatesPage() {
 
   return (
     <main className="flex w-full flex-col gap-6 px-6 py-6 md:px-10">
-      <h1 className="text-xl font-bold">テンプレート</h1>
+      <h1 className="text-2xl font-bold tracking-tight">テンプレート</h1>
       <TemplateList templates={templates} />
     </main>
   );
