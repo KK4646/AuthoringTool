@@ -17,12 +17,12 @@ export function EmptyState({
   description?: string;
   action?: { label: string; href?: string; onClick?: () => void };
 }) {
-  const actionClass = buttonVariants({ className: "shadow-sm" });
+  const actionClass = buttonVariants({ className: "mt-2 shadow-sm" });
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)]/10 text-[var(--accent)]">{icon}</span>
+    <div className="flex flex-col items-center gap-4 px-8 py-16 text-center md:py-20">
+      <span className="mb-1 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent)]/10 text-[var(--accent)]">{icon}</span>
       <p className="text-base font-semibold">{title}</p>
-      {description && <p className="max-w-sm text-sm text-[var(--muted)]">{description}</p>}
+      {description && <p className="max-w-sm text-sm leading-relaxed text-[var(--muted)]">{description}</p>}
       {action &&
         (action.href ? (
           <Link href={action.href} className={actionClass}>

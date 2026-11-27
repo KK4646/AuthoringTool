@@ -57,7 +57,12 @@ export function CourseManager({ schools }: { schools: School[] }) {
         {panel?.kind === "school" && !panel.school && editor(panel)}
       </div>
 
-      {schools.length === 0 && <CourseTable courses={[]} empty="学校法人はありません" addSchool={() => setPanel({ kind: "school" })} />}
+      {schools.length === 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-bold text-[var(--muted)]">学校法人</h2>
+          <CourseTable courses={[]} empty="学校法人はありません" addSchool={() => setPanel({ kind: "school" })} />
+        </section>
+      )}
       {schools.map((s) => (
         <section key={s.id} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
