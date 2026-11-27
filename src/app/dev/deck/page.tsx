@@ -11,7 +11,7 @@ export default async function DevDeckPage() {
   await requireUser("/dev/deck");
 
   return (
-    <main className="flex w-full flex-col gap-6 px-10 py-6 md:px-32">
+    <main className="flex w-full flex-col gap-6 px-6 py-6 md:px-10">
       <h1 className="text-xl font-bold">資料全体の確認（開発用）</h1>
       <DeckSlides id="dev" initialDeck={DEV_DECK} layout={loadLayout()} readOnly />
     </main>

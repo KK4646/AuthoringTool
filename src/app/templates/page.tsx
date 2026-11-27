@@ -8,7 +8,7 @@ export default async function TemplatesPage() {
   const templates = await listTemplates(await createClient());
 
   return (
-    <main className="flex w-full flex-col gap-6 px-10 py-6 md:px-32">
+    <main className="flex w-full flex-col gap-6 px-6 py-6 md:px-10">
       <h1 className="text-xl font-bold">テンプレート</h1>
       <TemplateList templates={templates} />
     </main>

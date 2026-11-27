@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <div
             className={
               user
-                ? "flex min-w-0 flex-1 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-12 md:pr-20"
+                ? "flex min-w-0 flex-1 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0 md:px-6"
                 : "flex flex-1 flex-col"
             }
           >

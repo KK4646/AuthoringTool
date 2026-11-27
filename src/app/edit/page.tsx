@@ -8,7 +8,7 @@ export default async function EditListPage() {
   const decks = await listDeckSummaries();
 
   return (
-    <main className="flex w-full flex-col gap-6 px-10 py-6 md:px-32">
+    <main className="flex w-full flex-col gap-6 px-6 py-6 md:px-10">
       <h1 className="text-xl font-bold">編集</h1>
       {decks.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">まだ作ったスライドはありません。</p>

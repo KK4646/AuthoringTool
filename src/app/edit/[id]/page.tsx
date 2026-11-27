@@ -18,7 +18,7 @@ export default async function EditDeckPage({ params }: PageProps<"/edit/[id]">) 
 
   return (
     // 自由編集は枠をドラッグするので、PC では広く取る（共通ルールの「スマホ幅に寄せる」の例外。段階2）
-    <main className="flex w-full flex-col gap-6 px-10 py-6 md:px-32">
+    <main className="flex w-full flex-col gap-6 px-6 py-6 md:px-10">
       <Link
         href="/edit"
         className="w-fit rounded-lg border border-[var(--border)] px-3 py-1 text-xs transition-transform hover:border-[var(--accent)] active:scale-95"
