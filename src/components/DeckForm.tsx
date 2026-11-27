@@ -389,7 +389,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
   const done = [title.trim() !== "", target.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
   const card = (n: number, children: React.ReactNode) => (
-    <section key={n} className={`flex flex-col ${closed[n] ? "gap-0" : "gap-5"} rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 p-4 md:p-6`}>
+    <section key={n} className="flex flex-col rounded-xl border border-[var(--accent)]/30 bg-[var(--background)] p-4 md:p-6">
       {/* 見出しを押すと枠を畳む・開く（入力を終えた枠を閉じて縦の長さを減らすため） */}
       <button
         type="button"
@@ -400,15 +400,25 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         {/* 入力を終えた枠は番号をチェックの印にする */}
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? "✓" : n + 1}</span>
         <span className="flex-1">{STEPS[n]}</span>
-        <span aria-hidden className={`text-sm transition-transform ${closed[n] ? "-rotate-90" : ""}`}>▼</span>
+        <span aria-hidden className={`text-sm transition-transform duration-300 ${closed[n] ? "-rotate-90" : ""}`}>▼</span>
       </button>
-      {!closed[n] && children}
+      {/* 畳む・開くは高さを動かして見せる（grid の行の高さ 0fr ⇔ 1fr を滑らかに変える） */}
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${closed[n] ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}
+        inert={closed[n]}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-5 pt-5">{children}</div>
+        </div>
+      </div>
     </section>
   );
 
   return (
     <div className="flex flex-col gap-5">
 
+      {/* 外側の枠。中に段階ごとの枠を並べる */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-3 md:p-5">
       {card(0, <>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">
@@ -707,6 +717,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
 
 
       </>)}
+      </div>
 
       {/* 作成ボタンは画面の下に固定する（枠が縦に長く、ボタンが隠れるため）。スマホは下部タブバーの上 */}
       <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[5] -mx-2 flex flex-col gap-2 rounded-xl border border-[var(--accent)]/30 bg-[var(--background)] p-3 shadow-md md:bottom-4">
