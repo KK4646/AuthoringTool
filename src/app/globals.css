@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 :root {
   /* 背景はわずかに青みのある灰色、文字はやや薄い黒（真っ白・真っ黒はコントラストが強すぎて平たく見えるため） */
