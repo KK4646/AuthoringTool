@@ -20,12 +20,13 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --font-sans: var(--font-zen-maru-gothic);
-  --font-mono: var(--font-quicksand);
+  /* slide-app は画面の文字もすべて角ゴシック体（共通ルールの例外。ユーザーの指示、2026-11-28） */
+  --font-sans: var(--font-noto-sans-jp);
+  --font-mono: ui-monospace, Menlo, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-zen-maru-gothic), "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-family: var(--font-noto-sans-jp), "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
 }

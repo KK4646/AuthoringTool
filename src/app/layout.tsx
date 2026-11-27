@@ -1,27 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Zen_Maru_Gothic, Quicksand, Noto_Sans_JP } from "next/font/google";
+import { Noto_Sans_JP } from "next/font/google";
 import { BottomTabBar } from "@/components/BottomTabBar";
 import { getAuthUser } from "@/lib/supabase/server";
 import { DEFAULT_ACCENT_COLOR } from "@/lib/colors";
 import "./globals.css";
 
-const zenMaruGothic = Zen_Maru_Gothic({
-  variable: "--font-zen-maru-gothic",
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
-
-const quicksand = Quicksand({
-  variable: "--font-quicksand",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-// スライドのプレビュー用（pptx と同じフォント。config/layout.json の fontFace）
+// 画面の文字とスライドのプレビューの両方に使う角ゴシック体（pptx と同じフォント。config/layout.json の fontFace）
 const notoSansJp = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
@@ -39,7 +27,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ja"
-      className={`${zenMaruGothic.variable} ${quicksand.variable} ${notoSansJp.variable} h-full antialiased`}
+      className={`${notoSansJp.variable} h-full antialiased`}
       // テーマカラーはブルーで固定（設定画面では選ばない。../CLAUDE.md の「既知の差異」）
       style={{ "--accent": DEFAULT_ACCENT_COLOR } as React.CSSProperties}
     >
