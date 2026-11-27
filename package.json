@@ -12,13 +12,11 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.132.1",
     "@dagrejs/dagre": "^3.1.3",
-    "@sparticuz/chromium": "^158.0.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.3",
     "mermaid": "^12.2.0",
-    "next": "16.4.0",
+    "next": "16.4.6",
     "pptxgenjs": "^4.0.1",
-    "puppeteer-core": "^25.19.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.5"
@@ -29,7 +27,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.11"

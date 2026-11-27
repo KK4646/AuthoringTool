@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { renderAuto } from "@/lib/diagram/html";
 import { renderSpec } from "@/lib/diagram/render";
 import { SAMPLES } from "@/lib/diagram/samples";
@@ -14,40 +14,13 @@ const SIZES: [number, number][] = [
   [1170, 570], // 図解（全画面）
 ];
 
-// image: 今の pptx の作り方（SVG を画像として読む。Web フォントが効かない）／server: B案の試作（サーバーのブラウザで撮る）
-type Engine = "html" | "svg" | "image" | "server";
+// image: 今の pptx の作り方（SVG を画像として読む）
+type Engine = "html" | "svg" | "image";
 
 const buttonClass = (active: boolean) =>
   `rounded-full border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
     active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)]"
   }`;
-
-// サーバーで撮った PNG を取ってくる（B案の試作）。かかった時間も出す
-function ServerImage({ spec, W, H }: { spec: DiagramSpec; W: number; H: number }) {
-  const [state, setState] = useState<{ url?: string; ms?: string; error?: string }>({});
-  useEffect(() => {
-    let url = "";
-    fetch("/api/diagram-png", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ spec, W, H }) })
-      .then(async (res) => {
-        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `失敗（${res.status}）`);
-        url = URL.createObjectURL(await res.blob());
-        setState({ url, ms: res.headers.get("X-Render-Ms") ?? "" });
-      })
-      .catch((e) => setState({ error: e instanceof Error ? e.message : "失敗しました" }));
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [spec, W, H]);
-  if (state.error) return <p className="p-3 text-sm text-red-300">{state.error}</p>;
-  if (!state.url) return <p className="p-3 text-sm text-white/70">描いています…</p>;
-  return (
-    <div className="relative h-full w-full">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={state.url} alt="" className="h-full w-full object-contain" />
-      <span className="absolute right-1 top-1 rounded bg-black/50 px-1.5 text-xs text-white">{state.ms}ms</span>
-    </div>
-  );
-}
 
 function Cell({ spec, W, H, engine }: { spec: DiagramSpec; W: number; H: number; engine: Engine }) {
   const result = useMemo(() => (engine === "svg" ? renderSpec(spec, W, H) : renderAuto(spec, W, H)), [spec, W, H, engine]);
@@ -58,9 +31,7 @@ function Cell({ spec, W, H, engine }: { spec: DiagramSpec; W: number; H: number;
         {result.ok ? `・文字 ${result.fontSize.toFixed(0)}・${result.svg.includes("foreignObject") ? "HTML版" : "SVG版"}` : "・描けません"}
       </p>
       <div className="overflow-hidden rounded-lg" style={{ background: "#24365A", aspectRatio: `${W} / ${H}` }}>
-        {engine === "server" ? (
-          <ServerImage spec={spec} W={W} H={H} />
-        ) : result.ok && engine === "image" ? (
+        {result.ok && engine === "image" ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(result.svg)}`} alt="" className="h-full w-full object-contain" />
         ) : result.ok ? (
@@ -114,9 +85,6 @@ export function DiagramGallery() {
         </button>
         <button type="button" className={buttonClass(engine === "image")} onClick={() => setEngine("image")}>
           画像（今のpptxの作り方）
-        </button>
-        <button type="button" className={buttonClass(engine === "server")} onClick={() => setEngine("server")}>
-          サーバーで撮った画像（B案）
         </button>
       </div>
 
