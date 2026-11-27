@@ -16,6 +16,18 @@ export async function deleteDeckAction(id: string) {
   revalidatePath("/decks");
 }
 
+/** 履歴を何件かまとめて削除する（履歴の一覧の一括削除） */
+export async function deleteDecksAction(ids: string[]) {
+  await requireUser();
+  const parsed = z.array(z.string().uuid()).min(1).safeParse(ids);
+  if (!parsed.success) throw new Error("削除する履歴を選んでください");
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("decks").delete().in("id", parsed.data);
+  if (error) throw new Error("履歴の削除に失敗しました");
+  revalidatePath("/decks");
+}
+
 /**
  * 履歴のスライド内容（中項目・小項目の置き方と中身）を保存し直す。詳細画面で置き方を変えたときに使う。
  * 失敗は例外ではなく { error } で返し、画面にそのまま出す。

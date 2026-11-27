@@ -52,6 +52,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   const [elapsed, setElapsed] = useState(0);
   const [stage, setStage] = useState<"research" | "compose" | "save">("research");
   const [error, setError] = useState("");
+  const [closed, setClosed] = useState<Record<number, boolean>>({}); // 畳んだ枠（番号 → 畳んでいるか）
   const [doneId, setDoneId] = useState<string | null>(null); // 作り終えて履歴に入った資料（ポップアップを出す）
 
   // テンプレート
@@ -388,13 +389,20 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
   const done = [title.trim() !== "", target.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
   const card = (n: number, children: React.ReactNode) => (
-    <section key={n} className="flex flex-col gap-5 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 p-4 md:p-6">
-      <h2 className="flex items-center gap-3 text-base font-bold text-[var(--accent)]">
+    <section key={n} className={`flex flex-col ${closed[n] ? "gap-0" : "gap-5"} rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 p-4 md:p-6`}>
+      {/* 見出しを押すと枠を畳む・開く（入力を終えた枠を閉じて縦の長さを減らすため） */}
+      <button
+        type="button"
+        onClick={() => setClosed((c) => ({ ...c, [n]: !c[n] }))}
+        aria-expanded={!closed[n]}
+        className="-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-base font-bold text-[var(--accent)] transition-[transform,background-color] hover:bg-[var(--accent)]/10 active:scale-[0.99]"
+      >
         {/* 入力を終えた枠は番号をチェックの印にする */}
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? "✓" : n + 1}</span>
-        {STEPS[n]}
-      </h2>
-      {children}
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? "✓" : n + 1}</span>
+        <span className="flex-1">{STEPS[n]}</span>
+        <span aria-hidden className={`text-sm transition-transform ${closed[n] ? "-rotate-90" : ""}`}>▼</span>
+      </button>
+      {!closed[n] && children}
     </section>
   );
 

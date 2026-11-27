@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { deleteDeckAction } from "@/app/decks/actions";
+import { deleteDecksAction } from "@/app/decks/actions";
 import type { DeckSummary } from "@/lib/slides/decks";
 
 
@@ -25,18 +25,30 @@ export function DeckList({
   editHref?: boolean; // 履歴の行から編集タブの画面へ直接行く「直す」ボタンを出す
 }) {
   const [editing, setEditing] = useState(false);
-  const [target, setTarget] = useState<DeckSummary | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set()); // 編集中に選んだ履歴
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
+  function toggle(id: string) {
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const allSelected = decks.length > 0 && selected.size === decks.length;
+
   function confirmDelete() {
-    if (!target) return;
-    const id = target.id;
-    setTarget(null);
+    const ids = [...selected];
+    setConfirming(false);
     setError("");
     startTransition(async () => {
       try {
-        await deleteDeckAction(id);
+        await deleteDecksAction(ids);
+        setSelected(new Set());
       } catch (e) {
         setError(e instanceof Error ? e.message : "削除に失敗しました");
       }
@@ -46,34 +58,77 @@ export function DeckList({
   return (
     <div className="flex flex-col gap-3">
       {deletable && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {editing && (
+            <>
+              <button
+                type="button"
+                onClick={() => setSelected(allSelected ? new Set() : new Set(decks.map((d) => d.id)))}
+                className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform hover:border-[var(--accent)] active:scale-95"
+              >
+                {allSelected ? "選択を外す" : "すべて選ぶ"}
+              </button>
+              <button
+                type="button"
+                disabled={selected.size === 0 || isPending}
+                onClick={() => setConfirming(true)}
+                className="rounded-lg border border-red-600 px-4 py-1.5 text-sm text-red-600 transition-transform active:scale-95 disabled:opacity-40"
+              >
+                選んだ{selected.size}件を削除
+              </button>
+            </>
+          )}
         <button
           type="button"
-          onClick={() => setEditing((v) => !v)}
-          className="w-fit self-end rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform hover:border-[var(--accent)] active:scale-95"
+          onClick={() => {
+            setEditing((v) => !v);
+            setSelected(new Set());
+          }}
+          className="w-fit rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform hover:border-[var(--accent)] active:scale-95"
         >
           {editing ? "完了" : "編集"}
         </button>
+        </div>
       )}
 
-      {/* 履歴は表で見せる（ユーザーの指示、2026-11-05）。横に長いときは表の中だけ横に動く */}
-      <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
-        <table className="w-full min-w-max border-collapse text-base">
+      {/* 履歴は表で見せる（ユーザーの指示、2026-11-05）。横スクロールを出さないよう、タイトルは折り返し、スマホでは中項目の列を隠す */}
+      <div className="rounded-lg border border-[var(--border)]">
+        <table className="w-full table-fixed border-collapse text-base">
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-sm text-[var(--muted)]">
-              <th className="px-4 py-3 font-medium">タイトル</th>
-              <th className="px-4 py-3 font-medium">作成日</th>
-              <th className="px-4 py-3 text-right font-medium">中項目</th>
-              <th className="px-4 py-3 font-medium">操作</th>
+              {editing && <th className="w-14 px-2 py-3 font-medium"><span className="sr-only">選ぶ</span></th>}
+              <th className="px-3 py-3 font-medium">タイトル</th>
+              <th className="w-28 px-3 py-3 font-medium">作成日</th>
+              <th className="hidden w-20 px-3 py-3 text-right font-medium md:table-cell">中項目</th>
+              <th className="w-24 px-3 py-3 font-medium md:w-48">操作</th>
             </tr>
           </thead>
           <tbody>
             {decks.map((d) => (
               <tr key={d.id} className="border-b border-[var(--border)] last:border-b-0">
-                <td className="max-w-xs truncate px-4 py-3 font-medium">{d.title}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-[var(--muted)]">{d.createdLabel}</td>
-                <td className="px-4 py-3 text-right">{d.sectionCount}件</td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-2">
+                {editing && (
+                  <td className="px-2 py-3">
+                    {/* 標準のチェックボックスは使わない（共通ルール）。枠のあるボタンで選ぶ */}
+                    <button
+                      type="button"
+                      aria-pressed={selected.has(d.id)}
+                      aria-label={`「${d.title}」を選ぶ`}
+                      onClick={() => toggle(d.id)}
+                      className={`flex h-8 w-8 items-center justify-center rounded-md border text-sm transition-transform active:scale-90 ${
+                        selected.has(d.id)
+                          ? "border-red-600 bg-red-600 text-white"
+                          : "border-[var(--border-strong)] hover:border-red-600"
+                      }`}
+                    >
+                      {selected.has(d.id) ? "✓" : ""}
+                    </button>
+                  </td>
+                )}
+                <td className="break-words px-3 py-3 font-medium">{d.title}</td>
+                <td className="px-3 py-3 text-sm text-[var(--muted)]">{d.createdLabel}</td>
+                <td className="hidden px-3 py-3 text-right md:table-cell">{d.sectionCount}件</td>
+                <td className="px-3 py-3">
+                  <div className="flex flex-wrap gap-2">
                     {/* 文字を押して開く形にはしない（画面移動はボタンで行う。2026-10-22 ユーザーの指示） */}
                     <Link
                       href={`${hrefBase}/${d.id}`}
@@ -89,16 +144,6 @@ export function DeckList({
                         直す
                       </Link>
                     )}
-                    {editing && (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => setTarget(d)}
-                        className="shrink-0 rounded-lg border border-red-600 px-4 py-1.5 text-sm text-red-600 transition-transform active:scale-95 disabled:opacity-50"
-                      >
-                        削除
-                      </button>
-                    )}
                   </div>
                 </td>
               </tr>
@@ -108,11 +153,11 @@ export function DeckList({
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      {target && (
+      {confirming && (
         <ConfirmDialog
-          message={`「${target.title}」を履歴から削除しますか？元に戻せません。`}
+          message={`選んだ${selected.size}件を履歴から削除しますか？元に戻せません。`}
           onConfirm={confirmDelete}
-          onCancel={() => setTarget(null)}
+          onCancel={() => setConfirming(false)}
         />
       )}
     </div>
