@@ -19,7 +19,7 @@ export default async function HomePage() {
 
       {/* スマホはタブバーにログアウトが無いので、ここに置く。PC は左のタブの一番下 */}
       <form action="/auth/signout" method="post" className="md:hidden">
-        <button className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95">
+        <button className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95">
           ログアウト
         </button>
       </form>

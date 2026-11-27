@@ -30,7 +30,7 @@ export function FreeSlidesView({ title, slides }: { title: string; slides: FreeS
           type="button"
           onClick={download}
           disabled={busy}
-          className="w-fit rounded-full bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+          className="w-fit rounded-lg bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
         >
           {busy ? "作成中…" : "pptxをダウンロード"}
         </button>

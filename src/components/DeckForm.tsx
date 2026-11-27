@@ -18,7 +18,7 @@ import type { School } from "@/lib/slides/courses";
 
 // 選ぶボタン（学校法人・授業・回）。選んでいるものは塗りつぶす
 const chipClass = (active: boolean) =>
-  `rounded-full border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
+  `rounded-lg border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
     active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)] hover:border-[var(--accent)]"
   }`;
 
@@ -422,20 +422,23 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
         type="button"
         onClick={() => setClosed((c) => ({ ...c, [n]: !c[n] }))}
         aria-expanded={!closed[n]}
-        className="-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-base font-bold text-[var(--accent)] transition-[transform,background-color] hover:bg-[var(--accent)]/10 active:scale-[0.99]"
+        className="-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-base font-bold text-[var(--accent)] transition-colors duration-200 hover:bg-[var(--accent)]/10 active:bg-[var(--accent)]/15"
       >
         {/* 入力を終えた枠は番号をチェックの印にする */}
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? "✓" : n + 1}</span>
         <span className="flex-1">{STEPS[n]}</span>
-        <span aria-hidden className={`text-sm transition-transform duration-300 ${closed[n] ? "-rotate-90" : ""}`}>▼</span>
+        <span aria-hidden className={`text-sm transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "-rotate-90" : ""}`}>▼</span>
       </button>
       {/* 畳む・開くは高さを動かして見せる（grid の行の高さ 0fr ⇔ 1fr を滑らかに変える） */}
       <div
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${closed[n] ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}
+        // 速く動き出して、だんだん遅くなりながら止まる（ease-out の強いカーブ）。開くときは中身が少し下から浮き上がる
+        className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}
         inert={closed[n]}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="flex flex-col gap-5 pt-5">
+          <div
+            className={`flex flex-col gap-5 pt-5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "translate-y-3" : "translate-y-0"}`}
+          >
             {children}
             {/* 「次へ」で今の枠を閉じ、次の枠を開く */}
             {n < 3 && (
@@ -443,7 +446,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
                 type="button"
                 onClick={() => setClosed((c) => ({ ...c, [n]: true, [n + 1]: false }))}
                 disabled={(n === 0 && !done[0]) || (n === 2 && !!badUrl)}
-                className="w-fit rounded-full bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+                className="w-fit rounded-lg bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
               >
                 次へ
               </button>
@@ -608,7 +611,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
           <span className="font-medium">構成</span>
           <button
             type="button"
-            className="w-fit rounded-full border border-[var(--accent)] px-5 py-2 text-sm text-[var(--accent)] transition-transform active:scale-95 disabled:opacity-50"
+            className="w-fit rounded-lg border border-[var(--accent)] px-5 py-2 text-sm text-[var(--accent)] transition-transform active:scale-95 disabled:opacity-50"
             onClick={handlePropose}
             disabled={proposing || loading}
           >
@@ -623,7 +626,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
                 key={t.id}
                 type="button"
                 onClick={() => applyTemplate(t.id)}
-                className={`rounded-full border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
+                className={`rounded-lg border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
                   templateId === t.id
                     ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                     : "border-[var(--border)] hover:border-[var(--accent)]"
@@ -744,7 +747,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
                 type="button"
                 onClick={() => setSaving(false)}
                 disabled={isSavingTemplate}
-                className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95 disabled:opacity-50"
+                className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95 disabled:opacity-50"
               >
                 キャンセル
               </button>
@@ -752,7 +755,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
                 type="button"
                 onClick={requestSaveTemplate}
                 disabled={isSavingTemplate || templateName.trim() === "" || sections.length === 0}
-                className="rounded-full bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+                className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
               >
                 {isSavingTemplate ? "保存中…" : "保存"}
               </button>
@@ -762,7 +765,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
         ) : (
           <button
             type="button"
-            className="ml-8 w-fit rounded-full border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95 disabled:opacity-30"
+            className="ml-8 w-fit rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95 disabled:opacity-30"
             onClick={openSaveTemplate}
             disabled={sections.length === 0}
           >
@@ -803,10 +806,10 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
               })}
             </ol>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setProposal(null)} className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95">
+              <button type="button" onClick={() => setProposal(null)} className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95">
                 使わない
               </button>
-              <button type="button" onClick={adoptProposal} className="rounded-full bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95">
+              <button type="button" onClick={adoptProposal} className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95">
                 この構成にする
               </button>
             </div>
@@ -823,7 +826,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            className="rounded-full bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+            className="rounded-lg bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
             onClick={handleResearch}
             disabled={!canSubmit}
           >
@@ -831,7 +834,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
           </button>
           <button
             type="button"
-            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95"
+            className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95"
             onClick={handleSample}
           >
             サンプル文で配置を確認
@@ -859,14 +862,14 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
               <button
                 type="button"
                 onClick={() => setDoneId(null)}
-                className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95"
+                className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95"
               >
                 閉じる
               </button>
               <button
                 type="button"
                 onClick={() => router.push(`/edit/${doneId}`)}
-                className="rounded-full bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95"
+                className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95"
               >
                 編集画面へ
               </button>

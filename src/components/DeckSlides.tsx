@@ -164,7 +164,7 @@ export function DeckSlides({
                 type="button"
                 onClick={undo}
                 disabled={history.length === 0 || editing !== null}
-                className="rounded-full border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95 disabled:opacity-40"
+                className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95 disabled:opacity-40"
               >
                 元に戻す{history.length > 0 ? `（${history.length}）` : ""}
               </button>

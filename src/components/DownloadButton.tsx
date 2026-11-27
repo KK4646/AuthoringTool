@@ -41,7 +41,7 @@ export function DownloadButton({
         type="button"
         onClick={handleClick}
         disabled={busy || disabled}
-        className="w-fit rounded-full bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+        className="w-fit rounded-lg bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
       >
         {busy ? "作成中…" : label}
       </button>

@@ -18,7 +18,7 @@ const SIZES: [number, number][] = [
 type Engine = "html" | "svg" | "image";
 
 const buttonClass = (active: boolean) =>
-  `rounded-full border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
+  `rounded-lg border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
     active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)]"
   }`;
 
@@ -96,7 +96,7 @@ export function DiagramGallery() {
           onChange={(e) => setText(e.target.value)}
           placeholder='{"type":"pie","unit":"%","items":[{"label":"A","value":60},{"label":"B","value":40}]}'
         />
-        <button type="button" className="w-fit rounded-full bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95" onClick={tryCustom}>
+        <button type="button" className="w-fit rounded-lg bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95" onClick={tryCustom}>
           描く
         </button>
         {custom.error && <p className="text-sm text-red-600">{custom.error}</p>}

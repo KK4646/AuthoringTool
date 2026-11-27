@@ -41,7 +41,7 @@ export function SwitchToFreeEditor({ id, deck, layout }: { id: string; deck: Dec
         type="button"
         onClick={() => setConfirming(true)}
         disabled={busy}
-        className="mt-1 w-fit rounded-full border border-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent)] transition-transform active:scale-95 disabled:opacity-50"
+        className="mt-1 w-fit rounded-lg border border-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent)] transition-transform active:scale-95 disabled:opacity-50"
       >
         {busy ? "切り替えています…" : "自由編集に切り替える"}
       </button>

@@ -389,7 +389,7 @@ export function FreeEditor({
             type="button"
             onClick={download}
             disabled={downloading || editingId !== null}
-            className="rounded-full bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+            className="rounded-lg bg-[var(--accent)] px-5 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
           >
             {downloading ? "作成中…" : "保存してダウンロード"}
           </button>
@@ -488,10 +488,10 @@ export function FreeEditor({
               </button>
             </div>
             <div className="flex gap-2">
-              <button type="button" onClick={() => finishEditing(true)} className="rounded-full bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95">
+              <button type="button" onClick={() => finishEditing(true)} className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95">
                 完了
               </button>
-              <button type="button" onClick={() => finishEditing(false)} className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95">
+              <button type="button" onClick={() => finishEditing(false)} className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95">
                 キャンセル
               </button>
             </div>
@@ -532,7 +532,7 @@ export function FreeEditor({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs text-[var(--muted)]">文字色</span>
                   {SWATCHES.map((hex) => (
-                    <button key={hex} type="button" aria-label={`文字色 ${hex}`} onClick={() => style({ color: hex })} className={`h-6 w-6 rounded-full border transition-transform active:scale-90 ${styled.style.color === hex ? "border-[var(--accent)] ring-2 ring-[var(--accent)]" : "border-black/30"}`} style={{ background: `#${hex}` }} />
+                    <button key={hex} type="button" aria-label={`文字色 ${hex}`} onClick={() => style({ color: hex })} className={`h-6 w-6 rounded-lg border transition-transform active:scale-90 ${styled.style.color === hex ? "border-[var(--accent)] ring-2 ring-[var(--accent)]" : "border-black/30"}`} style={{ background: `#${hex}` }} />
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -561,7 +561,7 @@ export function FreeEditor({
                     <button type="button" className={`${btn} ${selected.line ? "" : btnOn}`} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: selected.fill, line: undefined, lineWidth: selected.lineWidth }))}>なし</button>
                   )}
                   {SWATCHES.map((hex) => (
-                    <button key={hex} type="button" aria-label={`線の色 ${hex}`} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: selected.fill, line: hex, lineWidth: selected.lineWidth ?? 3 }))} className={`h-6 w-6 rounded-full border transition-transform active:scale-90 ${selected.line === hex ? "border-[var(--accent)] ring-2 ring-[var(--accent)]" : "border-black/30"}`} style={{ background: `#${hex}` }} />
+                    <button key={hex} type="button" aria-label={`線の色 ${hex}`} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: selected.fill, line: hex, lineWidth: selected.lineWidth ?? 3 }))} className={`h-6 w-6 rounded-lg border transition-transform active:scale-90 ${selected.line === hex ? "border-[var(--accent)] ring-2 ring-[var(--accent)]" : "border-black/30"}`} style={{ background: `#${hex}` }} />
                   ))}
                   <span className="ml-1 text-xs text-[var(--muted)]">太さ</span>
                   <button type="button" className={btn} onClick={() => update((s) => setShape(s, slideIndex, selected.id, { fill: selected.fill, line: selected.line ?? "FFFFFF", lineWidth: Math.max(1, (selected.lineWidth ?? 2) - 1) }))}>－</button>

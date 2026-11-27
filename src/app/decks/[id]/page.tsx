@@ -33,7 +33,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
       </header>
       <Link
         href={`/edit/${id}`}
-        className="w-fit rounded-full border border-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent)] transition-transform active:scale-95"
+        className="w-fit rounded-lg border border-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent)] transition-transform active:scale-95"
       >
         編集タブで開く
       </Link>

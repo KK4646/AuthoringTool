@@ -73,7 +73,7 @@ export function SlideEditor({
             type="button"
             onMouseDown={keepSelection}
             onClick={() => apply(c.key)}
-            className="flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-1 text-xs transition-transform active:scale-95"
+            className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs transition-transform active:scale-95"
           >
             <span className="inline-block h-3 w-3 rounded-full border border-black/20" style={{ background: `#${c.hex}` }} />
             {c.label}
@@ -83,7 +83,7 @@ export function SlideEditor({
           type="button"
           onMouseDown={keepSelection}
           onClick={() => apply()}
-          className="rounded-full border border-[var(--border)] px-2.5 py-1 text-xs transition-transform active:scale-95"
+          className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs transition-transform active:scale-95"
         >
           色を外す
         </button>
@@ -93,14 +93,14 @@ export function SlideEditor({
         <button
           type="button"
           onClick={save}
-          className="rounded-full bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95"
+          className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95"
         >
           保存
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95"
+          className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95"
         >
           キャンセル
         </button>
