@@ -52,7 +52,7 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
   const [elapsed, setElapsed] = useState(0);
   const [stage, setStage] = useState<"research" | "compose" | "save">("research");
   const [error, setError] = useState("");
-  const [closed, setClosed] = useState<Record<number, boolean>>({}); // 畳んだ枠（番号 → 畳んでいるか）
+  const [closed, setClosed] = useState<Record<number, boolean>>({ 1: true, 2: true, 3: true }); // 畳んだ枠（番号 → 畳んでいるか）。最初は題材だけ開く
   const [doneId, setDoneId] = useState<string | null>(null); // 作り終えて履歴に入った資料（ポップアップを出す）
 
   // テンプレート
@@ -408,7 +408,20 @@ export function DeckForm({ templates, layout }: { templates: Template[]; layout:
         inert={closed[n]}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="flex flex-col gap-5 pt-5">{children}</div>
+          <div className="flex flex-col gap-5 pt-5">
+            {children}
+            {/* 「次へ」で今の枠を閉じ、次の枠を開く */}
+            {n < 3 && (
+              <button
+                type="button"
+                onClick={() => setClosed((c) => ({ ...c, [n]: true, [n + 1]: false }))}
+                disabled={(n === 0 && !done[0]) || (n === 2 && !!badUrl)}
+                className="w-fit rounded-full bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+              >
+                次へ
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </section>
