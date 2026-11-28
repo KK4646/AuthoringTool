@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -326,8 +326,18 @@ function CourseRow({ course }: { course: Course }) {
 function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => void }) {
   const [name, setName] = useState("");
   const [isPending, startTransition] = useTransition();
+  // Enter・Esc で終えた直後に届く「欄から離れた」を、もう一度の確定として扱わないための印
+  const finished = useRef(false);
+
+  function cancel() {
+    if (finished.current) return;
+    finished.current = true;
+    onDone();
+  }
 
   function confirm() {
+    if (finished.current) return;
+    finished.current = true;
     const next = name.trim();
     if (!next) return onDone();
     startTransition(async () => {
@@ -340,8 +350,10 @@ function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => vo
         templateId: null,
         curriculum: [],
       });
-      if (res.error) toast.error(res.error);
-      else onDone();
+      if (res.error) {
+        toast.error(res.error);
+        finished.current = false; // 直してもう一度 Enter できるように
+      } else onDone();
     });
   }
 
@@ -353,8 +365,9 @@ function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => vo
           value={name}
           disabled={isPending}
           onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => enterOrEsc(e, confirm, onDone)}
-          onBlur={() => !name.trim() && onDone()}
+          onKeyDown={(e) => enterOrEsc(e, confirm, cancel)}
+          // ほかの所を押して欄から離れたときも、Enter と同じく確定する（空なら何も足さずに閉じる）
+          onBlur={confirm}
           maxLength={MAX_COURSE_NAME}
           placeholder="授業名を入れて Enter"
           aria-label="新しい授業の名前"

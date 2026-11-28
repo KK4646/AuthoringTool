@@ -7,7 +7,7 @@ import { Pencil } from "lucide-react";
 
 /**
  * その場で直せる文字。右の鉛筆ボタンを押すと、見た目を変えずにその文字のまま直せる（白い入力欄や確定ボタンは出さない）。
- * Enter で確定、Esc か欄の外を押すと取り消す。何も入れずに（または同じまま）Enter を押したら、変えずに終える。
+ * Enter か欄の外を押すと確定、Esc で取り消す。何も入れずに（または同じまま）Enter を押したら、変えずに終える。
  * 日本語の変換を確定する Enter では確定しない。
  * whileEditing は直している間だけ横に出すもの（削除など、取り消せない操作を編集の奥に置くため）
  */
@@ -41,6 +41,8 @@ export function InlineEditable({
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  // Enter・Esc で終えた直後に届く「欄から離れた」を、もう一度の確定として扱わないための印
+  const finished = useRef(false);
   const full = display ?? value;
   const shown = maxChars && [...full].length > maxChars ? `${[...full].slice(0, maxChars).join("")}...` : full;
 
@@ -53,6 +55,7 @@ export function InlineEditable({
   useEffect(() => {
     const el = ref.current;
     if (!editing || !el) return;
+    finished.current = false;
     el.textContent = value;
     el.focus();
     const range = document.createRange();
@@ -64,6 +67,8 @@ export function InlineEditable({
   }, [editing, value]);
 
   function finish(save: boolean) {
+    if (finished.current) return;
+    finished.current = true;
     const el = ref.current;
     const next = (el?.textContent ?? "").trim();
     setEditing(false);
@@ -80,7 +85,7 @@ export function InlineEditable({
   }
 
   // 直している間は、タブの中身（main）の上に半透明の幕をかぶせて、ほかの要素を薄く見せる。直している欄だけ幕の上に出す。
-  // 左の縦タブは main の外なので薄くしない。幕を押すと欄から離れるので取り消しになる（幕の下の別のボタンは押せない）
+  // 左の縦タブは main の外なので薄くしない。幕を押すと欄から離れるので確定になる（幕の下の別のボタンは押せない）
   const main = editing && typeof document !== "undefined" ? document.querySelector("main") : null;
   // 幕を main の大きさに合わせるため、直している間だけ main を位置の基準にする（終わったら元に戻す）
   useEffect(() => {
@@ -120,7 +125,8 @@ export function InlineEditable({
             finish(false);
           }
         }}
-        onBlur={() => editing && finish(false)}
+        // ほかの所を押して欄から離れたときも、Enter と同じく確定する（ユーザーの指示、2026-11-28）。取り消しは Esc だけ
+        onBlur={() => editing && finish(true)}
         // 文字をリンクにする（直していないときだけ）。キーボードでも Enter で移れる
         {...(href && !editing
           ? {
