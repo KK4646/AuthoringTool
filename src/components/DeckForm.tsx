@@ -395,7 +395,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
           )}
         </div>
       )}
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-sm md:w-1/2">
         <span className="font-medium">
           タイトル
           <span className="ml-2 rounded-full bg-[var(--danger)] px-2 py-0.5 text-xs text-white">
@@ -417,7 +417,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-sm md:w-1/2">
         <span className="font-medium">サブタイトル <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
         <input
           className={inputClass}
@@ -429,7 +429,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       </>)}
 
       {card(1, (
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 text-sm md:w-1/2">
           <span className="font-medium">ターゲット <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
           <input
             className={inputClass}
@@ -444,7 +444,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium">ソースのURL <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
           {urlInputs.map((u) => (
-            <div key={u.id} className="flex items-center gap-2">
+            <div key={u.id} className="flex items-center gap-2 md:w-1/2">
               <input
                 className={inputClass}
                 value={u.text}
