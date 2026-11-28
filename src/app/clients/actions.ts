@@ -15,7 +15,8 @@ const ClientNameSchema = z
   .max(MAX_NAME, `クライアント名は${MAX_NAME}文字までにしてください`);
 
 function done() {
-  revalidatePath("/clients", "layout"); // 一覧とクライアントごとの画面の両方
+  // 一覧・クライアントごとの画面に加えて、左のタブの子タブ（クライアント名）も描き直す
+  revalidatePath("/", "layout");
   revalidatePath("/");
 }
 

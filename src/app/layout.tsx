@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_JP } from "next/font/google";
 import { BottomTabBar } from "@/components/BottomTabBar";
-import { getAuthUser } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
+import { listClients } from "@/lib/slides/courses";
 import { DEFAULT_ACCENT_COLOR } from "@/lib/colors";
 import "./globals.css";
 import { Toaster } from "@/components/Toaster";
@@ -24,6 +25,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getAuthUser();
+  // 左のタブのクライアントタブの下に、クライアントごとのページを子タブとして出す
+  const clients = user ? await listClients(await createClient()) : [];
 
   return (
     <html
@@ -42,6 +45,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           {user && (
             <BottomTabBar
+              subTabs={{ "/clients": clients.map((c) => ({ href: `/clients/${c.id}`, label: c.name })) }}
               footer={
                 <form action="/auth/signout" method="post">
                   <button className="w-full px-8 py-4 text-left text-xl transition-colors duration-150 hover:bg-[var(--accent)]/25 hover:text-[var(--accent)] active:scale-[0.98]">

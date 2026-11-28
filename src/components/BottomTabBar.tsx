@@ -1,7 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { TABS } from "@/lib/tabs";
 
@@ -28,7 +30,9 @@ export type Tab = {
  * 各アプリの src/lib/tabs.ts に書く。
  */
 /** footer を渡すと、PC の縦並びサイドバーの一番下に置く（ログアウトなど。スマホのバーには出さない） */
-export function BottomTabBar({ footer }: { footer?: ReactNode }) {
+// subTabs: タブごとの子タブ（例: クライアントタブの下に、クライアントごとのページ）。PC の縦並びでだけ、開け閉めできる形で出す
+export type SubTab = { href: string; label: string };
+export function BottomTabBar({ footer, subTabs = {} }: { footer?: ReactNode; subTabs?: Record<string, SubTab[]> }) {
   const pathname = usePathname();
   // 目立つタブがあるアプリは、ほかのタブも大きめにして釣り合いを取る
   const big = TABS.some((t) => t.primary);
@@ -99,6 +103,10 @@ export function BottomTabBar({ footer }: { footer?: ReactNode }) {
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);
+          const children = subTabs[href];
+          if (children) {
+            return <TabWithChildren key={href} tab={tab} active={active} items={children} pathname={pathname} />;
+          }
           return (
             <Link
               key={href}
@@ -118,5 +126,68 @@ export function BottomTabBar({ footer }: { footer?: ReactNode }) {
         {footer && <div className="mt-auto pb-8">{footer}</div>}
       </nav>
     </>
+  );
+}
+
+/**
+ * 子タブを持つタブ（PC の縦並び）。右の山形のボタンで子タブを開け閉めする。そのタブの画面にいるときは最初から開く。
+ * 子タブを押すと、その子のページ（例: クライアント別のページ）へ直接行く
+ */
+function TabWithChildren({ tab, active, items, pathname }: { tab: Tab; active: boolean; items: SubTab[]; pathname: string }) {
+  const { href, label, Icon } = tab;
+  const [open, setOpen] = useState(active);
+  return (
+    <div>
+      <div
+        className={`flex items-center text-xl transition-colors duration-150 ${
+          active ? "bg-[var(--accent)]/30 font-semibold text-[var(--accent)]" : "text-[var(--foreground)]"
+        }`}
+      >
+        <Link
+          href={href}
+          aria-current={pathname === href ? "page" : undefined}
+          className="flex flex-1 items-center gap-3 py-4 pl-8 text-left whitespace-nowrap transition-colors duration-150 hover:text-[var(--accent)] active:scale-[0.98]"
+        >
+          <Icon active={active} size={30} />
+          {label}
+        </Link>
+        {items.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label={open ? `${label}の一覧を閉じる` : `${label}の一覧を開く`}
+            className="mr-4 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-150 hover:bg-[var(--accent)]/20 active:scale-90"
+          >
+            <ChevronDown size={20} aria-hidden className={`transition-transform duration-300 ${open ? "" : "-rotate-90"}`} />
+          </button>
+        )}
+      </div>
+      <motion.div
+        initial={false}
+        animate={open ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }}
+        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="overflow-hidden"
+        inert={!open}
+      >
+        {items.map((item) => {
+          const current = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={current ? "page" : undefined}
+              className={`block truncate py-2.5 pr-6 pl-[4.75rem] text-base transition-colors duration-150 active:scale-[0.98] ${
+                current
+                  ? "bg-[var(--accent)]/25 font-semibold text-[var(--accent)]"
+                  : "text-[var(--foreground)] hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </motion.div>
+    </div>
   );
 }
