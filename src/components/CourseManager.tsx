@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Trash2 } from "lucide-react";
+import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -43,13 +45,6 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
   const editor = (target: Panel) =>
     target?.kind === "client" ? (
       <ClientEditor key={target.client?.id ?? "new"} client={target.client} onClose={() => setPanel(null)} />
-    ) : target?.kind === "course" ? (
-      <CourseEditor
-        key={target.course?.id ?? `new-${target.clientId}`}
-        clientId={target.clientId}
-        course={target.course}
-        onClose={() => setPanel(null)}
-      />
     ) : null;
 
   return (
@@ -82,7 +77,6 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
             courses={s.courses}
             empty="授業はありません"
             adding={addingFor === s.id ? { clientId: s.id, done: () => setAddingFor(null) } : undefined}
-            onEdit={(c) => setPanel({ kind: "course", clientId: s.id, course: c })}
           />
           {/* 授業の追加は表の下に、表と同じ幅で置く（押すと表の一番下に入力の行が出る） */}
           <button
@@ -93,7 +87,6 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
           >
             ＋ 授業を追加
           </button>
-          {panel?.kind === "course" && panel.clientId === s.id && panel.course && editor(panel)}
         </section>
       ))}
     </div>
@@ -104,13 +97,11 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
 function CourseTable({
   courses,
   empty,
-  onEdit,
   addClient,
   adding,
 }: {
   courses: Course[];
   empty: string;
-  onEdit?: (c: Course) => void;
   addClient?: () => void;
   // 授業を足している途中なら、表の一番下に入力の行を出す
   adding?: { clientId: string; done: () => void };
@@ -121,15 +112,14 @@ function CourseTable({
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
           <tr className="border-b border-[var(--border)]">
             <th className={th}>授業名</th>
-            <th className={`${th} w-24 text-right`}>全回数</th>
+            <th className={`${th} w-36 text-right`}>全回数</th>
             <th className={`${th} w-[30%]`}>作成済み</th>
-            <th className={`${th} w-24`}>操作</th>
           </tr>
         </thead>
         <tbody>
           {courses.length === 0 && !adding && (
             <tr>
-              <td colSpan={4}>
+              <td colSpan={3}>
                 <EmptyState
                   icon={<ClientIcon active size={28} />}
                   title={empty}
@@ -140,20 +130,7 @@ function CourseTable({
             </tr>
           )}
           {courses.map((c) => (
-            <tr key={c.id} className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
-              <td className={`${td} font-medium`}>{c.name}</td>
-              <td className={`${td} text-right tabular-nums`}>{c.totalSessions ? `${c.totalSessions}回` : "—"}</td>
-              <td className={`${td} text-sm text-[var(--muted)]`}>
-                {c.doneSessions.length === 0 ? "まだありません" : c.doneSessions.map((n) => `第${n}回`).join("・")}
-              </td>
-              <td className={td}>
-                {onEdit && (
-                  <button type="button" className={plainButton} onClick={() => onEdit(c)}>
-                    編集
-                  </button>
-                )}
-              </td>
-            </tr>
+            <CourseRow key={c.id} course={c} />
           ))}
           {adding && <NewCourseRow clientId={adding.clientId} onDone={adding.done} />}
         </tbody>
@@ -173,14 +150,23 @@ function enterOrEsc(e: React.KeyboardEvent, onEnter: () => void, onEsc: () => vo
 }
 
 /**
- * クライアント名の見出し。ダブルクリックで、その場で名前を直せる。Enter で確定、Esc か欄の外を押すと取り消す。
- * 何も入れずに（または同じ名前のまま）Enter を押したら、変えずに終える。「編集」ボタンからも今までどおり直せる
+ * クライアント名の見出し。右の鉛筆ボタンで、見た目を変えずにその場で名前を直せる（InlineEditable）。
+ * 削除は名前を直している間だけ横に出す（取り消せない操作は編集の奥に置く）
  */
 function ClientHeading({ client }: { client: Client }) {
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(client.name);
   const [confirming, setConfirming] = useState(false);
   const [, startTransition] = useTransition();
+
+  function save(next: string) {
+    return new Promise<boolean>((resolve) =>
+      startTransition(async () => {
+        const res = await saveClientAction(next, client.id);
+        if (res.error) toast.error(res.error);
+        else toast.success("クライアント名を変えました");
+        resolve(!res.error);
+      }),
+    );
+  }
 
   function remove() {
     setConfirming(false);
@@ -191,69 +177,114 @@ function ClientHeading({ client }: { client: Client }) {
     });
   }
 
-  function cancel() {
-    setName(client.name);
-    setEditing(false);
+  return (
+    <h2 className="mr-auto text-lg font-bold text-[var(--accent)]">
+      <InlineEditable
+        value={client.name}
+        onSave={save}
+        label="クライアント名"
+        whileEditing={<DeleteWhileEditing onClick={() => setConfirming(true)} />}
+      />
+      {confirming && (
+        <ConfirmDialog
+          message={`クライアント「${client.name}」と、その授業${client.courses.length}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
+          onConfirm={remove}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </h2>
+  );
+}
+
+// 直している間だけ出す削除のボタン。押しても文字の欄から離れたことにしない（離れると直すのが取り消されて消えるため）
+function DeleteWhileEditing({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+      aria-label="削除"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-red-300 text-red-600 transition-[transform,background-color] duration-150 hover:bg-red-50 active:scale-90"
+    >
+      <Trash2 size={14} aria-hidden />
+    </button>
+  );
+}
+
+/**
+ * 授業の1行。授業名と全回数は、右の鉛筆ボタンで見た目を変えずにその場で直せる。
+ * 授業の削除は、授業名を直している間だけ横に出す
+ */
+function CourseRow({ course }: { course: Course }) {
+  const [confirming, setConfirming] = useState(false);
+  const [, startTransition] = useTransition();
+
+  // 授業名・全回数のどちらかを変えて保存する（ほかの列は今の値のまま）
+  function save(patch: { name?: string; totalSessions?: number | null }) {
+    return new Promise<boolean>((resolve) =>
+      startTransition(async () => {
+        const res = await saveCourseAction({
+          id: course.id,
+          clientId: course.clientId,
+          name: patch.name ?? course.name,
+          language: course.language,
+          totalSessions: patch.totalSessions !== undefined ? patch.totalSessions : course.totalSessions,
+          minutes: course.minutes,
+          templateId: course.templateId,
+          curriculum: course.curriculum,
+        });
+        if (res.error) toast.error(res.error);
+        else toast.success("保存しました");
+        resolve(!res.error);
+      }),
+    );
   }
 
-  function confirm() {
-    const next = name.trim();
-    setEditing(false);
-    if (!next || next === client.name) {
-      setName(client.name);
-      return;
-    }
+  function remove() {
+    setConfirming(false);
     startTransition(async () => {
-      const res = await saveClientAction(next, client.id);
-      if (res.error) {
-        toast.error(res.error);
-        setName(client.name);
-      } else toast.success("クライアント名を変えました");
+      const res = await deleteCourseAction(course.id);
+      if (res.error) toast.error(res.error);
+      else toast.success(`授業「${course.name}」を削除しました`);
     });
   }
 
-  if (editing || confirming) {
-    return (
-      <div className="mr-auto flex w-full max-w-lg items-center gap-3">
-        <input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => enterOrEsc(e, confirm, cancel)}
-          onBlur={() => !confirming && cancel()}
-          aria-label="クライアント名"
-          className={`${inputClass} text-lg font-bold`}
+  return (
+    <tr className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
+      <td className={`${td} font-medium`}>
+        <InlineEditable
+          value={course.name}
+          onSave={(name) => save({ name })}
+          label="授業名"
+          whileEditing={<DeleteWhileEditing onClick={() => setConfirming(true)} />}
         />
-        {/* 削除は名前を直している間だけ出す（取り消せない操作は編集の奥に置く）。押しても入力欄から離れたことにしない */}
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => setConfirming(true)}
-          className={`shrink-0 ${dangerButton}`}
-        >
-          削除
-        </button>
         {confirming && (
           <ConfirmDialog
-            message={`クライアント「${client.name}」と、その授業${client.courses.length}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
+            message={`授業「${course.name}」を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
             onConfirm={remove}
-            onCancel={() => {
-              setConfirming(false);
-              cancel();
-            }}
+            onCancel={() => setConfirming(false)}
           />
         )}
-      </div>
-    );
-  }
-  return (
-    <h2
-      onDoubleClick={() => setEditing(true)}
-      title="ダブルクリックで名前を変える"
-      className="mr-auto cursor-text rounded-md px-1 text-lg font-bold text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/8"
-    >
-      {name}
-    </h2>
+      </td>
+      <td className={`${td} text-right tabular-nums whitespace-nowrap`}>
+        <span className="inline-flex justify-end">
+          <InlineEditable
+            value={course.totalSessions ? String(course.totalSessions) : ""}
+            display={course.totalSessions ? `${course.totalSessions}回` : "—"}
+            onSave={(text) => {
+              // 数字だけを読む（「20回」と書いても 20）。数字が無ければ変えずに終える
+              const n = Number(text.replace(/[^0-9０-９]/g, "").replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10)));
+              if (!Number.isInteger(n) || n <= 0) return false;
+              return save({ totalSessions: n });
+            }}
+            label="全回数"
+          />
+        </span>
+      </td>
+      <td className={`${td} text-sm text-[var(--muted)]`}>
+        {course.doneSessions.length === 0 ? "まだありません" : course.doneSessions.map((n) => `第${n}回`).join("・")}
+      </td>
+    </tr>
   );
 }
 
@@ -366,81 +397,3 @@ function ClientEditor({ client, onClose }: { client?: Client; onClose: () => voi
   );
 }
 
-const toNumber = (text: string) => {
-  const n = Number(text.trim());
-  return text.trim() && Number.isInteger(n) && n > 0 ? n : null;
-};
-
-// 授業の追加・編集。持つのは授業名と全回数だけ（ほかの列は今の値をそのまま保つ）
-function CourseEditor({ clientId, course, onClose }: { clientId: string; course?: Course; onClose: () => void }) {
-  const [name, setName] = useState(course?.name ?? "");
-  const [total, setTotal] = useState(course?.totalSessions ? String(course.totalSessions) : "");
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
-
-  function save() {
-    setError("");
-    startTransition(async () => {
-      const res = await saveCourseAction({
-        id: course?.id,
-        clientId,
-        name,
-        language: course?.language ?? "",
-        totalSessions: toNumber(total),
-        minutes: course?.minutes ?? null,
-        templateId: course?.templateId ?? null,
-        curriculum: course?.curriculum ?? [],
-      });
-      if (res.error) setError(res.error);
-      else onClose();
-    });
-  }
-
-  function remove() {
-    if (!course) return;
-    setConfirming(false);
-    startTransition(async () => {
-      const res = await deleteCourseAction(course.id);
-      if (res.error) setError(res.error);
-      else onClose();
-    });
-  }
-
-  return (
-    <section className="flex max-w-xl flex-col gap-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/5 p-5">
-      <h3 className="font-bold text-[var(--accent)]">{course ? "授業を編集" : "授業を追加"}</h3>
-      <div className="grid gap-3 md:grid-cols-[1fr_8rem]">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">授業名</span>
-          <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="例: プログラミング基礎" autoFocus />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">全回数</span>
-          <input className={inputClass} inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="例: 15" />
-        </label>
-      </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <div className="flex flex-wrap justify-end gap-2">
-        {course && (
-          <button type="button" className={`mr-auto ${dangerButton}`} disabled={isPending} onClick={() => setConfirming(true)}>
-            削除
-          </button>
-        )}
-        <button type="button" className={plainButton} onClick={onClose}>
-          キャンセル
-        </button>
-        <button type="button" className={primaryButton} disabled={isPending || !name.trim()} onClick={save}>
-          {course ? "更新" : "追加"}
-        </button>
-      </div>
-      {confirming && course && (
-        <ConfirmDialog
-          message={`授業「${course.name}」を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
-          onConfirm={remove}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
-    </section>
-  );
-}
