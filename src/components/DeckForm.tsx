@@ -324,7 +324,8 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
                 setReached((r) => Math.max(r, n + 1));
               }}
               disabled={(n === 0 && !done[0]) || (n === 2 && !!badUrl)}
-              className="w-fit rounded-lg bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+              // 塗りつぶしのボタン（主ボタン）は作成ボタンだけにするので、「次へ」は枠線のボタンにする
+              className="w-fit rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-6 py-2 text-sm text-[var(--accent)] transition-[transform,background-color] hover:bg-[var(--accent)]/8 active:scale-95 disabled:opacity-50"
             >
               次へ
             </button>

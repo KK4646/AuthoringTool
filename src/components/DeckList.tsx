@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { deleteDecksAction } from "@/app/decks/actions";
 import type { DeckSummary } from "@/lib/slides/decks";
 import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/PageHeader";
 import { toast } from "sonner";
 
 
@@ -19,12 +20,14 @@ export function DeckList({
   openLabel = "開く",
   deletable = true,
   editHref = false,
+  title,
 }: {
   decks: DeckSummary[];
   hrefBase?: string; // 「開く」の行き先（履歴は /decks、編集タブは /edit）
   openLabel?: string;
   deletable?: boolean; // 削除は履歴でだけ出す
   editHref?: boolean; // 履歴の行から編集タブの画面へ直接行く「直す」ボタンを出す
+  title: string; // 画面の見出し。右端に表全体への操作（編集）を置く
 }) {
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set()); // 編集中に選んだ履歴
@@ -60,37 +63,47 @@ export function DeckList({
 
   return (
     <div className="flex flex-col gap-3">
-      {deletable && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {editing && (
+      <PageHeader
+        title={title}
+        actions={
+          deletable && (
             <>
+              {editing && (
+                <button
+                  type="button"
+                  onClick={() => setSelected(allSelected ? new Set() : new Set(decks.map((d) => d.id)))}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  {allSelected ? "選択を外す" : "すべて選ぶ"}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setSelected(allSelected ? new Set() : new Set(decks.map((d) => d.id)))}
+                onClick={() => {
+                  setEditing((v) => !v);
+                  setSelected(new Set());
+                }}
                 className={buttonVariants({ variant: "outline" })}
               >
-                {allSelected ? "選択を外す" : "すべて選ぶ"}
-              </button>
-              <button
-                type="button"
-                disabled={selected.size === 0 || isPending}
-                onClick={() => setConfirming(true)}
-                className={buttonVariants({ variant: "outline", className: "border-red-600 text-red-600 hover:bg-red-50 hover:text-red-700" })}
-              >
-                選んだ{selected.size}件を削除
+                {editing ? "完了" : "編集"}
               </button>
             </>
-          )}
-        <button
-          type="button"
-          onClick={() => {
-            setEditing((v) => !v);
-            setSelected(new Set());
-          }}
-          className={buttonVariants({ variant: "outline", className: "w-fit" })}
-        >
-          {editing ? "完了" : "編集"}
-        </button>
+          )
+        }
+      />
+
+      {/* 選んだ行への操作は、行を選んだときだけ表の上に出す（削除はほかのボタンから離して、赤で示す） */}
+      {editing && selected.size > 0 && (
+        <div className="animate-in fade-in slide-in-from-top-1 flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 duration-150">
+          <span className="mr-auto text-sm font-medium text-red-700">{selected.size}件を選択中</span>
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => setConfirming(true)}
+            className={buttonVariants({ variant: "destructive" })}
+          >
+            選んだ{selected.size}件を削除
+          </button>
         </div>
       )}
 
@@ -98,7 +111,7 @@ export function DeckList({
       <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         <table className="w-full table-fixed border-collapse text-base">
           <thead>
-            <tr className="border-b border-[var(--border)] text-left text-sm text-[var(--muted)]">
+            <tr className="border-b border-[var(--border)] text-left text-sm text-[var(--muted)] [&>th]:sticky [&>th]:top-0 [&>th]:z-[1] [&>th]:bg-[var(--surface)]">
               {editing && <th className="w-14 px-2 py-3 font-medium"><span className="sr-only">選ぶ</span></th>}
               <th className="px-3 py-3 font-medium">タイトル</th>
               <th className="w-28 px-3 py-3 font-medium">作成日</th>

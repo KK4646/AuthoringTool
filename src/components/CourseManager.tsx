@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { PageHeader } from "@/components/PageHeader";
 import { ClientIcon } from "@/components/TabIcons";
 import {
   deleteCourseAction,
@@ -34,7 +35,7 @@ const td = "px-4 py-3 text-base break-words";
  * （履歴・編集タブと同じ表の見た目）。授業は名前と全回数だけを持ち、回ごとに資料を作る。
  * 足す・直すときは入力欄を開く。削除は入力欄の中にだけ出す（共通ルール）
  */
-export function CourseManager({ clients }: { clients: Client[] }) {
+export function CourseManager({ clients, title }: { clients: Client[]; title: string }) {
   const [panel, setPanel] = useState<Panel>(null);
   const editor = (target: Panel) =>
     target?.kind === "client" ? (
@@ -50,10 +51,16 @@ export function CourseManager({ clients }: { clients: Client[] }) {
 
   return (
     <div className="flex flex-col gap-8">
+      {/* 画面全体への操作（クライアントの追加）は、見出しと同じ行の右端に置く */}
       <div className="flex flex-col gap-3">
-        <button type="button" className={`w-fit ${primaryButton}`} onClick={() => setPanel({ kind: "client" })}>
-          ＋ クライアントを追加
-        </button>
+        <PageHeader
+          title={title}
+          actions={
+            <button type="button" className={primaryButton} onClick={() => setPanel({ kind: "client" })}>
+              ＋ クライアントを追加
+            </button>
+          }
+        />
         {panel?.kind === "client" && !panel.client && editor(panel)}
       </div>
 
@@ -106,10 +113,10 @@ function CourseTable({
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
       <table className="w-full table-fixed border-collapse">
-        <thead>
+        <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
           <tr className="border-b border-[var(--border)]">
             <th className={th}>授業名</th>
-            <th className={`${th} w-24`}>全回数</th>
+            <th className={`${th} w-24 text-right`}>全回数</th>
             <th className={`${th} w-[30%]`}>作成済み</th>
             <th className={`${th} w-24`}>操作</th>
           </tr>
@@ -130,7 +137,7 @@ function CourseTable({
           {courses.map((c) => (
             <tr key={c.id} className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
               <td className={`${td} font-medium`}>{c.name}</td>
-              <td className={td}>{c.totalSessions ? `${c.totalSessions}回` : "—"}</td>
+              <td className={`${td} text-right tabular-nums`}>{c.totalSessions ? `${c.totalSessions}回` : "—"}</td>
               <td className={`${td} text-sm text-[var(--muted)]`}>
                 {c.doneSessions.length === 0 ? "まだありません" : c.doneSessions.map((n) => `第${n}回`).join("・")}
               </td>
