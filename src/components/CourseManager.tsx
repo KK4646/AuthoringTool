@@ -115,8 +115,8 @@ export function ClientList({ clients }: { clients: Client[] }) {
         />
         {adding && <ClientEditor onClose={() => setAdding(false)} />}
       </div>
-      <SelectionBar count={selection.count} />
-      <div className="border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+      <div className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+        <SelectionBar count={selection.count} />
         <table className="w-full table-fixed border-collapse">
           <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
             <tr className="border-b border-[var(--border)]">
@@ -216,11 +216,12 @@ function useSelection(ids: string[]) {
   };
 }
 
-// 選んでいる件数（行を選んでいるときだけ、表の上に出す。選んだ行への操作はここに足していく）
+// 選んでいる件数。行を選んでいるときだけ、表の見出しの行の上に重ねて出す（表の位置を下げないため。ユーザーの指示）。
+// 左端の全選択の四角（幅 3rem）は覆わない。選んだ行への操作はここに足していく
 function SelectionBar({ count }: { count: number }) {
   if (count === 0) return null;
   return (
-    <div className="animate-in fade-in slide-in-from-top-1 flex items-center rounded-md border border-[var(--accent)]/30 bg-[var(--accent)]/8 px-4 py-2 text-sm font-medium text-[var(--accent)] duration-150">
+    <div className="animate-in fade-in absolute top-0 right-0 left-12 z-[2] flex h-[2.875rem] items-center bg-[#e8eef8] px-4 text-sm font-medium text-[var(--accent)] duration-150">
       {count}件を選択中
     </div>
   );
@@ -241,9 +242,8 @@ function CourseTable({
 }) {
   const selection = useSelection(courses.map((c) => c.id));
   return (
-    <>
-    <SelectionBar count={selection.count} />
-    <div className="border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+    <div className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+      <SelectionBar count={selection.count} />
       <table className="w-full table-fixed border-collapse">
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
           <tr className="border-b border-[var(--border)]">
@@ -276,7 +276,6 @@ function CourseTable({
         </tbody>
       </table>
     </div>
-    </>
   );
 }
 
