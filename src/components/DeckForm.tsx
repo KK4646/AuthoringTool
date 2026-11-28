@@ -94,10 +94,14 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
     .filter((o) => o.heading !== "");
   const slideCount = countContentSlides(sections);
   const urls = urlInputs.map((u) => u.text.trim()).filter(Boolean);
-  const badUrl = urls.find((u) => !/^https?:\/\/\S+$/.test(u));
+  const isBadUrl = (u: string) => !/^https?:\/\/\S+$/.test(u);
+  const badUrl = urls.find(isBadUrl);
+  // URL の注意は、入力中には出さず、入力欄から離れたときにだけ出す（打ち直し始めたら消す）
+  const [checkedUrlIds, setCheckedUrlIds] = useState<Set<number>>(new Set());
+  const shownBadUrl = urlInputs.find((u) => checkedUrlIds.has(u.id) && u.text.trim() && isBadUrl(u.text.trim()))?.text.trim();
   // 作成ボタンが押せない理由（押せるときは null）
   const blockReason =
-    title.trim() === "" ? "タイトルを入れてください" : badUrl ? "URLの形を直してください" : sections.length === 0 ? "構成に中項目を1つ以上入れてください" : null;
+    title.trim() === "" ? "タイトルを入れてください" : shownBadUrl ? "URLの形を直してください" : sections.length === 0 ? "構成に中項目を1つ以上入れてください" : null;
   const canSubmit = title.trim() !== "" && sections.length > 0 && !badUrl && !loading;
 
   // 構成の提案をもらう。指定した構成があれば残したまま、足したほうがよい項目を提案してもらう
@@ -320,7 +324,8 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
                 setReached((r) => Math.max(r, n + 1));
               }}
               disabled={(n === 0 && !done[0]) || (n === 2 && !!badUrl)}
-              className="w-fit rounded-lg bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+              // 塗りつぶしのボタン（主ボタン）は作成ボタンだけにするので、「次へ」は枠線のボタンにする
+              className="w-fit rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-6 py-2 text-sm text-[var(--accent)] transition-[transform,background-color] hover:bg-[var(--accent)]/8 active:scale-95 disabled:opacity-50"
             >
               次へ
             </button>
@@ -395,9 +400,9 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
           )}
         </div>
       )}
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-sm md:w-1/2">
         <span className="font-medium">
-          1枚目のスライドタイトル
+          タイトル
           <span className="ml-2 rounded-full bg-[var(--danger)] px-2 py-0.5 text-xs text-white">
             必須
           </span>
@@ -417,7 +422,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-sm md:w-1/2">
         <span className="font-medium">サブタイトル <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
         <input
           className={inputClass}
@@ -429,7 +434,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       </>)}
 
       {card(1, (
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 text-sm md:w-1/2">
           <span className="font-medium">ターゲット <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
           <input
             className={inputClass}
@@ -444,13 +449,20 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium">ソースのURL <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
           {urlInputs.map((u) => (
-            <div key={u.id} className="flex items-center gap-2">
+            <div key={u.id} className="flex items-center gap-2 md:w-1/2">
               <input
                 className={inputClass}
                 value={u.text}
-                onChange={(e) =>
-                  setUrlInputs((list) => list.map((x) => (x.id === u.id ? { ...x, text: e.target.value } : x)))
-                }
+                onChange={(e) => {
+                  setUrlInputs((list) => list.map((x) => (x.id === u.id ? { ...x, text: e.target.value } : x)));
+                  setCheckedUrlIds((ids) => {
+                    if (!ids.has(u.id)) return ids;
+                    const next = new Set(ids);
+                    next.delete(u.id);
+                    return next;
+                  });
+                }}
+                onBlur={() => setCheckedUrlIds((ids) => new Set(ids).add(u.id))}
                 placeholder="https://"
                 inputMode="url"
               />
@@ -474,7 +486,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
               ＋ URLを追加
             </button>
           )}
-          {badUrl && <p className="text-sm text-red-600">「{badUrl}」は http:// か https:// で始まるURLにしてください。</p>}
+          {shownBadUrl && <p className="text-sm text-red-600">http:// か https:// で始まるURLにしてください。</p>}
         </div>
       ))}
 

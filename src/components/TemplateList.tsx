@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { PageHeader } from "@/components/PageHeader";
+import { buttonVariants } from "@/components/ui/button";
 import { TemplateIcon } from "@/components/TabIcons";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { deleteTemplateAction } from "@/app/templates/actions";
@@ -11,7 +13,7 @@ import type { Template } from "@/lib/slides/templates";
  * 中項目のテンプレートの一覧。普段は見るだけで、上の「編集」を押したときだけ各行に削除が出る
  * （誤タップで消さないため。共通ルール「削除など取り消せない操作は編集の奥に置く」）
  */
-export function TemplateList({ templates }: { templates: Template[] }) {
+export function TemplateList({ templates, title }: { templates: Template[]; title: string }) {
   const [editing, setEditing] = useState(false);
   const [target, setTarget] = useState<Template | null>(null);
   const [error, setError] = useState("");
@@ -19,6 +21,8 @@ export function TemplateList({ templates }: { templates: Template[] }) {
 
   if (templates.length === 0) {
     return (
+      <div className="flex flex-col gap-6">
+      <PageHeader title={title} />
       <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         <EmptyState
           icon={<TemplateIcon active size={28} />}
@@ -26,6 +30,7 @@ export function TemplateList({ templates }: { templates: Template[] }) {
           description="作成画面の構成の枠で、今の中項目をテンプレートとして保存できます。"
           action={{ label: "スライドを作成", href: "/" }}
         />
+      </div>
       </div>
     );
   }
@@ -46,13 +51,14 @@ export function TemplateList({ templates }: { templates: Template[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <button
-        type="button"
-        onClick={() => setEditing((v) => !v)}
-        className="w-fit self-end rounded-lg border border-[var(--border)] px-3 py-1 text-xs transition-transform hover:border-[var(--accent)] active:scale-95"
-      >
-        {editing ? "完了" : "編集"}
-      </button>
+      <PageHeader
+        title={title}
+        actions={
+          <button type="button" onClick={() => setEditing((v) => !v)} className={buttonVariants({ variant: "outline" })}>
+            {editing ? "完了" : "編集"}
+          </button>
+        }
+      />
 
       <ul className="flex flex-col gap-2">
         {templates.map((t) => (
