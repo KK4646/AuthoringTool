@@ -70,9 +70,9 @@ export function BottomTabBar({ footer, subTabs = {} }: { footer?: ReactNode; sub
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-1 flex-col items-center gap-1 pb-3 pt-2.5 ${big ? "text-sm" : "text-xs"} transition-[color,transform] duration-150 ease-out active:scale-90 ${
+                className={`relative flex flex-1 flex-col items-center gap-1 pb-3 pt-2.5 ${big ? "text-sm" : "text-xs"} font-bold transition-[color,transform] duration-150 ease-out active:scale-90 ${
                   active
-                    ? "font-semibold text-[var(--accent)]"
+                    ? "text-[var(--accent)]"
                     : "text-[var(--muted)] hover:text-[var(--accent)]"
                 }`}
               >
@@ -112,9 +112,9 @@ export function BottomTabBar({ footer, subTabs = {} }: { footer?: ReactNode; sub
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 px-8 py-4 text-left ${tab.primary ? "mb-3 text-[22px] font-bold" : "text-xl"} whitespace-nowrap transition-colors duration-150 ease-out active:scale-[0.98] ${
+              className={`flex items-center gap-3 px-8 py-4 text-left ${tab.primary ? "mb-3 text-[22px]" : "text-xl"} font-bold whitespace-nowrap transition-colors duration-150 ease-out active:scale-[0.98] ${
                 active
-                  ? "bg-[var(--accent)]/30 font-semibold text-[var(--accent)]"
+                  ? "bg-[var(--accent)]/30 text-[var(--accent)]"
                   : "text-[var(--foreground)] hover:bg-[var(--accent)]/25 hover:text-[var(--accent)]"
               }`}
             >
@@ -141,11 +141,11 @@ function TabWithChildren({ tab, active, items, pathname }: { tab: Tab; active: b
       {/* 親の行の背景色は、親の画面（一覧）にいるときだけ。子タブを選んでいるときは背景を付けず、文字の色だけで
           どのタブの中にいるかを示す（子と親の両方が帯になると不自然なため） */}
       <div
-        className={`flex items-center text-xl transition-colors duration-150 ${
+        className={`flex items-center text-xl font-bold transition-colors duration-150 ${
           pathname === href
-            ? "bg-[var(--accent)]/30 font-semibold text-[var(--accent)]"
+            ? "bg-[var(--accent)]/30 text-[var(--accent)]"
             : active
-              ? "font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/15"
+              ? "text-[var(--accent)] hover:bg-[var(--accent)]/15"
               : "text-[var(--foreground)] hover:bg-[var(--accent)]/15"
         }`}
       >
