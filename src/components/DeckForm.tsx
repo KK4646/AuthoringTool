@@ -68,6 +68,8 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
   const [stage, setStage] = useState<"research" | "compose" | "save">("research");
   const [error, setError] = useState("");
   const [closed, setClosed] = useState<Record<number, boolean>>({ 1: true, 2: true, 3: true }); // 畳んだ枠（番号 → 畳んでいるか）。最初は題材だけ開く
+  // ここまで進んだ枠の番号。これより先の枠は、まだ入力していない枠として薄く出す（最初は 1 の題材だけはっきり）
+  const [reached, setReached] = useState(0);
   const [doneId, setDoneId] = useState<string | null>(null); // 作り終えて履歴に入った資料（ポップアップを出す）
 
   // テンプレート
@@ -307,6 +309,7 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
 
   // 開発用: タイトルが「dev」で Enter を押すと、題材・ターゲット・構成を一度に入れ、全部の枠を開く
   function applyDevTemplate() {
+    setReached(3); // 全部の項目を埋めるので、全部の枠をはっきり出す
     setTitle(DEV_TEMPLATE.title);
     setSubtitle(DEV_TEMPLATE.subtitle);
     setTarget(DEV_TEMPLATE.target);
@@ -417,11 +420,18 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
   // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
   const done = [title.trim() !== "", target.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
   const card = (n: number, children: React.ReactNode) => (
-    <section key={n} className="flex flex-col rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] p-4 md:p-6">
+    <section
+      key={n}
+      className={`flex flex-col rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] p-4 transition-opacity duration-300 md:p-6 ${n > reached ? "opacity-50" : "opacity-100"}`}
+    >
       {/* 見出しを押すと枠を畳む・開く（入力を終えた枠を閉じて縦の長さを減らすため） */}
       <button
         type="button"
-        onClick={() => setClosed((c) => ({ ...c, [n]: !c[n] }))}
+        onClick={() => {
+          setClosed((c) => ({ ...c, [n]: !c[n] }));
+          // 見出しから先の枠を開いたときも、そこまで進んだものとしてはっきりさせる
+          setReached((r) => Math.max(r, n));
+        }}
         aria-expanded={!closed[n]}
         className="-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-base font-bold text-[var(--accent)] transition-colors duration-200 hover:bg-[var(--accent)]/10 active:bg-[var(--accent)]/15"
       >
@@ -450,7 +460,10 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
           {n < 3 && (
             <button
               type="button"
-              onClick={() => setClosed((c) => ({ ...c, [n]: true, [n + 1]: false }))}
+              onClick={() => {
+                setClosed((c) => ({ ...c, [n]: true, [n + 1]: false }));
+                setReached((r) => Math.max(r, n + 1));
+              }}
               disabled={(n === 0 && !done[0]) || (n === 2 && !!badUrl)}
               className="w-fit rounded-lg bg-[var(--accent)] px-6 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
             >
