@@ -31,7 +31,10 @@ type Panel =
   | { kind: "course"; clientId: string; course?: Course }
   | null;
 
-const th = "px-4 py-3 text-left text-sm font-medium text-[var(--muted)]";
+// 見出しの行は枠・背景なしで、太い下線だけ。見出しの文字は太字で濃くして目立たせる（ユーザーの指示、2026-11-28）
+const th = "px-4 py-3 text-left text-sm font-bold text-[var(--foreground)]";
+// 表の見た目：見出しの下に太い下線、本体だけを枠で囲む。本体の列ごとに縦線を引く
+const tableBox = "[&_tbody]:border [&_tbody]:border-[var(--border)] [&_tbody]:bg-[var(--surface)] [&_td+td]:border-l [&_td+td]:border-[var(--border)]";
 const td = "px-4 py-3 text-base break-words";
 
 /**
@@ -118,15 +121,15 @@ export function ClientList({ clients }: { clients: Client[] }) {
         />
         {adding && <ClientEditor onClose={() => setAdding(false)} />}
       </div>
-      <div ref={tableRef} className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+      <div ref={tableRef} className="relative">
         <SelectionBar
           count={selection.count}
           what="クライアント（とその授業）"
           onDelete={() => deleteAll(selection.ids(), deleteClientAction, selection.clear)}
         />
-        <table className="w-full table-fixed border-collapse">
-          <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
-            <tr className="border-b border-[var(--border)]">
+        <table className={`w-full table-fixed border-collapse ${tableBox}`}>
+          <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--background)]">
+            <tr className="border-b-2 border-[var(--foreground)]">
               {/* 名前の列は20文字＋鉛筆が入る幅に固定し、余った幅は右端の空きの列に回す（名前と数の間を空けすぎない） */}
               <th className="w-12 px-4">
                 <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={clients.length === 0} aria-label="クライアントをすべて選ぶ" />
@@ -299,11 +302,11 @@ function CourseTable({
   const tableRef = useRef<HTMLDivElement>(null);
   const selection = useSelection(courses.map((c) => c.id), tableRef);
   return (
-    <div ref={tableRef} className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+    <div ref={tableRef} className="relative">
       <SelectionBar count={selection.count} what="授業" onDelete={() => deleteAll(selection.ids(), deleteCourseAction, selection.clear)} />
-      <table className="w-full table-fixed border-collapse">
-        <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
-          <tr className="border-b border-[var(--border)]">
+      <table className={`w-full table-fixed border-collapse ${tableBox}`}>
+        <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--background)]">
+          <tr className="border-b-2 border-[var(--foreground)]">
             <th className="w-12 px-4">
               <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={courses.length === 0} aria-label="授業をすべて選ぶ" />
             </th>
