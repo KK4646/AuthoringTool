@@ -33,8 +33,8 @@ type Panel =
 
 // 見出しの行は枠・背景なしで、下線だけ。見出しの文字は太字で濃くして目立たせる（ユーザーの指示、2026-11-28）
 const th = "px-4 py-3 text-left text-sm font-bold text-[var(--foreground)]";
-// 表の見た目：見出しの下に下線、本体だけを枠で囲む。本体の列ごとに縦線を引く
-const tableBox = "[&_tbody]:border [&_tbody]:border-[var(--border)] [&_tbody]:bg-[var(--surface)] [&_td+td]:border-l [&_td+td]:border-[var(--border)]";
+// 表の見た目：見出しの下に下線、本体の上下だけに線を引く（左右の外枠は無し）。本体の列ごとに縦線を引く
+const tableBox = "[&_tbody]:border-y [&_tbody]:border-[var(--border)] [&_tbody]:bg-[var(--surface)] [&_td+td]:border-l [&_td+td]:border-[var(--border)]";
 const td = "px-4 py-3 text-base break-words";
 
 /**
