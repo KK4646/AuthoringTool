@@ -397,7 +397,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       )}
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">
-          Title
+          タイトル
           <span className="ml-2 rounded-full bg-[var(--danger)] px-2 py-0.5 text-xs text-white">
             必須
           </span>
@@ -418,7 +418,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">SubTitle <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
+        <span className="font-medium">サブタイトル <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
         <input
           className={inputClass}
           value={subtitle}
