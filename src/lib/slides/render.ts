@@ -16,7 +16,6 @@ export type BoxKey =
   | "bubbleLarge"
   | "bubbleSmall"
   | "code"
-  | "diagram"
   | "panel";
 
 // 1枚のスライドに置く文字。list は箇条書き（1要素が1項目。出典の一覧は点なし）、text は1つの文
@@ -38,40 +37,11 @@ export type RenderedSlide = {
   source?: { i: number; j?: number };
 };
 
-// 左に箇条書き・右に図の置き方で、左の段の幅を文の長さに合わせて変える（図のせいで文が途中で折り返さないように。
-// 2026-10-29 ユーザーの指示）。図は残りの幅を使う。左の段はこの範囲（インチ）に収める
-const FLEX_TEXT_MIN = 3.0;
-const FLEX_TEXT_MAX = 7.0;
-const FLEX_GAP = 0.3; // 左の段と図の間
-const SLIDE_RIGHT = 13.0; // 図の右端（スライドの幅は 13.333。端の飾りにかからない程度まで寄せる）
-
 // 1行の文字の幅（インチ）。全角は文字の大きさより少し広め、半角はその6割として見積もる
 function textWidth(text: string, fontSize: number): number {
   const plain = splitRuns(text).map((r) => r.text).join("");
   const em = [...plain].reduce((n, ch) => n + (ch.charCodeAt(0) < 0x2000 ? 0.6 : 1.05), 0);
   return (em * fontSize) / 72;
-}
-
-export function flexDiagramLayout(c: ContentLayout, content: Subsection): ContentLayout {
-  const key = c.left ? "left" : "body";
-  const text = c[key];
-  const diagram = c.diagram;
-  if (!text || !diagram || diagram.x <= text.x) return c;
-  // 箇条書き＋コード＋図解は、左の段（箇条書きとコード）と右半分の図に、設定の幅のまま分ける（文の長さで図を狭めない）
-  if (c.code && c.diagram) return c;
-  // 点と字下げ・枠の内側の余白の分（約0.8インチ）を足す。足りないと最後の1文字だけ折り返す
-  const longest = Math.max(0, ...content.bullets.map((b) => textWidth(b, text.fontSize))) + 0.8;
-  // 左の段の下にコード枠がある置き方（箇条書き＋コード＋図解）は、コードの一番長い行（行番号の分も足す）も収まる幅にする
-  const code = c.code && c.code.x === text.x ? c.code : undefined;
-  const codeWidth = code ? codeTextWidth(content.code ?? "", code) : 0;
-  const w = Math.min(FLEX_TEXT_MAX, Math.max(FLEX_TEXT_MIN, longest, codeWidth));
-  const x = text.x + w + FLEX_GAP;
-  return {
-    ...c,
-    [key]: { ...text, w },
-    ...(code ? { code: { ...code, w } } : {}),
-    diagram: { ...diagram, x, w: SLIDE_RIGHT - x },
-  };
 }
 
 // 箇条書き n 項目の高さ（インチ）。1行は文字の大きさの1.25倍、項目の間に 8pt、枠の上下の余白 0.2
@@ -156,7 +126,7 @@ export function fitItems(items: SlideItem[]): SlideItem[] {
     if (item.kind === "list") {
       if (item.lines.length === 0) return item;
       size = shrink(start, FIT_MIN_PT, (f) => bulletsHeight(item.lines, f, box.w, item.bullet) <= box.h);
-    } else if (item.key === "diagram" || item.key === "panel" || !item.text) {
+    } else if (item.key === "panel" || !item.text) {
       return item;
     } else if (item.key === "code") {
       size = shrink(start, FIT_MIN_PT, (f) => codeFits(item.text, f, box));
@@ -171,7 +141,6 @@ export function fitItems(items: SlideItem[]): SlideItem[] {
 // 箇条書きの文字を、どの項目も1行に収まり、全項目が枠の高さに収まる最大の大きさにする。
 // 2段の置き方は左右で同じ大きさにそろえる。図のある置き方は左の段の幅を文に合わせているので変えない
 function growLists(c: ContentLayout, content: Subsection): ContentLayout {
-  if (c.diagram) return c;
   const lists: ["body" | "left" | "right", string[]][] = [
     ["body", content.bullets],
     ["left", content.bullets],
@@ -229,7 +198,7 @@ function growParagraphs(c: ContentLayout, content: Subsection): ContentLayout {
   return next;
 }
 
-// 箇条書きの下にコード枠がある置き方（コード・箇条書き＋コード＋図解）は、コード枠を箇条書きのすぐ下に、行数に合わせた
+// 箇条書きの下にコード枠がある置き方（コード）は、コード枠を箇条書きのすぐ下に、行数に合わせた
 // 高さで置く（説明とコードの間や、コード枠の下に大きな空きが残らないように）。図の無い置き方はコードの文字も大きくする
 function stackCode(c: ContentLayout, content: Subsection): ContentLayout {
   const key = c.left ? "left" : "body";
@@ -243,10 +212,8 @@ function stackCode(c: ContentLayout, content: Subsection): ContentLayout {
   const inset = (code.inset ?? 0.1) * 2;
   const codeH = (size: number) => (lines * size * 1.25) / 72 + inset;
   let size = code.fontSize;
-  if (!c.diagram) {
-    const max = Math.min(code.fontSize * GROW_MAX, 26);
-    while (size + 1 <= max && codeH(size + 1) <= room && codeTextWidth(content.code ?? "", { ...code, fontSize: size + 1 }) <= code.w) size++;
-  }
+  const max = Math.min(code.fontSize * GROW_MAX, 26);
+  while (size + 1 <= max && codeH(size + 1) <= room && codeTextWidth(content.code ?? "", { ...code, fontSize: size + 1 }) <= code.w) size++;
   return {
     ...c,
     [key]: { ...text, h: Math.max(textH, 0.4) },
@@ -257,7 +224,7 @@ function stackCode(c: ContentLayout, content: Subsection): ContentLayout {
 // 本文スライド1枚分の文字枠と中身の対応。pptx もプレビューもこれを描く。
 // includeEmpty を付けると中身が空の枠も返す（編集画面で空の枠に書き込めるようにするため）
 export function contentSlideItems(layoutDef: ContentLayout, content: Subsection, includeEmpty = false): SlideItem[] {
-  const c = stackCode(growParagraphs(growLists(flexDiagramLayout(layoutDef, content), content), content), content);
+  const c = stackCode(growParagraphs(growLists(layoutDef, content), content), content);
   const texts: [BoxKey, TextBox | undefined, string | undefined][] = [
     ["heading", c.heading, content.heading],
     ["leftLabel", c.leftLabel, content.leftLabel],
@@ -266,7 +233,6 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
     ["bubbleLarge", c.bubbleLarge, content.bubbles?.[0]],
     ["bubbleSmall", c.bubbleSmall, content.bubbles?.[1]],
     ["code", c.code, content.code],
-    ["diagram", c.diagram, content.diagram],
   ];
   // 1段の置き方は body、2段の置き方は left に、同じ bullets を書く
   const lists: [BoxKey, TextBox | undefined, string[] | undefined][] = [

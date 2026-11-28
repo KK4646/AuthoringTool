@@ -1,5 +1,5 @@
 import type { Tab } from "@/components/BottomTabBar";
-import { DeckIcon, DiagramIcon, EditIcon, HistoryIcon, ClientIcon, SlidesIcon, TemplateIcon } from "@/components/TabIcons";
+import { DeckIcon, EditIcon, HistoryIcon, ClientIcon, SlidesIcon, TemplateIcon } from "@/components/TabIcons";
 
 /** このアプリのタブ一覧。見た目と動きは共通の BottomTabBar が持つ */
 const BASE_TABS: Tab[] = [
@@ -10,9 +10,8 @@ const BASE_TABS: Tab[] = [
   { href: "/templates", label: "テンプレート", Icon: TemplateIcon },
 ];
 
-// 開発中だけ出す確認用のタブ（API を使わずに、図解と資料全体の見た目を確かめるページ）。本番には出さない
+// 開発中だけ出す確認用のタブ（API を使わずに、資料全体の見た目を確かめるページ）。本番には出さない
 const DEV_TABS: Tab[] = [
-  { href: "/dev/diagrams", label: "図解の確認", Icon: DiagramIcon },
   { href: "/dev/deck", label: "資料の確認", Icon: DeckIcon },
 ];
 

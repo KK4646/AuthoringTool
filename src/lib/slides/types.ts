@@ -18,10 +18,6 @@ export const SLIDE_LAYOUTS = [
   "content-with-caption",
   "bubbles",
   "code",
-  "diagram",
-  "diagram-full",
-  "content-diagram",
-  "content-code-diagram",
 ] as const;
 export type SlideLayout = (typeof SLIDE_LAYOUTS)[number];
 
@@ -35,11 +31,24 @@ export const SLIDE_LAYOUT_LABELS: Record<SlideLayout, string> = {
   "content-with-caption": "タイトル付きのコンテンツ",
   bubbles: "吹き出しコンテンツ",
   code: "コード",
-  diagram: "図解",
-  "diagram-full": "図解（全画面）",
-  "content-diagram": "箇条書き＋図解",
-  "content-code-diagram": "箇条書き＋コード＋図解",
 };
+
+// 図解は 2026-11-28 に廃止した。図解の置き方で保存された古い履歴は、読むときに図を外し、
+// 文字だけの置き方に読み替える（保存されたデータは書き換えない）。コード＋図解はコード、それ以外は1つのコンテンツ、
+// 箇条書きも無い全画面の図はタイトルのみにする
+const LEGACY_DIAGRAM_LAYOUTS: Record<string, (raw: Record<string, unknown>) => string> = {
+  "content-code-diagram": () => "code",
+  diagram: () => "content",
+  "content-diagram": () => "content",
+  "diagram-full": (raw) => (Array.isArray(raw.bullets) && raw.bullets.length > 0 ? "content" : "title-only"),
+};
+function withoutDiagram(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const { diagram: _diagram, ...rest } = raw as Record<string, unknown>;
+  void _diagram;
+  const legacy = typeof rest.layout === "string" ? LEGACY_DIAGRAM_LAYOUTS[rest.layout] : undefined;
+  return legacy ? { ...rest, layout: legacy(rest) } : rest;
+}
 
 // 本文スライド1枚分の項目。layout が無ければ「1つのコンテンツ」（それより前の履歴には無い）。
 // bullets は1段の箇条書き、2段の置き方では左の段。置き方で使わない項目は持っていても描かない
@@ -55,19 +64,21 @@ const slideFields = {
   caption: z.string().optional(), // タイトル付きのコンテンツの左の説明文
   bubbles: z.array(z.string()).optional(), // 吹き出しの文（[大きい吹き出し, 小さい吹き出し]）
   code: z.string().optional(), // コードの置き方のコード（改行・字下げをそのまま保つ）
-  diagram: z.string().optional(), // 図解の置き方の Mermaid の記法（描いた画像は diagram.ts の置き場所に保存する）
 };
 
 // 小項目1つ分のスライド内容（本文スライド1枚）
-export const SubsectionSchema = z.object(slideFields);
+export const SubsectionSchema = z.preprocess(withoutDiagram, z.object(slideFields));
 
 // 中項目1つ分のスライド内容。
 // 小項目があれば中項目は区切りのスライドになり、小項目ごとに本文スライドを作る（bullets / sources は空）。
 // 小項目が無ければ今までどおり中項目1枚。subsections は後から足した項目なので、古い履歴には無い
-export const SectionSchema = z.object({
-  ...slideFields,
-  subsections: z.array(SubsectionSchema).optional(),
-});
+export const SectionSchema = z.preprocess(
+  withoutDiagram,
+  z.object({
+    ...slideFields,
+    subsections: z.array(SubsectionSchema).optional(),
+  }),
+);
 
 // スライド全体。出典はスライドごとに分けず、全体で1つの一覧として持つ（2026-10-08 から）。
 // それより前の履歴は中項目・小項目の sources に出典を持つので、読むときは allSources で合わせる

@@ -52,7 +52,7 @@ describe("自由編集用のスライド", () => {
     expect(items.at(-1)).toMatchObject({ kind: "image", path: "u/x.png", box: { x: 6, y: 1, w: 2, h: 2 } });
 
     const png = "image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
-    const buffer = await buildPptxFromSlides("t", slides, new Map(), new Map([["u/x.png", png]]));
+    const buffer = await buildPptxFromSlides("t", slides, new Map([["u/x.png", png]]));
     const names = buffer.toString("latin1");
     expect(names).toContain("ppt/slides/slide1.xml");
     expect(names).toMatch(/ppt\/media\/image/); // 画像が入っている

@@ -3,7 +3,6 @@
 import { breaksOf, splitRunsAt } from "@/lib/slides/wrap";
 import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { DiagramBox } from "@/components/DiagramBox";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import type { TextBox } from "@/lib/slides/layout";
 import type { Frame, RenderedSlide, SlideItem } from "@/lib/slides/render";
@@ -230,7 +229,7 @@ function ImageBox({ item }: { item: Extract<SlideItem, { kind: "image" }> }) {
 export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
   if (item.kind === "shape") return <ShapeBox item={item} />;
   if (item.kind === "image") return <ImageBox item={item} />;
-  // 箇条書き＋コード＋図解の黒い下地。中身は無い（編集もしない）
+  // 黒い下地（古い自由編集のスライドにだけある。中身は無い・編集もしない）
   if (item.kind === "text" && item.key === "panel") return <div style={boxStyle(item.box)} />;
   const editable = editing
     ? {
@@ -240,10 +239,6 @@ export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
         className: "outline-dashed outline-1 outline-white/60 focus:outline-white",
       }
     : {};
-  // 図解の図。編集中は記法を文字のまま直せるようにする
-  if (item.kind === "text" && item.key === "diagram" && !editing) {
-    return <DiagramBox code={item.text} box={item.box} style={boxStyle(item.box)} />;
-  }
   // コード。行番号を付けてエディタ風に色分けする。編集中は文字のまま直せるようにする
   if (item.kind === "text" && item.key === "code" && !editing) {
     return (

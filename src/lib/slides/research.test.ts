@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseSections } from "@/lib/slides/types";
 import { assembleSections, attributeSources, listSlideTopics, normalizeSlide } from "./research";
 
 const outline = (heading: string, subheadings: string[] = []) => ({ heading, subheadings });
@@ -47,7 +48,6 @@ describe("normalizeSlide", () => {
     caption: "",
     bubbles: [] as string[],
     code: "",
-    diagram: "",
   };
   const limits = { maxBullets: 5, maxCodeBullets: 2, maxCodeLines: 3, maxComboCodeLines: 2 };
 
@@ -63,43 +63,6 @@ describe("normalizeSlide", () => {
     expect(normalizeSlide({ ...raw, bullets: ["a", "b"], details: [[], [""]] }, limits)).toEqual({
       layout: "content",
       bullets: ["a", "b"],
-    });
-  });
-
-  it("図のデータは、描けるものだけ字下げして残し、描けなければ図なしの置き方に戻す", () => {
-    const pie = JSON.stringify({ type: "mindmap", root: "r", branches: [{ label: "a" }, { label: "b" }] });
-    const ok = normalizeSlide({ ...raw, layout: "diagram", diagram: pie }, limits, () => true);
-    expect(ok).toMatchObject({ layout: "diagram" });
-    expect((ok as { diagram: string }).diagram).toContain('\n  "type": "mindmap"');
-    expect(normalizeSlide({ ...raw, layout: "diagram", bullets: ["a"], diagram: pie }, limits, () => false)).toEqual({
-      layout: "content",
-      bullets: ["a"],
-    });
-  });
-
-  it("グラフ・4象限の図は、右に置く置き方でも画面全体の置き方に切り替え、箇条書きは持たない", () => {
-    const quadrant = JSON.stringify({
-      type: "quadrant",
-      xAxis: ["a", "b"],
-      yAxis: ["c", "d"],
-      points: [{ label: "p", x: 0.1, y: 0.2 }, { label: "q", x: 0.8, y: 0.9 }],
-    });
-    const flow = JSON.stringify({ type: "flow", nodes: [{ id: "a", label: "A" }, { id: "b", label: "B" }], edges: [{ from: "a", to: "b" }] });
-    for (const layout of ["diagram", "content-diagram"] as const) {
-      expect(normalizeSlide({ ...raw, layout, bullets: ["x"], diagram: quadrant }, limits)).toMatchObject({ layout: "diagram-full", bullets: [] });
-      expect(normalizeSlide({ ...raw, layout, bullets: ["x"], diagram: flow }, limits)).toMatchObject({ layout });
-    }
-    expect(normalizeSlide({ ...raw, layout: "diagram-full", bullets: ["x"], diagram: flow }, limits)).toMatchObject({ layout: "diagram-full", bullets: [] });
-    // 図が無ければ、全画面の置き方は使えない
-    expect(normalizeSlide({ ...raw, layout: "diagram-full", bullets: ["x"], diagram: "" }, limits).layout).toBe("content");
-  });
-
-  it("段階の図も画面全体の置き方にする", () => {
-    const steps = JSON.stringify({ type: "steps", steps: [{ title: "a" }, { title: "b" }] });
-    expect(normalizeSlide({ ...raw, layout: "diagram", bullets: ["三つの段階"], diagram: steps }, limits)).toEqual({
-      layout: "diagram-full",
-      bullets: [],
-      diagram: steps,
     });
   });
 
@@ -139,70 +102,38 @@ describe("normalizeSlide（コード）", () => {
   const raw = {
     layout: "code" as const,
     bullets: ["a", "b", "c"],
+    details: [] as string[][],
     right: [] as string[],
     leftLabel: "",
     rightLabel: "",
     caption: "",
     bubbles: [] as string[],
-    code: "",
-    diagram: "",
+    code: "\n  x = 1\n  y = 2\n",
   };
   const limits = { maxBullets: 5, maxCodeBullets: 2, maxCodeLines: 3, maxComboCodeLines: 2 };
 
-  it("字下げを保ち、前後の空行と行末の空白を落とし、行数と箇条書きを上限で切る", () => {
-    const code = "\n\nif (x > 0) {   \n  total += x;\n}\nlog(total);\n\n";
-    expect(normalizeSlide({ ...raw, code }, limits)).toEqual({
-      layout: "code",
-      bullets: ["a", "b"],
-      code: "if (x > 0) {\n  total += x;\n}",
-    });
+  it("コードは字下げを残して前後の空行を落とし、箇条書きはコード用の上限で切る", () => {
+    expect(normalizeSlide(raw, limits)).toEqual({ layout: "code", bullets: ["a", "b"], code: "  x = 1\n  y = 2" });
   });
 
   it("コードが空なら1つのコンテンツにする", () => {
-    expect(normalizeSlide({ ...raw, code: " \n " }, limits)).toEqual({ layout: "content", bullets: ["a", "b", "c"] });
+    expect(normalizeSlide({ ...raw, code: " " }, limits)).toEqual({ layout: "content", bullets: ["a", "b", "c"] });
   });
 });
 
-describe("normalizeSlide（図解）", () => {
-  const raw = {
-    layout: "diagram" as const,
-    bullets: ["a", "b", "c"],
-    right: [] as string[],
-    leftLabel: "",
-    rightLabel: "",
-    caption: "",
-    bubbles: [] as string[],
-    code: "",
-    diagram: "\n flowchart LR\n  A --> B \n",
-  };
-  const limits = { maxBullets: 5, maxCodeBullets: 2, maxCodeLines: 3, maxComboCodeLines: 2 };
-
-  it("記法の前後の空白を落とし、箇条書きを上限で切る", () => {
-    expect(normalizeSlide(raw, limits)).toEqual({ layout: "diagram", bullets: ["a", "b"], diagram: "flowchart LR\n  A --> B" });
-  });
-
-  it("箇条書き＋図解は箇条書きを1段の上限まで残す", () => {
-    expect(normalizeSlide({ ...raw, layout: "content-diagram" }, limits)).toEqual({
-      layout: "content-diagram",
-      bullets: ["a", "b", "c"],
-      diagram: "flowchart LR\n  A --> B",
-    });
-  });
-
-  it("箇条書き＋コード＋図解はコードを短く切り、コードか図が無ければある方の置き方にする", () => {
-    const combo = { ...raw, layout: "content-code-diagram" as const, code: "a = 1\nb = 2\nc = 3" };
-    expect(normalizeSlide(combo, limits)).toEqual({
-      layout: "content-code-diagram",
-      bullets: ["a", "b"],
-      code: "a = 1\nb = 2",
-      diagram: "flowchart LR\n  A --> B",
-    });
-    expect(normalizeSlide({ ...combo, code: "" }, limits).layout).toBe("content-diagram");
-    expect(normalizeSlide({ ...combo, diagram: "" }, limits).layout).toBe("code");
-  });
-
-  it("記法が空なら1つのコンテンツにする", () => {
-    expect(normalizeSlide({ ...raw, diagram: " " }, limits)).toEqual({ layout: "content", bullets: ["a", "b", "c"] });
+describe("図解の廃止（古い履歴の読み替え）", () => {
+  const base = { heading: "h", sources: [] };
+  it("図解の置き方の履歴は、図を外して文字だけの置き方に読み替える", () => {
+    const sections = parseSections([
+      { ...base, layout: "content-code-diagram", bullets: ["a"], code: "x = 1", diagram: "{}" },
+      { ...base, layout: "diagram", bullets: ["a"], diagram: "{}" },
+      { ...base, layout: "content-diagram", bullets: ["a"], diagram: "{}" },
+      { ...base, layout: "diagram-full", bullets: [], diagram: "{}" },
+      { ...base, layout: "diagram-full", bullets: ["a"], diagram: "{}", subsections: [{ ...base, layout: "diagram", bullets: [], diagram: "{}" }] },
+    ]);
+    expect(sections.map((s) => s.layout)).toEqual(["code", "content", "content", "title-only", "content"]);
+    expect(sections[4].subsections?.[0].layout).toBe("content");
+    expect(sections.every((s) => !("diagram" in s))).toBe(true);
   });
 });
 

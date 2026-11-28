@@ -1,25 +1,20 @@
-import { SAMPLES } from "@/lib/diagram/samples";
-import { diagramItems, diagramItemsOf } from "@/lib/slides/diagram";
-import { toRenderedSlides, type FreeSlide } from "@/lib/slides/elements";
-import type { Layout, TextBox } from "@/lib/slides/layout";
+import type { FreeSlide } from "@/lib/slides/elements";
+import type { Layout } from "@/lib/slides/layout";
 import type { Deck } from "@/lib/slides/types";
 
 // サーバーで pptx を作ってもらい、ブラウザでダウンロードさせる。失敗したらエラーを投げる。
-// layout を渡すと、先に図解を PNG にして保存し終えてから作る（図が画像で入る）
+// layout は以前、図解を先に画像にするために使っていた（図解は 2026-11-28 に廃止。呼び出し側の互換のため受け取るだけ）
 export async function downloadPptx(deck: Deck, layout?: Layout): Promise<void> {
-  await requestPptx(deck.title, deck, layout ? diagramItems(deck, layout) : []);
+  void layout;
+  await requestPptx(deck.title, deck);
 }
 
-// 自由編集用のスライドからダウンロードする。図解は同じく先に PNG にして保存してから作る
+// 自由編集用のスライドからダウンロードする
 export async function downloadFreePptx(title: string, slides: FreeSlide[]): Promise<void> {
-  await requestPptx(title, { title, slides }, diagramItemsOf(toRenderedSlides(slides)));
+  await requestPptx(title, { title, slides });
 }
 
-async function requestPptx(title: string, body: object, diagrams: { code: string; box: TextBox }[]): Promise<void> {
-  if (diagrams.length > 0) {
-    const { saveDiagrams } = await import("@/components/DiagramBox");
-    await saveDiagrams(diagrams);
-  }
+async function requestPptx(title: string, body: object): Promise<void> {
   const res = await fetch("/api/pptx", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -107,28 +102,6 @@ export const SAMPLE_DECK: Deck = {
         "}",
         "console.log(total);",
       ].join("\n"),
-      sources: [],
-    },
-    {
-      heading: "図解：見出し",
-      layout: "diagram",
-      bullets: ["図の短い説明"],
-      diagram: JSON.stringify(SAMPLES.flow, null, 2),
-      sources: [],
-    },
-    {
-      heading: "箇条書き＋図解：見出し",
-      layout: "content-diagram",
-      bullets: ["左の段の1項目目", "左の段の2項目目。少し長めの文です", "左の段の3項目目"],
-      diagram: JSON.stringify(SAMPLES.timeline, null, 2),
-      sources: [],
-    },
-    {
-      heading: "箇条書き＋コード＋図解：見出し",
-      layout: "content-code-diagram",
-      bullets: ["文字列を整数に変換", "計算して文字列に戻す"],
-      code: 'n = int("42")\nn = n + 1\ns = str(n)',
-      diagram: JSON.stringify(SAMPLES.flow, null, 2),
       sources: [],
     },
     {

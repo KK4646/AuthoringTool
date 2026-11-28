@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import PptxGenJS from "pptxgenjs";
-import { diagramKey } from "@/lib/slides/diagram";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
 import { breaksOf, splitRunsAt } from "@/lib/slides/wrap";
@@ -74,8 +73,6 @@ function listLines(lines: string[], bullet: boolean, fontSize: number, boxW: num
   });
 }
 
-// 図解（diagram.ts の diagramKey）→ 保存済みの PNG（pptxgenjs の data の形 "image/png;base64,…"）。無い図は記法の文字のまま入れる
-export type DiagramImages = Map<string, string>;
 // 自由編集で足した画像（images.ts のキー → "image/png;base64,…"）
 export type PlacedImages = Map<string, string>;
 
@@ -115,24 +112,22 @@ function addShape(pptx: PptxGenJS, slide: Slide, item: Extract<SlideItem, { kind
   });
 }
 
-export async function buildPptx(deck: Deck, diagramImages: DiagramImages = new Map()): Promise<Buffer> {
-  return buildPptxFromRendered(deck.title, renderDeck(deck, loadLayout()), diagramImages);
+export async function buildPptx(deck: Deck): Promise<Buffer> {
+  return buildPptxFromRendered(deck.title, renderDeck(deck, loadLayout()));
 }
 
 // 自由編集用のスライド（elements.ts）から作る。見た目は buildPptx と同じ
 export async function buildPptxFromSlides(
   title: string,
   slides: FreeSlide[],
-  diagramImages: DiagramImages = new Map(),
   placedImages: PlacedImages = new Map(),
 ): Promise<Buffer> {
-  return buildPptxFromRendered(title, toRenderedSlides(slides), diagramImages, placedImages);
+  return buildPptxFromRendered(title, toRenderedSlides(slides), placedImages);
 }
 
 async function buildPptxFromRendered(
   title: string,
   rendered: RenderedSlide[],
-  diagramImages: DiagramImages,
   placedImages: PlacedImages = new Map(),
 ): Promise<Buffer> {
   const font = loadLayout().fontFace;
@@ -153,9 +148,7 @@ async function buildPptxFromRendered(
         if (data) slide.addImage({ data, x: item.box.x, y: item.box.y, w: item.box.w, h: item.box.h });
         continue;
       }
-      const image = item.kind === "text" && item.key === "diagram" ? diagramImages.get(diagramKey(item.text, item.box)) : undefined;
-      if (image) slide.addImage({ data: image, x: item.box.x, y: item.box.y, w: item.box.w, h: item.box.h });
-      else if (item.kind === "text" && item.key === "code") slide.addText(codeText(item.text), boxOptions(item.box, font));
+      if (item.kind === "text" && item.key === "code") slide.addText(codeText(item.text), boxOptions(item.box, font));
       else if (item.kind === "text") slide.addText(runs(item.text, {}, {}, breaksOf(item.text, item.box.w - 0.3, item.box.fontSize)), boxOptions(item.box, font));
       else slide.addText(listLines(item.lines, item.bullet, item.box.fontSize, item.box.w), boxOptions(item.box, font));
     }

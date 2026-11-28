@@ -35,7 +35,6 @@ export const ROLES = [
   "bubbleLarge",
   "bubbleSmall",
   "code",
-  "diagram",
   "panel",
   "title",
   "subtitle",
@@ -46,7 +45,7 @@ export type Role = (typeof ROLES)[number];
 const geometry = { id: z.string(), x: z.number(), y: z.number(), w: z.number(), h: z.number() };
 
 export const ElementSchema = z.discriminatedUnion("type", [
-  // 1つの文（コード・図解の記法もここ。役割が code / diagram）
+  // 1つの文（コードもここ。役割が code）
   z.object({ ...geometry, type: z.literal("text"), role: z.enum(ROLES), text: z.string(), style: ElementStyleSchema }),
   // 箇条書き（1要素が1項目。bullet が false なら点なし）
   z.object({
@@ -77,12 +76,21 @@ export const ElementSchema = z.discriminatedUnion("type", [
 ]);
 export type SlideElement = z.infer<typeof ElementSchema>;
 
-export const FreeSlideSchema = z.object({
-  id: z.string(),
-  background: z.string(), // public/ からの相対パス
-  backgroundColor: z.string(),
-  elements: z.array(ElementSchema),
-});
+// 図解は 2026-11-28 に廃止した。古い自由編集のスライドにある図解の要素（役割 diagram）は、読むときに外す
+const withoutDiagramElements = (raw: unknown) =>
+  raw && typeof raw === "object" && Array.isArray((raw as { elements?: unknown }).elements)
+    ? { ...raw, elements: (raw as { elements: { role?: string }[] }).elements.filter((el) => el?.role !== "diagram") }
+    : raw;
+
+export const FreeSlideSchema = z.preprocess(
+  withoutDiagramElements,
+  z.object({
+    id: z.string(),
+    background: z.string(), // public/ からの相対パス
+    backgroundColor: z.string(),
+    elements: z.array(ElementSchema),
+  }),
+);
 export type FreeSlide = z.infer<typeof FreeSlideSchema>;
 
 // DB の slides (jsonb) を検証して読む。形が崩れていたら null（呼び出し側は sections から作り直す）

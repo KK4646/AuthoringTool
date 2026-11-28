@@ -1,26 +1,7 @@
 import type { TextBox } from "./layout";
 import { describe, expect, it } from "vitest";
 import { loadLayout } from "@/lib/slides/layout";
-import { contentSlideItems, flexDiagramLayout } from "@/lib/slides/render";
-
-describe("flexDiagramLayout", () => {
-  const c = loadLayout().layouts.diagram;
-  const slide = (bullets: string[]) => ({ heading: "h", bullets, sources: [], layout: "diagram" as const, diagram: "x" });
-
-  it("短い文なら左の段を狭め、図を広げる。長い文なら左を広げる", () => {
-    const short = flexDiagramLayout(c, slide(["短い"]));
-    const long = flexDiagramLayout(c, slide(["文字列の数を整数に変換して計算する（全角二十文字）"]));
-    expect(short.body!.w).toBe(3.0);
-    expect(long.body!.w).toBeGreaterThan(short.body!.w);
-    expect(long.diagram!.w).toBeLessThan(short.diagram!.w);
-    // 図の右端はそろう
-    expect(short.diagram!.x + short.diagram!.w).toBeCloseTo(long.diagram!.x + long.diagram!.w);
-  });
-
-  it("左の段は7インチより広げない", () => {
-    expect(flexDiagramLayout(c, slide(["あ".repeat(60)])).body!.w).toBe(7.0);
-  });
-});
+import { contentSlideItems } from "@/lib/slides/render";
 
 describe("contentSlideItems（文字の大きさの調整）", () => {
   const layout = loadLayout();
@@ -40,35 +21,6 @@ describe("contentSlideItems（文字の大きさの調整）", () => {
     const code = items.find((i) => i.key === "code")!.box;
     expect(code.y).toBeLessThan(c.code!.y);
     expect(code.h).toBeLessThan(c.code!.h);
-  });
-});
-
-describe("箇条書き＋コード＋図解（左に箇条書きとコード、右半分に図）", () => {
-  const layout = loadLayout();
-  const content = {
-    heading: "h",
-    layout: "content-code-diagram" as const,
-    bullets: ["とても長い箇条書きの文で、左の段をどこまで広げようとしても広がらない例です"],
-    code: "a = 1\nb = 2",
-    diagram: "{}",
-    sources: [],
-  };
-  const items = contentSlideItems(layout.layouts["content-code-diagram"], content);
-  const get = (key: string) => items.find((i) => i.key === key)!.box as TextBox;
-
-  it("コードの黒背景は、左の段のコードの枠だけ（右へ伸ばさず、図をその中に入れない）", () => {
-    expect(items.some((i) => i.key === "panel")).toBe(false);
-    const code = get("code");
-    expect(code.fill).toBe("1E1E1E");
-    expect(code.x + code.w).toBeLessThanOrEqual(get("diagram").x);
-  });
-
-  it("図は右半分に大きく置く（箇条書きの長さで狭めない）", () => {
-    const diagram = get("diagram");
-    expect(diagram.x).toBeGreaterThan(5.5);
-    expect(diagram.w).toBeGreaterThan(6);
-    expect(diagram.h).toBeGreaterThan(5);
-    expect(diagram.x + diagram.w).toBeLessThanOrEqual(12.6);
   });
 });
 
@@ -122,12 +74,5 @@ describe("全ての置き方の設定（config/layout.json）", () => {
     const { SLIDE_LAYOUTS } = await import("@/lib/slides/types");
     const layouts = loadLayout().layouts;
     for (const key of SLIDE_LAYOUTS) expect(layouts[key], key).toBeDefined();
-  });
-
-  it("図解（全画面）は、見出しと画面全体の図だけを描く", () => {
-    const c = loadLayout().layouts["diagram-full"];
-    const items = contentSlideItems(c, { heading: "h", bullets: ["使わない"], sources: [], layout: "diagram-full", diagram: "{}" });
-    expect(items.map((i) => i.key).sort()).toEqual(["diagram", "heading"]);
-    expect(items.find((i) => i.key === "diagram")!.box.w).toBeGreaterThan(11);
   });
 });

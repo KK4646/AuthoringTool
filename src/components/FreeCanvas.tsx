@@ -33,8 +33,7 @@ const HANDLE_POS: Record<Handle, { left: string; top: string; cursor: string }> 
 /**
  * 自由編集のスライド1枚。下にプレビュー（SlidePreview）、その上に要素ごとの当たり判定の枠を重ねる。
  * 枠をドラッグで動かし、角・辺をドラッグで大きさを変える（離したときに onChangeRect で1回だけ確定する）。
- * ダブルクリックで文字を直す。直している要素と動かしている要素は、下のプレビューから外して上の層で描く
- * （図解は動かしている間は描き直さず、枠だけ動かす）。
+ * ダブルクリックで文字を直す。直している要素と動かしている要素は、下のプレビューから外して上の層で描く。
  */
 export function FreeCanvas({
   slide,
@@ -117,7 +116,7 @@ export function FreeCanvas({
         {floatingItems.map((item) => (
           <Box
             key={item.key}
-            item={item.key === "diagram" && !editingId ? { ...item, kind: "text", text: "図" } : item}
+            item={item}
             editing={floating.some((el) => el.id === editingId)}
           />
         ))}

@@ -41,15 +41,10 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
   保存の形は `bullets: string[]` のままで、説明行だけ行頭にタブを付ける。列は足さない。扱うときは必ず
   `src/lib/slides/nesting.ts` を通す（`isSub` / `lineText`）。枠に収まらないときは `render.ts` が文字を小さくする（11pt まで）。
   上限は `config/layout.json` の `maxHeadings` / `maxHeadingChars` / `maxDetails` / `maxDetailChars`。ほかの置き方は平らなまま
-- 図解の見た目・文字・置き方の規則は `src/lib/diagram/DESIGN.md` が正典。**図解を直す前に必ず読む**（同じ指示を二度させないため）
-- 図解（`diagram`）は、データ（JSON）で持つ。AI は座標を書かず、種類ごとの決まった形のデータだけを返し、座標は `src/lib/diagram/` が
-  決まった計算で出して SVG にする（2026-11-05）。種類は flow（流れ図・相関図・帯つき）・mindmap・timeline・sequence・steps・pie・bar・line・quadrant・cycle・matrix・stats・funnel・venn。
-  cycle/matrix/stats/funnel/venn は HTML 版だけ（`HTML_ONLY_TYPES`。SVG 版・サーバーの描画検査は持たず、データの形だけ確かめる）。
-  データの形は `spec.ts` が正本。描いたあとに崩れ（文字のはみ出し・重なり）を検査し、読めない大きさになる図は失敗にする。
-  画面では HTML+CSS の箱をブラウザで並べて測る版（`src/lib/diagram/html/`、全種類）で描き、収まらなければ文字を小さくし、それでも駄目なら
-  計算で描く SVG 版（`render.ts`）に任せる。HTML 版は `<svg><foreignObject>` に入れて SVG 文字列にし、PNG もそれから作る（`lang="ja"` と
-  `word-break: auto-phrase` で句のまとまりで折り返す。Chrome 系のみ）。サーバーとテストには DOM が無いので、AI の返したデータは
-  `normalizeSlide` が SVG 版で描けるか確かめ、描けなければ図なしの置き方に戻す。`{` で始まらない記法は古い履歴の Mermaid として今までどおり描く
+- **図解は 2026-11-28 に廃止した**（ユーザーの決定）。AI は図解の置き方を作らない。図解の置き方で保存された古い履歴は、
+  読むときに図を外して文字だけの置き方に読み替える（`types.ts` の `withoutDiagram`。コード＋図解はコード、ほかは1つのコンテンツ、
+  箇条書きも無い全画面の図はタイトルのみ）。保存されたデータは書き換えない。自由編集の図解の要素も読むときに外す。
+  Storage のバケット `slideapp-diagrams`（0120）は残すが使わない
 - スライドの「枠と中身」は `renderDeck()`（`src/lib/slides/render.ts`）が正本。pptx（`pptx.ts`）と詳細画面の
   プレビュー（`SlidePreview`）はどちらもこれを描くので、枠を足すときは render.ts を直す
 

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { FilePenLine, Files, History, LayoutTemplate, Presentation, Building2, Workflow } from "lucide-react";
+import { FilePenLine, Files, History, LayoutTemplate, Presentation, Building2 } from "lucide-react";
 
 // タブと空の状態に使うアイコン。見た目のそろったアイコンセット（Lucide）を使う（2026-11-28 ユーザー指示）。
 // 選択中は線を少し太くする
@@ -20,7 +20,5 @@ export const ClientIcon = wrap(Building2);
 export const HistoryIcon = wrap(History);
 /** 編集タブ */
 export const EditIcon = wrap(FilePenLine);
-/** 図解の確認（開発用） */
-export const DiagramIcon = wrap(Workflow);
 /** 資料の確認（開発用） */
 export const DeckIcon = wrap(Files);
