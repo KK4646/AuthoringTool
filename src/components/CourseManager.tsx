@@ -79,12 +79,13 @@ export function CourseManager({ clients, title = "", single = false }: { clients
             empty="授業はありません"
             adding={addingFor === s.id ? { clientId: s.id, done: () => setAddingFor(null) } : undefined}
           />
-          {/* 授業の追加は表の下に、表と同じ幅で置く（押すと表の一番下に入力の行が出る） */}
+          {/* 授業の追加は表の下に置く（押すと表の一番下に入力の行が出る） */}
           <button
             type="button"
             disabled={addingFor === s.id}
             onClick={() => setAddingFor(s.id)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[var(--border-strong)] py-3 text-sm text-[var(--muted)] transition-[transform,background-color,border-color,color] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent)]/5 hover:text-[var(--accent)] active:scale-[0.99] disabled:opacity-40"
+            // 「＋ クライアントを追加」と同じ見た目のボタン（ユーザーの指示、2026-11-28）
+            className={`w-fit ${primaryButton}`}
           >
             ＋ 授業を追加
           </button>
