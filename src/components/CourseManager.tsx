@@ -109,9 +109,9 @@ function CourseTable({
       <table className="w-full table-fixed border-collapse">
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
           <tr className="border-b border-[var(--border)]">
-            <th className={th}>授業名</th>
-            <th className={`${th} w-36 text-right`}>全回数</th>
-            <th className={`${th} w-[30%]`}>作成済み</th>
+            <th className={`${th} w-72`}>授業名</th>
+            <th className={`${th} w-40 pr-[calc(1rem+2.125rem)] text-right`}>全回数</th>
+            <th className={th}>作成済み</th>
           </tr>
         </thead>
         <tbody>
@@ -207,7 +207,10 @@ function CourseRow({ course }: { course: Course }) {
         <span className="inline-flex justify-end">
           <InlineEditable
             value={course.totalSessions ? String(course.totalSessions) : ""}
-            display={course.totalSessions ? `${course.totalSessions}回` : "—"}
+            display={course.totalSessions ? String(course.totalSessions) : "—"}
+            // 数字は大きく、「回」は小さめにして直す欄の外に付ける（直している間も「回」は残る）
+            className="text-xl font-semibold"
+            suffix={course.totalSessions ? <span className="-ml-1 text-sm text-[var(--muted)]">回</span> : null}
             onSave={(text) => {
               // 数字だけを読む（「20回」と書いても 20）。数字が無ければ変えずに終える
               const n = Number(text.replace(/[^0-9０-９]/g, "").replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10)));

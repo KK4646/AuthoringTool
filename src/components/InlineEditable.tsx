@@ -17,6 +17,7 @@ export function InlineEditable({
   label,
   className = "",
   whileEditing,
+  suffix,
 }: {
   value: string;
   /** 直していないときに見せる文字（無ければ value） */
@@ -27,6 +28,8 @@ export function InlineEditable({
   label: string;
   className?: string;
   whileEditing?: ReactNode;
+  /** 直す文字のすぐ後ろに付ける、直さない文字（例: 全回数の「回」）。直している間もそのまま出す */
+  suffix?: ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
@@ -111,8 +114,10 @@ export function InlineEditable({
           editing ? "-translate-y-0.5 shadow-[0_2px_0_0_var(--accent)]" : ""
         } ${className}`}
       />
+      {suffix}
       {editing ? (
-        whileEditing
+        // 直している間は鉛筆を隠すが、同じ幅の空きを残す（右にそろえた文字がずれないように）
+        (whileEditing ?? <span aria-hidden className="h-7 w-7 shrink-0" />)
       ) : (
         // 鉛筆は枠を付けず、カーソルを乗せたときだけ完全な丸の灰色の背景を出す（ユーザーの指示、2026-11-28。
         // 共通ルール「押せるものはボタンの見た目」の例外として my-apps/CLAUDE.md に書いた）
