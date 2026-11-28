@@ -36,7 +36,7 @@ export function InlineEditable({
     if (!editing && ref.current) ref.current.textContent = shown;
   }, [shown, editing]);
 
-  // 直し始めたら、文字の中にカーソルを入れて全体を選ぶ
+  // 直し始めたら、文字の末尾にカーソルを置く（範囲選択はしない。続けてすぐ打てるように）
   useEffect(() => {
     const el = ref.current;
     if (!editing || !el) return;
@@ -44,6 +44,7 @@ export function InlineEditable({
     el.focus();
     const range = document.createRange();
     range.selectNodeContents(el);
+    range.collapse(false);
     const sel = window.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(range);
@@ -82,16 +83,22 @@ export function InlineEditable({
           }
         }}
         onBlur={() => editing && finish(false)}
-        className={`min-w-[1ch] break-words outline-none ${className}`}
+        // 直している間は、文字の下に下線を引き、少し浮かせて、今ここを入力していると分かるようにする
+        // （下線は影で描いて、文字の位置や行の高さを変えない）
+        className={`min-w-[1ch] break-words outline-none transition-[transform,box-shadow] duration-150 ${
+          editing ? "-translate-y-0.5 shadow-[0_2px_0_0_var(--accent)]" : ""
+        } ${className}`}
       />
       {editing ? (
         whileEditing
       ) : (
+        // 鉛筆は枠を付けず、カーソルを乗せたときだけ完全な丸の灰色の背景を出す（ユーザーの指示、2026-11-28。
+        // 共通ルール「押せるものはボタンの見た目」の例外として my-apps/CLAUDE.md に書いた）
         <button
           type="button"
           onClick={() => setEditing(true)}
           aria-label={`${label}を直す`}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--border)] text-[var(--muted)] transition-[transform,background-color,color,border-color] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent)]/8 hover:text-[var(--accent)] active:scale-90"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[transform,background-color,color] duration-150 hover:bg-gray-200 hover:text-[var(--foreground)] active:scale-90"
         >
           <Pencil size={14} aria-hidden />
         </button>

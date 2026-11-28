@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
 import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -9,7 +8,6 @@ import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { ClientIcon } from "@/components/TabIcons";
 import {
-  deleteCourseAction,
   deleteClientAction,
   saveCourseAction,
   saveClientAction,
@@ -151,10 +149,9 @@ function enterOrEsc(e: React.KeyboardEvent, onEnter: () => void, onEsc: () => vo
 
 /**
  * クライアント名の見出し。右の鉛筆ボタンで、見た目を変えずにその場で名前を直せる（InlineEditable）。
- * 削除は名前を直している間だけ横に出す（取り消せない操作は編集の奥に置く）
+ * Enter で確定、Esc で取り消す
  */
 function ClientHeading({ client }: { client: Client }) {
-  const [confirming, setConfirming] = useState(false);
   const [, startTransition] = useTransition();
 
   function save(next: string) {
@@ -168,55 +165,17 @@ function ClientHeading({ client }: { client: Client }) {
     );
   }
 
-  function remove() {
-    setConfirming(false);
-    startTransition(async () => {
-      const res = await deleteClientAction(client.id);
-      if (res.error) toast.error(res.error);
-      else toast.success(`クライアント「${client.name}」を削除しました`);
-    });
-  }
-
   return (
     <h2 className="mr-auto text-lg font-bold text-[var(--accent)]">
-      <InlineEditable
-        value={client.name}
-        onSave={save}
-        label="クライアント名"
-        whileEditing={<DeleteWhileEditing onClick={() => setConfirming(true)} />}
-      />
-      {confirming && (
-        <ConfirmDialog
-          message={`クライアント「${client.name}」と、その授業${client.courses.length}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
-          onConfirm={remove}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
+      <InlineEditable value={client.name} onSave={save} label="クライアント名" />
     </h2>
   );
 }
 
-// 直している間だけ出す削除のボタン。押しても文字の欄から離れたことにしない（離れると直すのが取り消されて消えるため）
-function DeleteWhileEditing({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      aria-label="削除"
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-red-300 text-red-600 transition-[transform,background-color] duration-150 hover:bg-red-50 active:scale-90"
-    >
-      <Trash2 size={14} aria-hidden />
-    </button>
-  );
-}
-
 /**
- * 授業の1行。授業名と全回数は、右の鉛筆ボタンで見た目を変えずにその場で直せる。
- * 授業の削除は、授業名を直している間だけ横に出す
+ * 授業の1行。授業名と全回数は、右の鉛筆ボタンで見た目を変えずにその場で直せる（Enter で確定、Esc で取り消し）
  */
 function CourseRow({ course }: { course: Course }) {
-  const [confirming, setConfirming] = useState(false);
   const [, startTransition] = useTransition();
 
   // 授業名・全回数のどちらかを変えて保存する（ほかの列は今の値のまま）
@@ -240,31 +199,10 @@ function CourseRow({ course }: { course: Course }) {
     );
   }
 
-  function remove() {
-    setConfirming(false);
-    startTransition(async () => {
-      const res = await deleteCourseAction(course.id);
-      if (res.error) toast.error(res.error);
-      else toast.success(`授業「${course.name}」を削除しました`);
-    });
-  }
-
   return (
     <tr className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
       <td className={`${td} font-medium`}>
-        <InlineEditable
-          value={course.name}
-          onSave={(name) => save({ name })}
-          label="授業名"
-          whileEditing={<DeleteWhileEditing onClick={() => setConfirming(true)} />}
-        />
-        {confirming && (
-          <ConfirmDialog
-            message={`授業「${course.name}」を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
-            onConfirm={remove}
-            onCancel={() => setConfirming(false)}
-          />
-        )}
+        <InlineEditable value={course.name} onSave={(name) => save({ name })} label="授業名" />
       </td>
       <td className={`${td} text-right tabular-nums whitespace-nowrap`}>
         <span className="inline-flex justify-end">
