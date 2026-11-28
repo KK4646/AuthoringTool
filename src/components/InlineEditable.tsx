@@ -18,6 +18,7 @@ export function InlineEditable({
   className = "",
   whileEditing,
   suffix,
+  maxChars,
 }: {
   value: string;
   /** 直していないときに見せる文字（無ければ value） */
@@ -30,10 +31,13 @@ export function InlineEditable({
   whileEditing?: ReactNode;
   /** 直す文字のすぐ後ろに付ける、直さない文字（例: 全回数の「回」）。直している間もそのまま出す */
   suffix?: ReactNode;
+  /** 直していないとき、この文字数を超えた分を「...」で省いて見せる（直している間は全部を出す） */
+  maxChars?: number;
 }) {
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
-  const shown = display ?? value;
+  const full = display ?? value;
+  const shown = maxChars && [...full].length > maxChars ? `${[...full].slice(0, maxChars).join("")}...` : full;
 
   // 文字は React に描かせず、ここで直接入れる（直している間に React が書き換えると、入力中の文字が消えるため）
   useEffect(() => {

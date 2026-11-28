@@ -5,7 +5,8 @@ import type { Database } from "@/lib/database.types";
 // クライアント → 授業 → 回。授業ごとに全回の内容（curriculum）を持ち、回を作るときは
 // その回の範囲・前の回までの要約・次の回の予定を AI に渡して、重複と方向性のずれを防ぐ
 
-export const MAX_NAME = 40;
+// クライアント名は全角20文字まで（ユーザーの指示、2026-11-28）。表示もこの文字数を超えたら「...」で省く
+export const MAX_NAME = 20;
 // 授業名は表で1行に収まるよう全角15文字まで（ユーザーの指示、2026-11-28）
 export const MAX_COURSE_NAME = 15;
 

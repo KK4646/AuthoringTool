@@ -13,7 +13,7 @@ import {
   saveCourseAction,
   saveClientAction,
 } from "@/app/clients/actions";
-import { MAX_COURSE_NAME, type Course, type Client } from "@/lib/slides/courses";
+import { MAX_COURSE_NAME, MAX_NAME, type Course, type Client } from "@/lib/slides/courses";
 import { buttonVariants } from "@/components/ui/button";
 
 const inputClass =
@@ -169,6 +169,7 @@ function ClientNameCell({ client }: { client: Client }) {
   const [, startTransition] = useTransition();
   return (
     <InlineEditable
+      maxChars={MAX_NAME}
       value={client.name}
       label="クライアント名"
       onSave={(next) =>
@@ -261,7 +262,7 @@ function ClientHeading({ client, large = false }: { client: Client; large?: bool
 
   return (
     <h2 className={`mr-auto font-bold ${large ? "text-2xl tracking-tight" : "text-lg text-[var(--accent)]"}`}>
-      <InlineEditable value={client.name} onSave={save} label="クライアント名" />
+      <InlineEditable value={client.name} onSave={save} label="クライアント名" maxChars={MAX_NAME} />
     </h2>
   );
 }
@@ -295,7 +296,7 @@ function CourseRow({ course }: { course: Course }) {
   return (
     <tr className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
       <td className={`${td} whitespace-nowrap font-bold`}>
-        <InlineEditable value={course.name} onSave={(name) => save({ name })} label="授業名" />
+        <InlineEditable value={course.name} onSave={(name) => save({ name })} label="授業名" maxChars={MAX_COURSE_NAME} />
       </td>
       <td className={`${td} text-right tabular-nums whitespace-nowrap`}>
         <span className="inline-flex justify-end">
@@ -402,7 +403,7 @@ function ClientEditor({ client, onClose }: { client?: Client; onClose: () => voi
       <h2 className="font-bold text-[var(--accent)]">{client ? "クライアントを編集" : "クライアントを追加"}</h2>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">クライアント名</span>
-        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="例: 〇〇株式会社" autoFocus />
+        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} placeholder="例: 〇〇株式会社" autoFocus />
       </label>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
