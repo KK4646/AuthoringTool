@@ -77,21 +77,22 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
         <section key={s.id} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <ClientHeading client={s} />
-            <button type="button" className={plainButton} onClick={() => setPanel({ kind: "client", client: s })}>
-              編集
-            </button>
-            <button type="button" className={plainButton} onClick={() => setAddingFor(s.id)}>
-              ＋ 授業を追加
-            </button>
           </div>
-          {panel?.kind === "client" && panel.client?.id === s.id && editor(panel)}
           <CourseTable
             courses={s.courses}
             empty="授業はありません"
-            onAdd={() => setAddingFor(s.id)}
             adding={addingFor === s.id ? { clientId: s.id, done: () => setAddingFor(null) } : undefined}
             onEdit={(c) => setPanel({ kind: "course", clientId: s.id, course: c })}
           />
+          {/* 授業の追加は表の下に、表と同じ幅で置く（押すと表の一番下に入力の行が出る） */}
+          <button
+            type="button"
+            disabled={addingFor === s.id}
+            onClick={() => setAddingFor(s.id)}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[var(--border-strong)] py-3 text-sm text-[var(--muted)] transition-[transform,background-color,border-color,color] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent)]/5 hover:text-[var(--accent)] active:scale-[0.99] disabled:opacity-40"
+          >
+            ＋ 授業を追加
+          </button>
           {panel?.kind === "course" && panel.clientId === s.id && panel.course && editor(panel)}
         </section>
       ))}
@@ -104,14 +105,12 @@ function CourseTable({
   courses,
   empty,
   onEdit,
-  onAdd,
   addClient,
   adding,
 }: {
   courses: Course[];
   empty: string;
   onEdit?: (c: Course) => void;
-  onAdd?: () => void;
   addClient?: () => void;
   // 授業を足している途中なら、表の一番下に入力の行を出す
   adding?: { clientId: string; done: () => void };
@@ -134,8 +133,8 @@ function CourseTable({
                 <EmptyState
                   icon={<ClientIcon active size={28} />}
                   title={empty}
-                  description={onAdd ? "請け負っている授業を足すと、回ごとにスライドを作れます。" : "クライアントを足し、その中に授業を足します。"}
-                  action={onAdd ? { label: "＋ 授業を追加", onClick: onAdd } : addClient ? { label: "＋ クライアントを追加", onClick: addClient } : undefined}
+                  description={addClient ? "クライアントを足し、その中に授業を足します。" : "下の「＋ 授業を追加」で、請け負っている授業を足すと、回ごとにスライドを作れます。"}
+                  action={addClient ? { label: "＋ クライアントを追加", onClick: addClient } : undefined}
                 />
               </td>
             </tr>
@@ -180,7 +179,17 @@ function enterOrEsc(e: React.KeyboardEvent, onEnter: () => void, onEsc: () => vo
 function ClientHeading({ client }: { client: Client }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(client.name);
+  const [confirming, setConfirming] = useState(false);
   const [, startTransition] = useTransition();
+
+  function remove() {
+    setConfirming(false);
+    startTransition(async () => {
+      const res = await deleteClientAction(client.id);
+      if (res.error) toast.error(res.error);
+      else toast.success(`クライアント「${client.name}」を削除しました`);
+    });
+  }
 
   function cancel() {
     setName(client.name);
@@ -203,17 +212,38 @@ function ClientHeading({ client }: { client: Client }) {
     });
   }
 
-  if (editing) {
+  if (editing || confirming) {
     return (
-      <input
-        autoFocus
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => enterOrEsc(e, confirm, cancel)}
-        onBlur={cancel}
-        aria-label="クライアント名"
-        className={`${inputClass} mr-auto max-w-sm text-lg font-bold`}
-      />
+      <div className="mr-auto flex w-full max-w-lg items-center gap-3">
+        <input
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => enterOrEsc(e, confirm, cancel)}
+          onBlur={() => !confirming && cancel()}
+          aria-label="クライアント名"
+          className={`${inputClass} text-lg font-bold`}
+        />
+        {/* 削除は名前を直している間だけ出す（取り消せない操作は編集の奥に置く）。押しても入力欄から離れたことにしない */}
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setConfirming(true)}
+          className={`shrink-0 ${dangerButton}`}
+        >
+          削除
+        </button>
+        {confirming && (
+          <ConfirmDialog
+            message={`クライアント「${client.name}」と、その授業${client.courses.length}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
+            onConfirm={remove}
+            onCancel={() => {
+              setConfirming(false);
+              cancel();
+            }}
+          />
+        )}
+      </div>
     );
   }
   return (
