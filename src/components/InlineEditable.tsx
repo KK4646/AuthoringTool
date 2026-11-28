@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Pencil } from "lucide-react";
 
 /**
@@ -66,8 +67,28 @@ export function InlineEditable({
     });
   }
 
+  // 直している間は、タブの中身（main）の上に半透明の幕をかぶせて、ほかの要素を薄く見せる。直している欄だけ幕の上に出す。
+  // 左の縦タブは main の外なので薄くしない。幕を押すと欄から離れるので取り消しになる（幕の下の別のボタンは押せない）
+  const main = editing && typeof document !== "undefined" ? document.querySelector("main") : null;
+  // 幕を main の大きさに合わせるため、直している間だけ main を位置の基準にする（終わったら元に戻す）
+  useEffect(() => {
+    if (!editing) return;
+    const el = document.querySelector("main");
+    if (!el) return;
+    const before = el.style.position;
+    if (!before) el.style.position = "relative";
+    return () => {
+      el.style.position = before;
+    };
+  }, [editing]);
+
   return (
-    <span className="group inline-flex min-w-0 items-center gap-1.5">
+    <span className={`group inline-flex min-w-0 items-center gap-1.5 ${editing ? "relative z-50" : ""}`}>
+      {main &&
+        createPortal(
+          <div aria-hidden className="animate-in fade-in absolute inset-0 z-40 bg-[var(--background)]/70 duration-150" />,
+          main,
+        )}
       <span
         ref={ref}
         role={editing ? "textbox" : undefined}
@@ -83,9 +104,10 @@ export function InlineEditable({
           }
         }}
         onBlur={() => editing && finish(false)}
-        // 直している間は、文字の下に下線を引き、少し浮かせて、今ここを入力していると分かるようにする
-        // （下線は影で描いて、文字の位置や行の高さを変えない）
-        className={`min-w-[1ch] break-words outline-none transition-[transform,box-shadow] duration-150 ${
+        // 直している間は、文字の下に下線を引き、少し浮かせて、今ここを入力していると分かるようにする。
+        // 下線は文字の左右より少し長くする（左右に余白を足し、同じ分だけ外へずらして文字の位置は変えない）。
+        // 下線は影で描いて、行の高さを変えない
+        className={`-mx-2 min-w-[1ch] break-words px-2 outline-none transition-[transform,box-shadow] duration-150 ${
           editing ? "-translate-y-0.5 shadow-[0_2px_0_0_var(--accent)]" : ""
         } ${className}`}
       />
