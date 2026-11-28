@@ -103,7 +103,7 @@ export function CourseManager({ clients, title = "", single = false }: { clients
 
 /**
  * クライアントタブの最初の画面。クライアントの一覧の表（名前・授業の数・作った資料の数）。
- * 名前は鉛筆でその場で直せる。右端の「開く」で、そのクライアントの授業の表へ行く
+ * 名前を押すとそのクライアントの授業の表へ行き、名前の右の空き（セル）を押すとその場で直せる
  */
 export function ClientList({ clients }: { clients: Client[] }) {
   const [adding, setAdding] = useState(false);
@@ -131,7 +131,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
         <table className={`w-full table-fixed border-collapse ${tableBox}`}>
           <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--background)]">
             <tr className="border-b border-[var(--border)]">
-              {/* 名前の列は20文字＋鉛筆が入る幅に固定し、余った幅は右端の空きの列に回す（名前と数の間を空けすぎない） */}
+              {/* 名前の列は20文字が入る幅に固定し、余った幅は右端の空きの列に回す（名前と数の間を空けすぎない） */}
               <th className="w-12 px-4">
                 <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={clients.length === 0} aria-label="クライアントをすべて選ぶ" />
               </th>
@@ -184,7 +184,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
   );
 }
 
-// 一覧の表のクライアント名。鉛筆でその場で直せる（失敗したときだけ知らせる）
+// 一覧の表のクライアント名。セルを押してその場で直せる（失敗したときだけ知らせる）
 function ClientNameCell({ client }: { client: Client }) {
   const [, startTransition] = useTransition();
   return (
@@ -311,7 +311,7 @@ function CourseTable({
             <th className="w-12 px-4">
               <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={courses.length === 0} aria-label="授業をすべて選ぶ" />
             </th>
-            {/* 授業名は全角15文字まで1行で入る幅（鉛筆の分も含める） */}
+            {/* 授業名は全角15文字まで1行で入る幅 */}
             <th className={`${th} w-80`}>授業名</th>
             <th className={`${th} w-28`}>全回数</th>
             <th className={th}>作成済み</th>
@@ -341,7 +341,7 @@ function CourseTable({
 }
 
 /**
- * クライアント名の見出し。右の鉛筆ボタンで、見た目を変えずにその場で名前を直せる（InlineEditable）。
+ * クライアント名の見出し。名前を押すとその場で直せる（InlineEditable）。
  * Enter で確定、Esc で取り消す
  */
 function ClientHeading({ client, large = false }: { client: Client; large?: boolean }) {
@@ -366,7 +366,7 @@ function ClientHeading({ client, large = false }: { client: Client; large?: bool
 }
 
 /**
- * 授業の1行。授業名と全回数は、右の鉛筆ボタンで見た目を変えずにその場で直せる（Enter で確定、Esc で取り消し）
+ * 授業の1行。授業名と全回数は、押すとその場で直せる（Enter で確定、Esc で取り消し）
  */
 function CourseRow({ course, selected, onToggle }: { course: Course; selected: boolean; onToggle: () => void }) {
   const [, startTransition] = useTransition();

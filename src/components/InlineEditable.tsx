@@ -3,10 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Pencil } from "lucide-react";
 
 /**
- * その場で直せる文字。右の鉛筆ボタンを押すと、見た目を変えずにその文字のまま直せる（白い入力欄や確定ボタンは出さない）。
+ * その場で直せる文字。文字（リンクの欄は文字の外のセル）を押すと、白い箱が浮き出てその場で直せる（白い入力欄や確定ボタンは出さない）。
  * Enter か欄の外を押すと確定、Esc で取り消す。何も入れずに（または同じまま）Enter を押したら、変えずに終える。
  * 日本語の変換を確定する Enter では確定しない。
  * whileEditing は直している間だけ横に出すもの（削除など、取り消せない操作を編集の奥に置くため）
@@ -111,7 +110,11 @@ export function InlineEditable({
 
   return (
     // 後ろに付ける文字（「回」など）があるときは、大きさの違う文字の下端をそろえる（items-baseline）
-    <span className={`group inline-flex min-w-0 ${suffix ? "items-baseline" : "items-center"} gap-1.5 ${editing ? "relative z-50" : ""}`}>
+    // リンクにした欄は、文字の外（セルの残り）を押すと直し始める（文字を押すとページへ移る）
+    <span
+      onClick={(e) => href && !editing && e.target === e.currentTarget && setEditing(true)}
+      className={`group inline-flex min-w-0 ${suffix ? "items-baseline" : "items-center"} gap-1.5 ${href ? "w-full cursor-text" : ""} ${editing ? "relative z-50" : ""}`}
+    >
       {main &&
         createPortal(
           <div aria-hidden className="animate-in fade-in absolute inset-0 z-40 bg-[var(--background)]/70 duration-150" />,
@@ -138,41 +141,30 @@ export function InlineEditable({
         }}
         // ほかの所を押して欄から離れたときも、Enter と同じく確定する（ユーザーの指示、2026-11-28）。取り消しは Esc だけ
         onBlur={() => editing && finish(true)}
-        // 文字をリンクにする（直していないときだけ）。キーボードでも Enter で移れる
-        {...(href && !editing
-          ? {
-              tabIndex: 0,
-              onClick: () => router.push(href),
-              onKeyDownCapture: (e: React.KeyboardEvent) => e.key === "Enter" && router.push(href),
-            }
+        // 文字をリンクにする（直していないときだけ）。キーボードでも Enter で移れる。
+        // リンクでない欄は、文字を押すとその場で直し始める（鉛筆は廃止。ユーザーの指示、2026-11-28）
+        {...(!editing
+          ? href
+            ? {
+                tabIndex: 0,
+                onClick: () => router.push(href),
+                onKeyDownCapture: (e: React.KeyboardEvent) => e.key === "Enter" && router.push(href),
+              }
+            : { tabIndex: 0, onClick: () => setEditing(true), onKeyDownCapture: (e: React.KeyboardEvent) => e.key === "Enter" && setEditing(true) }
           : {})}
-        // 直している間は少し浮かせて、今ここを入力していると分かるようにする（下線は廃止。ユーザーの指示、2026-11-28）。
-        // リンクにした文字は、カーソルを乗せると黒の下線（影で描く）と少しの浮きで押せることを示す
-        className={`-mr-1 min-w-[1ch] shrink-0 whitespace-nowrap pr-1 outline-none empty:before:text-[var(--muted)] empty:before:content-[attr(data-placeholder)] transition-[transform,box-shadow] duration-150 ${
+        // 直している間は Notion のように、白い箱が影付きで浮き出る（周りの位置は変えない）。
+        // リンクにした文字は、カーソルを乗せると黒の下線（影で描く）と少しの浮きで押せることを示す。
+        // リンクでない文字は、カーソルを乗せると薄い灰色の背景で押せることを示す
+        className={`-mx-1.5 -my-1 min-w-[1ch] shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 outline-none empty:before:text-[var(--muted)] empty:before:content-[attr(data-placeholder)] transition-[transform,box-shadow,background-color] duration-150 ${
           editing
-            ? "-translate-y-0.5"
+            ? "min-w-24 bg-[var(--surface)] shadow-[0_6px_20px_rgba(0,0,0,0.15)] ring-1 ring-[var(--border)]"
             : href
               ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_2px_0_0_var(--foreground)]"
-              : ""
+              : "cursor-text hover:bg-gray-200/60"
         } ${className}`}
       />
-      {/* 後ろに付ける文字も、直している間は同じだけ浮かせて、数字と下端をそろえたままにする */}
-      {suffix && <span className={`transition-transform duration-150 ${editing ? "-translate-y-0.5" : ""}`}>{suffix}</span>}
-      {editing ? (
-        // 直している間は鉛筆を隠すが、同じ幅の空きを残す（右にそろえた文字がずれないように）
-        (whileEditing ?? <span aria-hidden className="h-7 w-7 shrink-0 self-center" />)
-      ) : (
-        // 鉛筆は枠を付けず、カーソルを乗せたときだけ完全な丸の灰色の背景を出す（ユーザーの指示、2026-11-28。
-        // 共通ルール「押せるものはボタンの見た目」の例外として my-apps/CLAUDE.md に書いた）
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          aria-label={`${label}を直す`}
-          className="flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-full text-[var(--muted)] transition-[transform,background-color,color] duration-150 hover:bg-gray-200 hover:text-[var(--foreground)] active:scale-90"
-        >
-          <Pencil size={14} aria-hidden />
-        </button>
-      )}
+      {suffix && <span>{suffix}</span>}
+      {editing && whileEditing}
     </span>
   );
 }
