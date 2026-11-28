@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -73,22 +73,21 @@ export function CourseManager({ clients, title = "", single = false }: { clients
         <section key={s.id} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <ClientHeading client={s} large={single} />
+            {/* 授業の追加は表の右上（見出しの行の右端）に置く。押すと表の一番下に新しい行が出て、そのまま打てる */}
+            <button
+              type="button"
+              disabled={addingFor === s.id}
+              onClick={() => setAddingFor(s.id)}
+              className={primaryButton}
+            >
+              ＋ 授業を追加
+            </button>
           </div>
           <CourseTable
             courses={s.courses}
             empty="授業はありません"
             adding={addingFor === s.id ? { clientId: s.id, done: () => setAddingFor(null) } : undefined}
           />
-          {/* 授業の追加は表の下に置く（押すと表の一番下に入力の行が出る） */}
-          <button
-            type="button"
-            disabled={addingFor === s.id}
-            onClick={() => setAddingFor(s.id)}
-            // 「＋ クライアントを追加」と同じ見た目のボタン（ユーザーの指示、2026-11-28）
-            className={`w-fit ${primaryButton}`}
-          >
-            ＋ 授業を追加
-          </button>
         </section>
       ))}
     </div>
@@ -231,16 +230,6 @@ function CourseTable({
   );
 }
 
-// Enter で確定する（日本語の変換を確定する Enter では確定しない）。Esc で取り消す
-function enterOrEsc(e: React.KeyboardEvent, onEnter: () => void, onEsc: () => void) {
-  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-    e.preventDefault();
-    onEnter();
-  } else if (e.key === "Escape") {
-    onEsc();
-  }
-}
-
 /**
  * クライアント名の見出し。右の鉛筆ボタンで、見た目を変えずにその場で名前を直せる（InlineEditable）。
  * Enter で確定、Esc で取り消す
@@ -323,63 +312,37 @@ function CourseRow({ course }: { course: Course }) {
 }
 
 /**
- * 授業を足すときの、表の一番下の入力の行。授業名を入れて Enter で追加する。
- * 何も入れずに Enter を押すか、Esc を押すか、空のまま欄の外を押したら、何も足さずに閉じる
+ * 授業を足すときの、表の一番下の新しい行。名前を直すときと同じく、入力欄の箱を出さずにその場で打つ（InlineEditable）。
+ * Enter かほかの所を押すと追加、Esc で取り消し。何も入れなければ何も足さずに閉じる
  */
 function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => void }) {
-  const [name, setName] = useState("");
-  const [isPending, startTransition] = useTransition();
-  // Enter・Esc で終えた直後に届く「欄から離れた」を、もう一度の確定として扱わないための印
-  const finished = useRef(false);
+  const [, startTransition] = useTransition();
 
-  function cancel() {
-    if (finished.current) return;
-    finished.current = true;
-    onDone();
-  }
-
-  function confirm() {
-    if (finished.current) return;
-    finished.current = true;
-    const next = name.trim();
-    if (!next) return onDone();
-    startTransition(async () => {
-      const res = await saveCourseAction({
-        clientId,
-        name: next,
-        language: "",
-        totalSessions: null,
-        minutes: null,
-        templateId: null,
-        curriculum: [],
-      });
-      if (res.error) {
-        toast.error(res.error);
-        finished.current = false; // 直してもう一度 Enter できるように
-      } else onDone();
-    });
+  function save(next: string) {
+    return new Promise<boolean>((resolve) =>
+      startTransition(async () => {
+        const res = await saveCourseAction({
+          clientId,
+          name: next,
+          language: "",
+          totalSessions: null,
+          minutes: null,
+          templateId: null,
+          curriculum: [],
+        });
+        if (res.error) toast.error(res.error);
+        onDone();
+        resolve(!res.error);
+      }),
+    );
   }
 
   return (
-    <tr className="animate-in fade-in border-t border-[var(--border)] bg-[var(--accent)]/5 duration-150">
-      <td className={td}>
-        <input
-          autoFocus
-          value={name}
-          disabled={isPending}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => enterOrEsc(e, confirm, cancel)}
-          // ほかの所を押して欄から離れたときも、Enter と同じく確定する（空なら何も足さずに閉じる）
-          onBlur={confirm}
-          maxLength={MAX_COURSE_NAME}
-          placeholder="授業名を入れて Enter"
-          aria-label="新しい授業の名前"
-          className={inputClass}
-        />
+    <tr className="border-t border-[var(--border)]">
+      <td className={`${td} whitespace-nowrap font-bold`}>
+        <InlineEditable value="" startEditing onSave={save} onEnd={onDone} label="新しい授業の名前" placeholder="授業名" />
       </td>
-      <td colSpan={3} className={`${td} text-sm text-[var(--muted)]`}>
-        Enter で追加・Esc で取り消し
-      </td>
+      <td colSpan={2} />
     </tr>
   );
 }

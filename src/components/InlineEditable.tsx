@@ -21,6 +21,9 @@ export function InlineEditable({
   suffix,
   maxChars,
   href,
+  startEditing = false,
+  onEnd,
+  placeholder,
 }: {
   value: string;
   /** 直していないときに見せる文字（無ければ value） */
@@ -37,9 +40,15 @@ export function InlineEditable({
   maxChars?: number;
   /** 直していないとき、文字を押したら移るページ。カーソルを乗せると黒の下線と少しの浮きで、押せることを示す */
   href?: string;
+  /** 最初から入力中の状態で始める（新しく足すときの行で使う） */
+  startEditing?: boolean;
+  /** 保存せずに終えたとき（Esc・空・同じまま）に呼ぶ */
+  onEnd?: () => void;
+  /** 空のときに薄く出す案内 */
+  placeholder?: string;
 }) {
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const ref = useRef<HTMLSpanElement>(null);
   // Enter・Esc で終えた直後に届く「欄から離れた」を、もう一度の確定として扱わないための印
   const finished = useRef(false);
@@ -75,6 +84,7 @@ export function InlineEditable({
     if (!el) return;
     if (!save || !next || next === value) {
       el.textContent = shown; // 変えずに終える
+      onEnd?.();
       return;
     }
     // 確定した文字をすぐ見せ（保存が終わると新しい値で入れ直される）、保存に失敗したら元に戻す
@@ -111,6 +121,7 @@ export function InlineEditable({
         ref={ref}
         role={editing ? "textbox" : href ? "link" : undefined}
         aria-label={label}
+        data-placeholder={placeholder}
         contentEditable={editing}
         // ブラウザのスペルチェックの下線（打った文字ごとに出る）を出さない
         spellCheck={false}
@@ -137,7 +148,7 @@ export function InlineEditable({
           : {})}
         // 直している間は少し浮かせて、今ここを入力していると分かるようにする（下線は廃止。ユーザーの指示、2026-11-28）。
         // リンクにした文字は、カーソルを乗せると黒の下線（影で描く）と少しの浮きで押せることを示す
-        className={`-mr-1 min-w-[1ch] shrink-0 whitespace-nowrap pr-1 outline-none transition-[transform,box-shadow] duration-150 ${
+        className={`-mr-1 min-w-[1ch] shrink-0 whitespace-nowrap pr-1 outline-none empty:before:text-[var(--muted)] empty:before:content-[attr(data-placeholder)] transition-[transform,box-shadow] duration-150 ${
           editing
             ? "-translate-y-0.5"
             : href
