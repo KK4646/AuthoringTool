@@ -17,6 +17,9 @@ import { Modal } from "@/components/Modal";
 import type { School } from "@/lib/slides/courses";
 import { toast } from "sonner";
 import { motion } from "motion/react";
+import { Loader2, Save, Sparkles } from "lucide-react";
+import { OriginalDropdown } from "@/components/OriginalDropdown";
+import { OutlineEditor, type SectionInput, type TextInput } from "@/components/OutlineEditor";
 
 // 選ぶボタン（学校法人・授業・回）。選んでいるものは塗りつぶす
 const chipClass = (active: boolean) =>
@@ -34,11 +37,6 @@ const STAGE_LABELS = {
   save: "3/3 履歴に保存しています。",
 } as const;
 
-// ドラッグ中の状態。scope は並べ替える範囲（"sec" か "sub<中項目の番号>"）、from/over は元と今の位置
-type Drag = { scope: string; id: number; from: number; over: number; dy: number; shift: number };
-type TextInput = { id: number; text: string };
-// 中項目1つ分の入力欄。subs は小項目（任意）
-type SectionInput = TextInput & { subs: TextInput[] };
 
 /**
  * タイトルと中項目（任意で小項目）を入れてリサーチを始めるフォーム。終わったらポップアップを出し、編集タブのその資料へ移る。
@@ -133,149 +131,6 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
       })),
     );
     setProposal(null);
-  }
-
-  // ドラッグで並べ替える。つかんだ項目はカーソルに合わせて動き、ほかの項目は上下に避ける。
-  // 離した位置で順番を確定する（マウスも指も pointer イベントで同じ扱い）
-  const [drag, setDrag] = useState<Drag | null>(null);
-  const dragInfo = useRef<{ rects: { id: number; top: number; height: number }[]; startY: number } | null>(null);
-  const latestDrag = useRef<Drag | null>(null);
-  latestDrag.current = drag;
-
-  function startDrag(e: React.PointerEvent, scope: string, id: number) {
-    e.preventDefault();
-    const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-drag-scope="${scope}"]`));
-    const rects = els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { id: Number(el.dataset.dragId), top: r.top, height: r.height };
-    });
-    const from = rects.findIndex((r) => r.id === id);
-    if (from < 0) return;
-    const gap = rects.length > 1 ? Math.max(0, rects[1].top - (rects[0].top + rects[0].height)) : 0;
-    dragInfo.current = { rects, startY: e.clientY };
-    setDrag({ scope, id, from, over: from, dy: 0, shift: rects[from].height + gap });
-  }
-
-  const dragKey = drag ? `${drag.scope}:${drag.id}` : "";
-  useEffect(() => {
-    if (!dragKey) return;
-    const move = (e: PointerEvent) => {
-      const info = dragInfo.current;
-      if (!info) return;
-      const dy = e.clientY - info.startY;
-      setDrag((d) => {
-        if (!d) return d;
-        const center = info.rects[d.from].top + info.rects[d.from].height / 2 + dy;
-        let over = 0;
-        info.rects.forEach((r, j) => {
-          if (j !== d.from && r.top + r.height / 2 < center) over++;
-        });
-        return { ...d, dy, over };
-      });
-    };
-    const up = () => {
-      const d = latestDrag.current;
-      const info = dragInfo.current;
-      if (d && info && d.over !== d.from) {
-        const toId = info.rects[d.over].id;
-        if (d.scope === "sec") moveSection(d.id, toId);
-        else moveSub(Number(d.scope.slice(3)), d.id, toId);
-      }
-      setDrag(null);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-    };
-  }, [dragKey]);
-
-  // ドラッグ中の見た目。つかんだ項目はカーソルに付いて動き、間を通られた項目は1つ分ずれる
-  function dragStyle(scope: string, id: number, index: number): React.CSSProperties | undefined {
-    if (!drag || drag.scope !== scope) return undefined;
-    if (drag.id === id) {
-      return {
-        transform: `translateY(${drag.dy}px)`,
-        position: "relative",
-        zIndex: 50,
-        background: "var(--background)",
-        boxShadow: "0 6px 20px rgba(0,0,0,0.18)",
-        borderRadius: 8,
-      };
-    }
-    let y = 0;
-    if (drag.from < drag.over && index > drag.from && index <= drag.over) y = -drag.shift;
-    if (drag.from > drag.over && index >= drag.over && index < drag.from) y = drag.shift;
-    return { transform: `translateY(${y}px)`, transition: "transform 150ms ease" };
-  }
-
-  function moveSection(fromId: number, toId: number) {
-    if (fromId === toId) return;
-    setSectionInputs((list) => {
-      const from = list.findIndex((s) => s.id === fromId);
-      const to = list.findIndex((s) => s.id === toId);
-      if (from < 0 || to < 0) return list;
-      const next = [...list];
-      next.splice(to, 0, next.splice(from, 1)[0]);
-      return next;
-    });
-  }
-
-  // 小項目は同じ中項目の中でだけ動かせる
-  function moveSub(sectionId: number, fromId: number, toId: number) {
-    if (fromId === toId) return;
-    setSectionInputs((list) =>
-      list.map((s) => {
-        if (s.id !== sectionId) return s;
-        const from = s.subs.findIndex((x) => x.id === fromId);
-        const to = s.subs.findIndex((x) => x.id === toId);
-        if (from < 0 || to < 0) return s;
-        const subs = [...s.subs];
-        subs.splice(to, 0, subs.splice(from, 1)[0]);
-        return { ...s, subs };
-      }),
-    );
-  }
-
-  function addSection() {
-    setSectionInputs((list) => [...list, { id: nextId.current++, text: "", subs: [] }]);
-  }
-
-  function removeSection(id: number) {
-    setSectionInputs((list) => list.filter((s) => s.id !== id));
-  }
-
-  function updateSection(id: number, text: string) {
-    setSectionInputs((list) => list.map((s) => (s.id === id ? { ...s, text } : s)));
-  }
-
-  function addSub(sectionId: number) {
-    setSectionInputs((list) =>
-      list.map((s) =>
-        s.id === sectionId ? { ...s, subs: [...s.subs, { id: nextId.current++, text: "" }] } : s,
-      ),
-    );
-  }
-
-  function removeSub(sectionId: number, subId: number) {
-    setSectionInputs((list) =>
-      list.map((s) =>
-        s.id === sectionId ? { ...s, subs: s.subs.filter((sub) => sub.id !== subId) } : s,
-      ),
-    );
-  }
-
-  function updateSub(sectionId: number, subId: number, text: string) {
-    setSectionInputs((list) =>
-      list.map((s) =>
-        s.id === sectionId
-          ? { ...s, subs: s.subs.map((sub) => (sub.id === subId ? { ...sub, text } : sub)) }
-          : s,
-      ),
-    );
   }
 
   // テンプレートを選ぶと、中項目・小項目をその内容で置き換える
@@ -624,148 +479,59 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
       ))}
 
       {card(3, <>
-      <div className="flex flex-col gap-2 text-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="font-medium">構成</span>
+      <div className="flex flex-col gap-4 text-sm">
+        {/* 上の1行に、テンプレートから選ぶ・テンプレートに保存・AI の提案をまとめる */}
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--accent)]/5 p-2">
+          {templates.length > 0 && (
+            <div className="w-full sm:w-56">
+              <OriginalDropdown
+                value={templateId}
+                onChange={applyTemplate}
+                options={templates.map((t) => ({ value: t.id, label: t.name }))}
+                placeholder="テンプレートから選ぶ"
+              />
+            </div>
+          )}
           <button
             type="button"
-            className="w-fit rounded-lg border border-[var(--accent)] px-5 py-2 text-sm text-[var(--accent)] transition-transform active:scale-95 disabled:opacity-50"
+            onClick={() => (saving ? setSaving(false) : openSaveTemplate())}
+            disabled={sections.length === 0}
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm transition-[transform,border-color] duration-150 hover:border-[var(--accent)] active:scale-95 disabled:opacity-40"
+          >
+            <Save size={16} aria-hidden />
+            テンプレートに保存
+          </button>
+          <button
+            type="button"
             onClick={handlePropose}
             disabled={proposing || loading}
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--accent)] transition-[transform,background-color] duration-150 hover:bg-[var(--accent)]/8 active:scale-95 disabled:opacity-50 sm:ml-auto"
           >
-            {proposing ? "提案を考えています…" : sections.length > 0 ? "構成の提案をもらう" : "構成を提案してもらう"}
+            {proposing ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
+            {proposing ? "提案を考えています…" : "AI に構成を提案してもらう"}
           </button>
         </div>
-        {templates.length > 0 && (
-          // テンプレートは名前のボタンから選ぶ。押すと中項目・小項目がその内容に置き換わる
-          <div className="flex flex-wrap gap-2">
-            {templates.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => applyTemplate(t.id)}
-                className={`rounded-lg border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
-                  templateId === t.id
-                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
-                    : "border-[var(--border)] hover:border-[var(--accent)]"
-                }`}
-              >
-                {t.name}
-              </button>
-            ))}
-          </div>
-        )}
-        {sectionInputs.map((s, i) => (
-          <div
-            key={s.id}
-            data-drag-scope="sec"
-            data-drag-id={s.id}
-            style={dragStyle("sec", s.id, i)}
-            className="flex flex-col gap-2"
-          >
-            <div className="flex items-center gap-2">
-              {/* つかむ部分。ここをドラッグすると中項目ごと並べ替わる */}
-              <span
-                onPointerDown={(e) => startDrag(e, "sec", s.id)}
-                className="shrink-0 cursor-grab touch-none select-none px-1 text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
-                aria-label={`中項目${i + 1}をドラッグして並べ替え`}
-              >
-                ⠿
-              </span>
-              <span className="w-6 shrink-0 text-right text-[var(--muted)]">{i + 1}.</span>
-              {/* 取り除く「×」は入力欄の枠の中（右端）に置く */}
-              <div className="relative flex-1">
-                <input
-                  className={`${inputClass} pr-10`}
-                  value={s.text}
-                  onChange={(e) => updateSection(s.id, e.target.value)}
-                  placeholder="中項目を入力"
-                />
-                <button
-                  type="button"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md px-2 py-0.5 text-base leading-none text-[var(--muted)] transition-colors hover:text-[var(--foreground)] active:scale-95 disabled:opacity-30"
-                  onClick={() => removeSection(s.id)}
-                  disabled={sectionInputs.length === 1}
-                  aria-label={`中項目${i + 1}を取り除く`}
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-            {s.subs.map((sub, j) => (
-              <div
-                key={sub.id}
-                data-drag-scope={`sub${s.id}`}
-                data-drag-id={sub.id}
-                style={dragStyle(`sub${s.id}`, sub.id, j)}
-                className="ml-8 flex items-center gap-2"
-              >
-                <span
-                  onPointerDown={(e) => startDrag(e, `sub${s.id}`, sub.id)}
-                  className="w-6 shrink-0 cursor-grab touch-none select-none text-center text-lg leading-none text-[var(--muted)] active:cursor-grabbing"
-                  aria-label={`小項目${i + 1}-${j + 1}をドラッグして並べ替え`}
-                >
-                  ⠿
-                </span>
-                <span className="w-8 shrink-0 text-right text-xs text-[var(--muted)]">
-                  {i + 1}-{j + 1}
-                </span>
-                <div className="relative flex-1">
-                  <input
-                    className={`${inputClass} pr-10`}
-                    value={sub.text}
-                    onChange={(e) => updateSub(s.id, sub.id, e.target.value)}
-                    placeholder="小項目を入力"
-                  />
-                  <button
-                    type="button"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md px-2 py-0.5 text-base leading-none text-[var(--muted)] transition-colors hover:text-[var(--foreground)] active:scale-95"
-                    onClick={() => removeSub(s.id, sub.id)}
-                    aria-label={`小項目${i + 1}-${j + 1}を取り除く`}
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-            ))}
-            {/* 小項目の入力欄と左右の端をそろえる（つかむ部分・番号と同じ幅の空きを左に置く） */}
-            <div className="ml-8 flex items-center gap-2">
-              <span className="w-6 shrink-0" />
-              <span className="w-8 shrink-0" />
-              <button
-                type="button"
-                className="h-10 flex-1 rounded-md border border-[var(--border)] text-base leading-none transition-[transform,background-color,border-color] hover:border-[var(--accent)] hover:bg-[var(--accent)]/10 hover:text-[var(--accent)] active:scale-[0.98]"
-                onClick={() => addSub(s.id)}
-              >
-                ＋小項目を追加
-              </button>
-            </div>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="ml-8 rounded-lg border border-[var(--border)] py-2 text-sm transition-transform hover:border-[var(--accent)] active:scale-[0.98]"
-          onClick={addSection}
-        >
-          ＋ 中項目を追加
-        </button>
 
-        {saving ? (
-          <div className="ml-8 flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3">
-            <input
-              className={inputClass}
-              value={templateName}
-              onChange={(e) => setTemplateName(e.target.value)}
-              maxLength={MAX_TEMPLATE_NAME}
-              placeholder="テンプレート名"
-              aria-label="テンプレート名"
-            />
-            <div className="flex justify-end gap-2">
+        {/* テンプレートに保存する名前の入力欄（「テンプレートに保存」を押したときだけ出す） */}
+        {saving && (
+          <div className="animate-in fade-in slide-in-from-top-1 flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 duration-200">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-48 flex-1">
+                <input
+                  className={inputClass}
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                  maxLength={MAX_TEMPLATE_NAME}
+                  placeholder="テンプレート名"
+                  aria-label="テンプレート名"
+                  autoFocus
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => setSaving(false)}
                 disabled={isSavingTemplate}
-                className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95 disabled:opacity-50"
+                className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95 disabled:opacity-50"
               >
                 キャンセル
               </button>
@@ -773,23 +539,19 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
                 type="button"
                 onClick={requestSaveTemplate}
                 disabled={isSavingTemplate || templateName.trim() === "" || sections.length === 0}
-                className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+                className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
               >
                 {isSavingTemplate ? "保存中…" : "保存"}
               </button>
             </div>
             {templateError && <p className="text-sm text-red-600">{templateError}</p>}
           </div>
-        ) : (
-          <button
-            type="button"
-            className="ml-8 w-fit rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95 disabled:opacity-30"
-            onClick={openSaveTemplate}
-            disabled={sections.length === 0}
-          >
-            中項目をテンプレートに保存
-          </button>
         )}
+
+        {proposalError && <p className="text-sm text-red-600">{proposalError}</p>}
+        {proposal && <ProposalDiff proposal={proposal} current={sections} onAdopt={adoptProposal} onDismiss={() => setProposal(null)} />}
+
+        <OutlineEditor sections={sectionInputs} setSections={setSectionInputs} nextId={nextId} />
       </div>
 
       {confirmingOverwrite && (
@@ -800,41 +562,6 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
           onCancel={() => setConfirmingOverwrite(false)}
         />
       )}
-
-      <div className="flex flex-col gap-2 text-sm">
-        {proposalError && <p className="text-sm text-red-600">{proposalError}</p>}
-        {proposal && (
-          <div className="flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3">
-            <p>{proposal.comment}</p>
-            <ol className="list-decimal pl-6">
-              {proposal.sections.map((o, i) => {
-                const isNew = !sections.some((x) => x.heading === o.heading);
-                return (
-                  <li key={i}>
-                    {o.heading}
-                    {isNew && <span className="ml-2 rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs text-[var(--accent-foreground)]">追加</span>}
-                    {o.subheadings.length > 0 && (
-                      <ul className="list-disc pl-5 text-[var(--muted)]">
-                        {o.subheadings.map((sub, j) => <li key={j}>{sub}</li>)}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setProposal(null)} className="rounded-lg border border-[var(--border)] px-4 py-1.5 text-sm transition-transform active:scale-95">
-                使わない
-              </button>
-              <button type="button" onClick={adoptProposal} className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95">
-                この構成にする
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-
       </>)}
       </div>
 
@@ -894,6 +621,72 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
           </div>
         </Modal>
       )}
+    </div>
+  );
+}
+
+/**
+ * AI の構成の提案を、今の構成との違いが分かる形で出す。足される中項目・小項目は緑の「追加」、
+ * 提案で外れる今の中項目は赤の取り消し線で示す
+ */
+function ProposalDiff({
+  proposal,
+  current,
+  onAdopt,
+  onDismiss,
+}: {
+  proposal: { sections: Outline[]; comment: string };
+  current: Outline[];
+  onAdopt: () => void;
+  onDismiss: () => void;
+}) {
+  const now = new Map(current.map((o) => [o.heading, o]));
+  const removed = current.filter((o) => !proposal.sections.some((p) => p.heading === o.heading));
+  const added = "rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700";
+  return (
+    <div className="animate-in fade-in slide-in-from-top-1 flex flex-col gap-3 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/5 p-4 duration-200">
+      <p className="flex items-center gap-1.5 font-bold text-[var(--accent)]">
+        <Sparkles size={16} aria-hidden />
+        AI の提案
+      </p>
+      {proposal.comment && <p className="leading-relaxed">{proposal.comment}</p>}
+      <ol className="flex flex-col gap-2">
+        {proposal.sections.map((o, i) => {
+          const before = now.get(o.heading);
+          return (
+            <li key={i} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-bold text-[var(--accent-foreground)]">{i + 1}</span>
+                <span className="font-medium">{o.heading}</span>
+                {!before && <span className={added}>追加</span>}
+              </div>
+              {o.subheadings.length > 0 && (
+                <ul className="mt-1.5 ml-8 flex flex-col gap-1 text-[var(--muted)]">
+                  {o.subheadings.map((sub, j) => (
+                    <li key={j} className="flex items-center gap-2">
+                      <span>・{sub}</span>
+                      {before && !before.subheadings.includes(sub) && <span className={added}>追加</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {removed.length > 0 && (
+        <p className="text-sm text-red-600">
+          外れる中項目: {removed.map((o) => <span key={o.heading} className="mr-2 line-through">{o.heading}</span>)}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onDismiss} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm transition-transform active:scale-95">
+          使わない
+        </button>
+        <button type="button" onClick={onAdopt} className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95">
+          この構成にする
+        </button>
+      </div>
     </div>
   );
 }
