@@ -1,12 +1,12 @@
 import type { Tab } from "@/components/BottomTabBar";
-import { DeckIcon, DiagramIcon, EditIcon, HistoryIcon, SchoolIcon, SlidesIcon, TemplateIcon } from "@/components/TabIcons";
+import { DeckIcon, DiagramIcon, EditIcon, HistoryIcon, ClientIcon, SlidesIcon, TemplateIcon } from "@/components/TabIcons";
 
 /** このアプリのタブ一覧。見た目と動きは共通の BottomTabBar が持つ */
 const BASE_TABS: Tab[] = [
   { href: "/", label: "スライドを作成", Icon: SlidesIcon, primary: true },
   { href: "/decks", label: "履歴", Icon: HistoryIcon },
   { href: "/edit", label: "編集", Icon: EditIcon },
-  { href: "/courses", label: "授業", Icon: SchoolIcon },
+  { href: "/courses", label: "授業", Icon: ClientIcon },
   { href: "/templates", label: "テンプレート", Icon: TemplateIcon },
 ];
 

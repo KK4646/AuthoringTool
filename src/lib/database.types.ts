@@ -57,7 +57,7 @@ export type Database = {
         };
         Relationships: [];
       };
-      schools: {
+      clients: {
         Row: { id: string; user_id: string; name: string; created_at: string; updated_at: string };
         Insert: { id?: string; user_id?: string; name: string; created_at?: string; updated_at?: string };
         Update: { id?: string; user_id?: string; name?: string; created_at?: string; updated_at?: string };
@@ -67,7 +67,7 @@ export type Database = {
         Row: {
           id: string;
           user_id: string;
-          school_id: string;
+          client_id: string;
           name: string;
           language: string;
           total_sessions: number | null;
@@ -80,7 +80,7 @@ export type Database = {
         Insert: {
           id?: string;
           user_id?: string;
-          school_id: string;
+          client_id: string;
           name: string;
           language?: string;
           total_sessions?: number | null;
@@ -93,7 +93,7 @@ export type Database = {
         Update: {
           id?: string;
           user_id?: string;
-          school_id?: string;
+          client_id?: string;
           name?: string;
           language?: string;
           total_sessions?: number | null;

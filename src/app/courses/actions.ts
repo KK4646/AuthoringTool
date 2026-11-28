@@ -6,39 +6,39 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_NAME, SaveCourseSchema, type SaveCourse } from "@/lib/slides/courses";
 
-// 学校法人・授業の保存と削除。入力の誤りは例外ではなく { error } で返し、画面にそのまま出す
+// クライアント・授業の保存と削除。入力の誤りは例外ではなく { error } で返し、画面にそのまま出す
 
-const SchoolNameSchema = z
+const ClientNameSchema = z
   .string()
   .trim()
-  .min(1, "学校法人名を入力してください")
-  .max(MAX_NAME, `学校法人名は${MAX_NAME}文字までにしてください`);
+  .min(1, "クライアント名を入力してください")
+  .max(MAX_NAME, `クライアント名は${MAX_NAME}文字までにしてください`);
 
 function done() {
   revalidatePath("/courses");
   revalidatePath("/");
 }
 
-/** 学校法人を足す（id があれば名前を変える） */
-export async function saveSchoolAction(name: string, id?: string): Promise<{ error?: string }> {
-  const parsed = SchoolNameSchema.safeParse(name);
+/** クライアントを足す（id があれば名前を変える） */
+export async function saveClientAction(name: string, id?: string): Promise<{ error?: string }> {
+  const parsed = ClientNameSchema.safeParse(name);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   await requireUser();
   const supabase = await createClient();
   const { error } = id
-    ? await supabase.from("schools").update({ name: parsed.data }).eq("id", id)
-    : await supabase.from("schools").insert({ name: parsed.data });
-  if (error) return { error: error.code === "23505" ? "同じ名前の学校法人があります。" : "学校法人の保存に失敗しました。" };
+    ? await supabase.from("clients").update({ name: parsed.data }).eq("id", id)
+    : await supabase.from("clients").insert({ name: parsed.data });
+  if (error) return { error: error.code === "23505" ? "同じ名前のクライアントがあります。" : "クライアントの保存に失敗しました。" };
   done();
   return {};
 }
 
-/** 学校法人を消す。授業も一緒に消える（作った資料は履歴に残る） */
-export async function deleteSchoolAction(id: string): Promise<{ error?: string }> {
+/** クライアントを消す。授業も一緒に消える（作った資料は履歴に残る） */
+export async function deleteClientAction(id: string): Promise<{ error?: string }> {
   await requireUser();
   const supabase = await createClient();
-  const { error } = await supabase.from("schools").delete().eq("id", id);
-  if (error) return { error: "学校法人の削除に失敗しました。" };
+  const { error } = await supabase.from("clients").delete().eq("id", id);
+  if (error) return { error: "クライアントの削除に失敗しました。" };
   done();
   return {};
 }
@@ -51,7 +51,7 @@ export async function saveCourseAction(input: SaveCourse): Promise<{ error?: str
   const supabase = await createClient();
   const c = parsed.data;
   const row = {
-    school_id: c.schoolId,
+    client_id: c.clientId,
     name: c.name,
     language: c.language,
     total_sessions: c.totalSessions,
@@ -63,7 +63,7 @@ export async function saveCourseAction(input: SaveCourse): Promise<{ error?: str
   const { error } = c.id
     ? await supabase.from("courses").update(row).eq("id", c.id)
     : await supabase.from("courses").insert(row);
-  if (error) return { error: error.code === "23505" ? "この学校法人に同じ名前の授業があります。" : "授業の保存に失敗しました。" };
+  if (error) return { error: error.code === "23505" ? "このクライアントに同じ名前の授業があります。" : "授業の保存に失敗しました。" };
   done();
   return {};
 }

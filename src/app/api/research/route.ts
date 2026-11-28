@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   if (courseId && sessionNo) {
     const { data: c } = await supabase
       .from("courses")
-      .select("name, language, minutes, curriculum, schools(name)")
+      .select("name, language, minutes, curriculum, clients(name)")
       .eq("id", courseId)
       .maybeSingle();
     if (!c) return Response.json({ error: "授業が見つかりません。" }, { status: 400 });
@@ -44,9 +44,9 @@ export async function POST(request: Request) {
     }
     // 直前の回（いちばん番号が大きい前の回）は、要約だけでなく中身も読ませる
     const last = [...latest.values()].sort((a, b) => b.sessionNo - a.sessionNo)[0];
-    const school = c.schools as unknown as { name: string } | null;
+    const client = c.clients as unknown as { name: string } | null;
     course = courseContext({
-      schoolName: school?.name ?? "",
+      clientName: client?.name ?? "",
       course: { name: c.name, language: c.language, minutes: c.minutes, curriculum: parseCurriculum(c.curriculum) },
       sessionNo,
       previous: [...latest.values()].sort((a, b) => a.sessionNo - b.sessionNo),

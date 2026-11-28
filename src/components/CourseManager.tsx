@@ -3,14 +3,14 @@
 import { useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
-import { SchoolIcon } from "@/components/TabIcons";
+import { ClientIcon } from "@/components/TabIcons";
 import {
   deleteCourseAction,
-  deleteSchoolAction,
+  deleteClientAction,
   saveCourseAction,
-  saveSchoolAction,
+  saveClientAction,
 } from "@/app/courses/actions";
-import type { Course, School } from "@/lib/slides/courses";
+import type { Course, Client } from "@/lib/slides/courses";
 import { buttonVariants } from "@/components/ui/button";
 
 const inputClass =
@@ -20,29 +20,29 @@ const primaryButton = buttonVariants();
 const plainButton = buttonVariants({ variant: "outline" });
 const dangerButton = buttonVariants({ variant: "outline", className: "border-red-600 text-red-600 hover:bg-red-50 hover:text-red-700" });
 
-// 今開いている入力欄（学校法人の追加・名前の変更、授業の追加・編集）。一度に1つだけ開く
+// 今開いている入力欄（クライアントの追加・名前の変更、授業の追加・編集）。一度に1つだけ開く
 type Panel =
-  | { kind: "school"; school?: School }
-  | { kind: "course"; schoolId: string; course?: Course }
+  | { kind: "client"; client?: Client }
+  | { kind: "course"; clientId: string; course?: Course }
   | null;
 
 const th = "px-4 py-3 text-left text-sm font-medium text-[var(--muted)]";
 const td = "px-4 py-3 text-base break-words";
 
 /**
- * 学校法人と授業の管理。学校法人ごとに見出しを立て、その下に請け負っている授業を表で出す
+ * クライアントと授業の管理。クライアントごとに見出しを立て、その下に請け負っている授業を表で出す
  * （履歴・編集タブと同じ表の見た目）。授業は名前と全回数だけを持ち、回ごとに資料を作る。
  * 足す・直すときは入力欄を開く。削除は入力欄の中にだけ出す（共通ルール）
  */
-export function CourseManager({ schools }: { schools: School[] }) {
+export function CourseManager({ clients }: { clients: Client[] }) {
   const [panel, setPanel] = useState<Panel>(null);
   const editor = (target: Panel) =>
-    target?.kind === "school" ? (
-      <SchoolEditor key={target.school?.id ?? "new"} school={target.school} onClose={() => setPanel(null)} />
+    target?.kind === "client" ? (
+      <ClientEditor key={target.client?.id ?? "new"} client={target.client} onClose={() => setPanel(null)} />
     ) : target?.kind === "course" ? (
       <CourseEditor
-        key={target.course?.id ?? `new-${target.schoolId}`}
-        schoolId={target.schoolId}
+        key={target.course?.id ?? `new-${target.clientId}`}
+        clientId={target.clientId}
         course={target.course}
         onClose={() => setPanel(null)}
       />
@@ -51,38 +51,38 @@ export function CourseManager({ schools }: { schools: School[] }) {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <button type="button" className={`w-fit ${primaryButton}`} onClick={() => setPanel({ kind: "school" })}>
-          ＋ 学校法人を追加
+        <button type="button" className={`w-fit ${primaryButton}`} onClick={() => setPanel({ kind: "client" })}>
+          ＋ クライアントを追加
         </button>
-        {panel?.kind === "school" && !panel.school && editor(panel)}
+        {panel?.kind === "client" && !panel.client && editor(panel)}
       </div>
 
-      {schools.length === 0 && (
+      {clients.length === 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold text-[var(--muted)]">学校法人</h2>
-          <CourseTable courses={[]} empty="学校法人はありません" addSchool={() => setPanel({ kind: "school" })} />
+          <h2 className="text-lg font-bold text-[var(--muted)]">クライアント</h2>
+          <CourseTable courses={[]} empty="クライアントはありません" addClient={() => setPanel({ kind: "client" })} />
         </section>
       )}
-      {schools.map((s) => (
+      {clients.map((s) => (
         <section key={s.id} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="mr-auto text-lg font-bold text-[var(--accent)]">{s.name}</h2>
-            <button type="button" className={plainButton} onClick={() => setPanel({ kind: "school", school: s })}>
+            <button type="button" className={plainButton} onClick={() => setPanel({ kind: "client", client: s })}>
               編集
             </button>
-            <button type="button" className={plainButton} onClick={() => setPanel({ kind: "course", schoolId: s.id })}>
+            <button type="button" className={plainButton} onClick={() => setPanel({ kind: "course", clientId: s.id })}>
               ＋ 授業を追加
             </button>
           </div>
-          {panel?.kind === "school" && panel.school?.id === s.id && editor(panel)}
-          {panel?.kind === "course" && panel.schoolId === s.id && !panel.course && editor(panel)}
+          {panel?.kind === "client" && panel.client?.id === s.id && editor(panel)}
+          {panel?.kind === "course" && panel.clientId === s.id && !panel.course && editor(panel)}
           <CourseTable
             courses={s.courses}
             empty="授業はありません"
-            onAdd={() => setPanel({ kind: "course", schoolId: s.id })}
-            onEdit={(c) => setPanel({ kind: "course", schoolId: s.id, course: c })}
+            onAdd={() => setPanel({ kind: "course", clientId: s.id })}
+            onEdit={(c) => setPanel({ kind: "course", clientId: s.id, course: c })}
           />
-          {panel?.kind === "course" && panel.schoolId === s.id && panel.course && editor(panel)}
+          {panel?.kind === "course" && panel.clientId === s.id && panel.course && editor(panel)}
         </section>
       ))}
     </div>
@@ -95,13 +95,13 @@ function CourseTable({
   empty,
   onEdit,
   onAdd,
-  addSchool,
+  addClient,
 }: {
   courses: Course[];
   empty: string;
   onEdit?: (c: Course) => void;
   onAdd?: () => void;
-  addSchool?: () => void;
+  addClient?: () => void;
 }) {
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
@@ -119,10 +119,10 @@ function CourseTable({
             <tr>
               <td colSpan={4}>
                 <EmptyState
-                  icon={<SchoolIcon active size={28} />}
+                  icon={<ClientIcon active size={28} />}
                   title={empty}
-                  description={onAdd ? "請け負っている授業を足すと、回ごとにスライドを作れます。" : "学校法人を足し、その中に授業を足します。"}
-                  action={onAdd ? { label: "＋ 授業を追加", onClick: onAdd } : addSchool ? { label: "＋ 学校法人を追加", onClick: addSchool } : undefined}
+                  description={onAdd ? "請け負っている授業を足すと、回ごとにスライドを作れます。" : "クライアントを足し、その中に授業を足します。"}
+                  action={onAdd ? { label: "＋ 授業を追加", onClick: onAdd } : addClient ? { label: "＋ クライアントを追加", onClick: addClient } : undefined}
                 />
               </td>
             </tr>
@@ -149,9 +149,9 @@ function CourseTable({
   );
 }
 
-// 学校法人の追加・名前の変更。削除は名前の変更を開いた中にだけ出す
-function SchoolEditor({ school, onClose }: { school?: School; onClose: () => void }) {
-  const [name, setName] = useState(school?.name ?? "");
+// クライアントの追加・名前の変更。削除は名前の変更を開いた中にだけ出す
+function ClientEditor({ client, onClose }: { client?: Client; onClose: () => void }) {
+  const [name, setName] = useState(client?.name ?? "");
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -159,17 +159,17 @@ function SchoolEditor({ school, onClose }: { school?: School; onClose: () => voi
   function save() {
     setError("");
     startTransition(async () => {
-      const res = await saveSchoolAction(name, school?.id);
+      const res = await saveClientAction(name, client?.id);
       if (res.error) setError(res.error);
       else onClose();
     });
   }
 
   function remove() {
-    if (!school) return;
+    if (!client) return;
     setConfirming(false);
     startTransition(async () => {
-      const res = await deleteSchoolAction(school.id);
+      const res = await deleteClientAction(client.id);
       if (res.error) setError(res.error);
       else onClose();
     });
@@ -177,14 +177,14 @@ function SchoolEditor({ school, onClose }: { school?: School; onClose: () => voi
 
   return (
     <section className="flex max-w-xl flex-col gap-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/5 p-5">
-      <h2 className="font-bold text-[var(--accent)]">{school ? "学校法人を編集" : "学校法人を追加"}</h2>
+      <h2 className="font-bold text-[var(--accent)]">{client ? "クライアントを編集" : "クライアントを追加"}</h2>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">学校法人名</span>
-        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="例: 〇〇学園" autoFocus />
+        <span className="font-medium">クライアント名</span>
+        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="例: 〇〇株式会社" autoFocus />
       </label>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
-        {school && (
+        {client && (
           <button type="button" className={`mr-auto ${dangerButton}`} disabled={isPending} onClick={() => setConfirming(true)}>
             削除
           </button>
@@ -193,12 +193,12 @@ function SchoolEditor({ school, onClose }: { school?: School; onClose: () => voi
           キャンセル
         </button>
         <button type="button" className={primaryButton} disabled={isPending || !name.trim()} onClick={save}>
-          {school ? "更新" : "追加"}
+          {client ? "更新" : "追加"}
         </button>
       </div>
-      {confirming && school && (
+      {confirming && client && (
         <ConfirmDialog
-          message={`学校法人「${school.name}」と、その授業${school.courses.length}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
+          message={`クライアント「${client.name}」と、その授業${client.courses.length}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
           onConfirm={remove}
           onCancel={() => setConfirming(false)}
         />
@@ -213,7 +213,7 @@ const toNumber = (text: string) => {
 };
 
 // 授業の追加・編集。持つのは授業名と全回数だけ（ほかの列は今の値をそのまま保つ）
-function CourseEditor({ schoolId, course, onClose }: { schoolId: string; course?: Course; onClose: () => void }) {
+function CourseEditor({ clientId, course, onClose }: { clientId: string; course?: Course; onClose: () => void }) {
   const [name, setName] = useState(course?.name ?? "");
   const [total, setTotal] = useState(course?.totalSessions ? String(course.totalSessions) : "");
   const [confirming, setConfirming] = useState(false);
@@ -225,7 +225,7 @@ function CourseEditor({ schoolId, course, onClose }: { schoolId: string; course?
     startTransition(async () => {
       const res = await saveCourseAction({
         id: course?.id,
-        schoolId,
+        clientId,
         name,
         language: course?.language ?? "",
         totalSessions: toNumber(total),

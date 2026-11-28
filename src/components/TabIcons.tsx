@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { FilePenLine, Files, History, LayoutTemplate, Presentation, School, Workflow } from "lucide-react";
+import { FilePenLine, Files, History, LayoutTemplate, Presentation, Building2, Workflow } from "lucide-react";
 
 // タブと空の状態に使うアイコン。見た目のそろったアイコンセット（Lucide）を使う（2026-11-28 ユーザー指示）。
 // 選択中は線を少し太くする
@@ -14,8 +14,8 @@ const wrap = (Icon: LucideIcon) =>
 export const SlidesIcon = wrap(Presentation);
 /** テンプレートタブ */
 export const TemplateIcon = wrap(LayoutTemplate);
-/** 授業タブ：学校 */
-export const SchoolIcon = wrap(School);
+/** 授業タブ：クライアント（会社の建物） */
+export const ClientIcon = wrap(Building2);
 /** 履歴タブ */
 export const HistoryIcon = wrap(History);
 /** 編集タブ */

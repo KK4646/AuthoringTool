@@ -10,7 +10,7 @@ describe("授業の回", () => {
 
   it("前の回の要約・扱わない内容・次の回の予定を指示に入れる", () => {
     const text = courseContext({
-      schoolName: "〇〇学園",
+      clientName: "〇〇株式会社",
       course: { name: "プログラミング基礎", language: "Python 3", minutes: 90, curriculum },
       sessionNo: 2,
       previous: [{ sessionNo: 1, title: "Pythonの基本", summary: "print／変数" }],
@@ -22,7 +22,7 @@ describe("授業の回", () => {
   });
 
   it("最後の回には次の回の予定を入れない", () => {
-    const text = courseContext({ schoolName: "", course: { name: "x", language: "", minutes: null, curriculum }, sessionNo: 3, previous: [] });
+    const text = courseContext({ clientName: "", course: { name: "x", language: "", minutes: null, curriculum }, sessionNo: 3, previous: [] });
     expect(text).not.toContain("第4回");
   });
 
@@ -34,7 +34,7 @@ describe("授業の回", () => {
     const detail = deckDetail([{ heading: "if文", bullets: ["条件で分ける"], subsections: [{ heading: "else", bullets: ["それ以外"] }] }]);
     expect(detail).toContain("■ if文");
     expect(detail).toContain("▸ else");
-    const text = courseContext({ schoolName: "", course: { name: "x", language: "", minutes: null, curriculum: [] }, sessionNo: 2, previous: [], lastDetail: detail });
+    const text = courseContext({ clientName: "", course: { name: "x", language: "", minutes: null, curriculum: [] }, sessionNo: 2, previous: [], lastDetail: detail });
     expect(text).toContain("直前の回のスライドの中身");
     expect(text).toContain("- 条件で分ける");
   });

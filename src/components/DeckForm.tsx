@@ -14,14 +14,14 @@ import { DEV_TEMPLATE, isDevTrigger } from "@/lib/slides/devTemplate";
 import { saveTemplateAction } from "@/app/templates/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
-import type { School } from "@/lib/slides/courses";
+import type { Client } from "@/lib/slides/courses";
 import { toast } from "sonner";
 import { motion } from "motion/react";
 import { Loader2, Save, Sparkles } from "lucide-react";
 import { OriginalDropdown } from "@/components/OriginalDropdown";
 import { OutlineEditor, type SectionInput, type TextInput } from "@/components/OutlineEditor";
 
-// 選ぶボタン（学校法人・授業・回）。選んでいるものは塗りつぶす
+// 選ぶボタン（クライアント・授業・回）。選んでいるものは塗りつぶす
 const chipClass = (active: boolean) =>
   `rounded-lg border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
     active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)] hover:border-[var(--accent)]"
@@ -42,13 +42,13 @@ const STAGE_LABELS = {
  * タイトルと中項目（任意で小項目）を入れてリサーチを始めるフォーム。終わったらポップアップを出し、編集タブのその資料へ移る。
  * 中項目・小項目はテンプレートから埋めたり、今の内容をテンプレートとして保存したりできる
  */
-export function DeckForm({ templates, schools, layout }: { templates: Template[]; schools: School[]; layout: Layout }) {
+export function DeckForm({ templates, clients, layout }: { templates: Template[]; clients: Client[]; layout: Layout }) {
   // どの授業の第何回として作るか（任意）。選ぶとタイトルと構成をその回の内容で埋める
-  const [schoolId, setSchoolId] = useState(schools.length === 1 ? schools[0].id : "");
+  const [clientId, setClientId] = useState(clients.length === 1 ? clients[0].id : "");
   const [courseId, setCourseId] = useState("");
   const [sessionNo, setSessionNo] = useState<number | null>(null);
-  const school = schools.find((s) => s.id === schoolId);
-  const course = school?.courses.find((c) => c.id === courseId);
+  const client = clients.find((s) => s.id === clientId);
+  const course = client?.courses.find((c) => c.id === courseId);
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -336,33 +336,33 @@ export function DeckForm({ templates, schools, layout }: { templates: Template[]
       {/* 外側の枠。中に段階ごとの枠を並べる */}
       <div className="flex flex-col gap-4 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-3 md:p-5">
       {card(0, <>
-      {schools.length > 0 && (
-        // 授業の第何回として作るか。学校法人 → 授業 → 回の順に選ぶ（選ばなくても作れる）
+      {clients.length > 0 && (
+        // 授業の第何回として作るか。クライアント → 授業 → 回の順に選ぶ（選ばなくても作れる）
         <div className="flex flex-col gap-3 text-sm">
           <span className="font-medium">
             授業
             <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span>
           </span>
           <div className="flex flex-wrap gap-2">
-            {schools.map((s) => (
+            {clients.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => {
-                  setSchoolId(s.id === schoolId ? "" : s.id);
+                  setClientId(s.id === clientId ? "" : s.id);
                   setCourseId("");
                   setSessionNo(null);
                 }}
-                className={chipClass(s.id === schoolId)}
+                className={chipClass(s.id === clientId)}
               >
                 {s.name}
               </button>
             ))}
           </div>
-          {school && (
+          {client && (
             <div className="flex flex-wrap gap-2">
-              {school.courses.length === 0 && <span className="text-[var(--muted)]">授業タブで授業を足してください</span>}
-              {school.courses.map((c) => (
+              {client.courses.length === 0 && <span className="text-[var(--muted)]">授業タブで授業を足してください</span>}
+              {client.courses.map((c) => (
                 <button
                   key={c.id}
                   type="button"

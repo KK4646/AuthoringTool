@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
-// 学校法人 → 授業 → 回。授業ごとに全回の内容（curriculum）を持ち、回を作るときは
+// クライアント → 授業 → 回。授業ごとに全回の内容（curriculum）を持ち、回を作るときは
 // その回の範囲・前の回までの要約・次の回の予定を AI に渡して、重複と方向性のずれを防ぐ
 
 export const MAX_NAME = 40;
@@ -17,7 +17,7 @@ export type SessionPlan = z.infer<typeof SessionPlanSchema>;
 
 export const SaveCourseSchema = z.object({
   id: z.uuid().optional(),
-  schoolId: z.uuid(),
+  clientId: z.uuid(),
   name: z.string().trim().min(1, "授業名を入力してください").max(MAX_NAME, `授業名は${MAX_NAME}文字までにしてください`),
   language: z.string().trim().max(80).default(""),
   totalSessions: z.number().int().positive().max(200).nullable(),
@@ -28,7 +28,7 @@ export const SaveCourseSchema = z.object({
 export type SaveCourse = z.infer<typeof SaveCourseSchema>;
 
 export type Course = Omit<SaveCourse, "id"> & { id: string; doneSessions: number[] };
-export type School = { id: string; name: string; courses: Course[] };
+export type Client = { id: string; name: string; courses: Course[] };
 
 // DB の curriculum (jsonb) を検証して読む。形が崩れていたら空にする
 export function parseCurriculum(value: unknown): SessionPlan[] {
@@ -36,13 +36,13 @@ export function parseCurriculum(value: unknown): SessionPlan[] {
   return parsed.success ? parsed.data : [];
 }
 
-type Client = SupabaseClient<Database, "slideapp">;
+type Db = SupabaseClient<Database, "slideapp">;
 
-/** 本人の学校法人と、その授業（作った回の番号つき）を名前順で返す */
-export async function listSchools(supabase: Client): Promise<School[]> {
-  const [{ data: schools }, { data: courses }, { data: decks }] = await Promise.all([
-    supabase.from("schools").select("id, name").order("name"),
-    supabase.from("courses").select("id, school_id, name, language, total_sessions, minutes, template_id, curriculum").order("name"),
+/** 本人のクライアントと、その授業（作った回の番号つき）を名前順で返す */
+export async function listClients(supabase: Db): Promise<Client[]> {
+  const [{ data: clients }, { data: courses }, { data: decks }] = await Promise.all([
+    supabase.from("clients").select("id, name").order("name"),
+    supabase.from("courses").select("id, client_id, name, language, total_sessions, minutes, template_id, curriculum").order("name"),
     supabase.from("decks").select("course_id, session_no").not("course_id", "is", null),
   ]);
   const done = new Map<string, number[]>();
@@ -50,14 +50,14 @@ export async function listSchools(supabase: Client): Promise<School[]> {
     if (!d.course_id || !d.session_no) continue;
     done.set(d.course_id, [...(done.get(d.course_id) ?? []), d.session_no]);
   }
-  return (schools ?? []).map((s) => ({
+  return (clients ?? []).map((s) => ({
     id: s.id,
     name: s.name,
     courses: (courses ?? [])
-      .filter((c) => c.school_id === s.id)
+      .filter((c) => c.client_id === s.id)
       .map((c) => ({
         id: c.id,
-        schoolId: c.school_id,
+        clientId: c.client_id,
         name: c.name,
         language: c.language,
         totalSessions: c.total_sessions,
@@ -96,7 +96,7 @@ export function deckDetail(
 
 /** AI への指示に足す「授業の中のこの回」の説明 */
 export function courseContext(args: {
-  schoolName: string;
+  clientName: string;
   course: Pick<Course, "name" | "language" | "minutes" | "curriculum">;
   sessionNo: number;
   previous: { sessionNo: number; title: string; summary: string }[];
@@ -107,7 +107,7 @@ export function courseContext(args: {
   const plan = course.curriculum[sessionNo - 1];
   const next = course.curriculum[sessionNo];
   const lines = [
-    `- この資料は「${args.schoolName}」の授業「${course.name}」の第${sessionNo}回で使う教材です`,
+    `- この資料は「${args.clientName}」の授業「${course.name}」の第${sessionNo}回で使う教材です`,
   ];
   if (course.language) lines.push(`- 言語・環境は「${course.language}」です。コード例はこれに合わせる`);
   if (course.minutes) lines.push(`- 1回の授業は${course.minutes}分です`);

@@ -53,11 +53,11 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
 - スライドの「枠と中身」は `renderDeck()`（`src/lib/slides/render.ts`）が正本。pptx（`pptx.ts`）と詳細画面の
   プレビュー（`SlidePreview`）はどちらもこれを描くので、枠を足すときは render.ts を直す
 
-- 学校法人（`schools`）→ 授業（`courses`）→ 回（`decks.course_id` + `session_no`）の3段（0131、2026-11-28）。授業は全回の内容を
+- クライアント（`clients`）→ 授業（`courses`）→ 回（`decks.course_id` + `session_no`）の3段（0131、2026-11-28）。授業は全回の内容を
   `curriculum` (jsonb、`[{theme, topics, excludes}]`、配列の順番が第何回か) に持ち、読むときは `parseCurriculum()` を通す。
   回を作るときは `courseContext()`（`src/lib/slides/courses.ts`）で、その回の範囲・前の回までの要約・次の回の予定を調べる指示に足す。
-  要約（`decks.summary`）は AI を使わず見出しの一覧から作る（`summarizeDeck()`）。学校法人・授業を消しても資料は消さず、つながりだけ外れる
-  - 画面で入れるのは学校法人名と、授業名・全回数だけ（2026-11-28 ユーザー指示で簡素化）。`language` / `minutes` / `template_id` / `curriculum` の列は
+  要約（`decks.summary`）は AI を使わず見出しの一覧から作る（`summarizeDeck()`）。クライアント・授業を消しても資料は消さず、つながりだけ外れる
+  - 画面で入れるのはクライアント名と、授業名・全回数だけ（2026-11-28 ユーザー指示で簡素化）。`language` / `minutes` / `template_id` / `curriculum` の列は
     残すが画面では入れない（入っていれば指示に使う）。回を作るときは、前の回までの要約に加えて、直前の回の中身（見出しと箇条書き、
     `deckDetail()`）を読ませ、深さ・言葉づかい・用語をそろえる
 
