@@ -65,7 +65,7 @@ describe("buildPptx", () => {
     expect(slideCount(await buildPptx(deck))).toBe(5);
   });
 
-  it("小項目のある中項目は、区切り1枚と小項目ごとの本文を作り、小項目の出典も集める", async () => {
+  it("小項目のある中項目は、区切りを作らず小項目ごとの本文を作り、小項目の出典も集める", async () => {
     const deck: Deck = {
       title: "テスト",
       subtitle: "",
@@ -83,13 +83,13 @@ describe("buildPptx", () => {
         },
       ],
     };
-    // 表紙1 + 目次1 + A 1 + B の区切り1 + 小項目2 + 出典1
-    expect(slideCount(await buildPptx(deck))).toBe(7);
+    // 表紙1 + 目次1 + A 1 + 小項目2 + 出典1（区切りは 2026-11-28 に廃止）
+    expect(slideCount(await buildPptx(deck))).toBe(6);
   });
 
   it("サンプルは置き方ごとに1枚ずつ本文を作る", async () => {
-    // 表紙1 + 目次1 + 本文5（図解を除いた置き方）+ 区切り1 + 小項目1 + 出典1（図解は 2026-11-28 に廃止）
-    expect(slideCount(await buildPptx(SAMPLE_DECK))).toBe(13);
+    // 表紙1 + 目次1 + 本文5（図解を除いた置き方）+ 小項目1 + 出典1（図解・区切りは 2026-11-28 に廃止）
+    expect(slideCount(await buildPptx(SAMPLE_DECK))).toBe(12);
   });
 
   it("置き方の枠にある項目だけを書く（1段の置き方では右の段を書かない）", async () => {

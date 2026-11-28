@@ -5,8 +5,15 @@ import { assembleSections, attributeSources, listSlideTopics, normalizeSlide } f
 const outline = (heading: string, subheadings: string[] = []) => ({ heading, subheadings });
 
 describe("listSlideTopics", () => {
-  it("小項目が無い中項目は1枚、小項目があれば小項目ごとに1枚、の並びにする", () => {
-    expect(listSlideTopics([outline("A"), outline("B", ["B1", "B2"]), outline("C")])).toEqual([
+  it("小項目があれば小項目ごとに3枚、無ければ中項目1枚", () => {
+    const topics = listSlideTopics([outline("A"), outline("B", ["B1"])]);
+    expect(topics.map((t) => t.heading)).toEqual(["A", "B1", "B1", "B1"]);
+    expect(topics[1].topic).toContain("1/3枚目");
+    expect(topics[3].topic).toContain("3/3枚目");
+  });
+
+  it("1枚ずつにしたとき（1枚だけ作り直すとき）は、小項目ごとに1枚", () => {
+    expect(listSlideTopics([outline("A"), outline("B", ["B1", "B2"]), outline("C")], 1)).toEqual([
       { topic: "中項目「A」", heading: "A" },
       { topic: "中項目「B」の小項目「B1」", heading: "B1" },
       { topic: "中項目「B」の小項目「B2」", heading: "B2" },
@@ -23,7 +30,7 @@ describe("assembleSections", () => {
       { layout: "two-content" as const, bullets: ["b1"], right: ["r"] },
       { layout: "content" as const, bullets: ["b2"] },
     ];
-    expect(assembleSections(outlines, bodies)).toEqual([
+    expect(assembleSections(outlines, bodies, 1)).toEqual([
       { heading: "A", layout: "content", bullets: ["a"], sources: [] },
       {
         heading: "B",

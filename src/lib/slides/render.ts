@@ -280,18 +280,13 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
     const c = layout.layouts[content.layout ?? "content"];
     return { background: c.background, backgroundColor: c.backgroundColor, items: contentSlideItems(c, content), source };
   };
-  const d = layout.divider;
   deck.sections.forEach((section, i) => {
     const subsections = section.subsections ?? [];
     if (subsections.length === 0) {
       slides.push(contentSlide(section, { i }));
       return;
     }
-    slides.push({
-      background: d.background,
-      backgroundColor: d.backgroundColor,
-      items: fitItems([{ key: "heading", box: d.heading, kind: "text", text: section.heading }]),
-    });
+    // 中項目の見出しだけの区切りのスライドは出さない（ユーザーの指示、2026-11-28）。小項目のスライドをそのまま並べる
     subsections.forEach((sub, j) => slides.push(contentSlide(sub, { i, j })));
   });
 

@@ -42,12 +42,22 @@ function createAnthropic() {
 export type SlideTopic = { topic: string; heading: string };
 
 // 中項目・小項目の一覧を、本文スライドの並び順の話題の一覧にする。
-// 小項目があれば小項目ごとに1枚（中項目そのものは調べない）、無ければ中項目1枚
-export function listSlideTopics(outlines: Outline[]): SlideTopic[] {
+// 小項目があれば小項目ごとに PAGES_PER_SUB 枚（中項目そのものは調べない）、無ければ中項目1枚。
+// 小項目1つを3枚にして、内容のボリュームを増やす（ユーザーの指示、2026-11-28）。3枚は概要→使い方→応用と、重ならないよう深めていく
+export const PAGES_PER_SUB = 3;
+const PAGE_FOCUS = ["概要・仕組み・なぜ大事か", "実際の使い方・手順（始め方から操作まで）", "具体例・応用・つまずきやすい所と対処"];
+export function listSlideTopics(outlines: Outline[], pagesPerSub = PAGES_PER_SUB): SlideTopic[] {
   return outlines.flatMap(({ heading, subheadings }) =>
     subheadings.length === 0
       ? [{ topic: `中項目「${heading}」`, heading }]
-      : subheadings.map((sub) => ({ topic: `中項目「${heading}」の小項目「${sub}」`, heading: sub })),
+      : subheadings.flatMap((sub) =>
+          pagesPerSub === 1
+            ? [{ topic: `中項目「${heading}」の小項目「${sub}」`, heading: sub }]
+            : Array.from({ length: pagesPerSub }, (_, k) => ({
+                topic: `中項目「${heading}」の小項目「${sub}」の${k + 1}/${pagesPerSub}枚目（${PAGE_FOCUS[k] ?? "さらに踏み込んだ内容"}。同じ小項目のほかの枚と内容を重ねない）`,
+                heading: sub,
+              })),
+        ),
   );
 }
 
@@ -350,13 +360,16 @@ ${notes}
 }
 
 // 本文スライドごとの中身（listSlideTopics と同じ並び）を、中項目・小項目の形に戻す
-export function assembleSections(outlines: Outline[], bodies: SlideBody[]): Section[] {
+export function assembleSections(outlines: Outline[], bodies: SlideBody[], pagesPerSub = PAGES_PER_SUB): Section[] {
   let i = 0;
   return outlines.map(({ heading, subheadings }) => {
     if (subheadings.length === 0) {
       return { heading, ...bodies[i++], sources: [] };
     }
-    const subsections = subheadings.map((sub) => ({ heading: sub, ...bodies[i++], sources: [] }));
+    // 小項目1つ分の複数枚は、同じ見出しの小項目として並べる
+    const subsections = subheadings.flatMap((sub) =>
+      Array.from({ length: pagesPerSub }, () => ({ heading: sub, ...bodies[i++], sources: [] })),
+    );
     return { heading, bullets: [], sources: [], subsections };
   });
 }
@@ -394,7 +407,8 @@ export async function researchSlide(req: {
   heading: string;
   subheading?: string;
 }): Promise<{ body: SlideBody; sources: Source[] }> {
-  const topics = listSlideTopics([{ heading: req.heading, subheadings: req.subheading ? [req.subheading] : [] }]);
+  // 1枚だけ作り直すので、小項目でも1枚分だけ
+  const topics = listSlideTopics([{ heading: req.heading, subheadings: req.subheading ? [req.subheading] : [] }], 1);
   const { notes, sources } = await researchAll(req.title, topics, SINGLE_SLIDE_SEARCHES);
   const [body] = await composeSlides(req.title, topics, notes);
   return { body, sources };
