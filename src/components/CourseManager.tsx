@@ -121,13 +121,12 @@ export function ClientList({ clients }: { clients: Client[] }) {
               <th className={th}>クライアント名</th>
               <th className={`${th} w-28 text-right`}>授業</th>
               <th className={`${th} w-32 text-right`}>作った資料</th>
-              <th className={`${th} w-28`}><span className="sr-only">開く</span></th>
             </tr>
           </thead>
           <tbody>
             {clients.length === 0 && (
               <tr>
-                <td colSpan={4}>
+                <td colSpan={3}>
                   <EmptyState
                     icon={<ClientIcon active size={28} />}
                     title="クライアントはありません"
@@ -140,7 +139,16 @@ export function ClientList({ clients }: { clients: Client[] }) {
             {clients.map((c) => (
               <tr key={c.id} className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
                 <td className={`${td} font-bold`}>
-                  <ClientNameCell client={c} />
+                  {/* 「開く」は名前の列の右端に小さく置く */}
+                  <div className="flex items-center gap-3">
+                    <ClientNameCell client={c} />
+                    <Link
+                      href={`/clients/${c.id}`}
+                      className={buttonVariants({ variant: "outline", size: "xs", className: "ml-auto font-normal" })}
+                    >
+                      開く
+                    </Link>
+                  </div>
                 </td>
                 <td className={`${td} text-right tabular-nums`}>
                   <span className="text-xl font-semibold">{c.courses.length}</span>
@@ -149,11 +157,6 @@ export function ClientList({ clients }: { clients: Client[] }) {
                 <td className={`${td} text-right tabular-nums`}>
                   <span className="text-xl font-semibold">{c.courses.reduce((n, k) => n + k.doneSessions.length, 0)}</span>
                   <span className="ml-0.5 text-sm text-[var(--muted)]">件</span>
-                </td>
-                <td className={`${td} text-right`}>
-                  <Link href={`/clients/${c.id}`} className={plainButton}>
-                    開く
-                  </Link>
                 </td>
               </tr>
             ))}

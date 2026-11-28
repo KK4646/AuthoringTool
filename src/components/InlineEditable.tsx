@@ -117,9 +117,9 @@ export function InlineEditable({
         }}
         onBlur={() => editing && finish(false)}
         // 直している間は、文字の下に下線を引き、少し浮かせて、今ここを入力していると分かるようにする。
-        // 下線は文字の左右より少しだけ長くする（左右に 4px の余白を足し、同じ分だけ外へずらして文字の位置は変えない）。
+        // 下線は文字の左端にそろえ、右だけ少し長くする（右に 4px の余白を足し、同じ分だけ外へずらして文字の位置は変えない）。
         // 下線は影で描いて、行の高さを変えない
-        className={`-mx-1 min-w-[1ch] shrink-0 whitespace-nowrap px-1 outline-none transition-[transform,box-shadow] duration-150 ${
+        className={`-mr-1 min-w-[1ch] shrink-0 whitespace-nowrap pr-1 outline-none transition-[transform,box-shadow] duration-150 ${
           editing ? "-translate-y-0.5 shadow-[0_2px_0_0_var(--accent)]" : ""
         } ${className}`}
       />
