@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
@@ -37,6 +38,8 @@ const td = "px-4 py-3 text-base break-words";
  */
 export function CourseManager({ clients, title }: { clients: Client[]; title: string }) {
   const [panel, setPanel] = useState<Panel>(null);
+  // 授業を足している途中のクライアント（その表の一番下に入力の行を出す）
+  const [addingFor, setAddingFor] = useState<string | null>(null);
   const editor = (target: Panel) =>
     target?.kind === "client" ? (
       <ClientEditor key={target.client?.id ?? "new"} client={target.client} onClose={() => setPanel(null)} />
@@ -73,20 +76,20 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
       {clients.map((s) => (
         <section key={s.id} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto text-lg font-bold text-[var(--accent)]">{s.name}</h2>
+            <ClientHeading client={s} />
             <button type="button" className={plainButton} onClick={() => setPanel({ kind: "client", client: s })}>
               編集
             </button>
-            <button type="button" className={plainButton} onClick={() => setPanel({ kind: "course", clientId: s.id })}>
+            <button type="button" className={plainButton} onClick={() => setAddingFor(s.id)}>
               ＋ 授業を追加
             </button>
           </div>
           {panel?.kind === "client" && panel.client?.id === s.id && editor(panel)}
-          {panel?.kind === "course" && panel.clientId === s.id && !panel.course && editor(panel)}
           <CourseTable
             courses={s.courses}
             empty="授業はありません"
-            onAdd={() => setPanel({ kind: "course", clientId: s.id })}
+            onAdd={() => setAddingFor(s.id)}
+            adding={addingFor === s.id ? { clientId: s.id, done: () => setAddingFor(null) } : undefined}
             onEdit={(c) => setPanel({ kind: "course", clientId: s.id, course: c })}
           />
           {panel?.kind === "course" && panel.clientId === s.id && panel.course && editor(panel)}
@@ -103,12 +106,15 @@ function CourseTable({
   onEdit,
   onAdd,
   addClient,
+  adding,
 }: {
   courses: Course[];
   empty: string;
   onEdit?: (c: Course) => void;
   onAdd?: () => void;
   addClient?: () => void;
+  // 授業を足している途中なら、表の一番下に入力の行を出す
+  adding?: { clientId: string; done: () => void };
 }) {
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
@@ -122,7 +128,7 @@ function CourseTable({
           </tr>
         </thead>
         <tbody>
-          {courses.length === 0 && (
+          {courses.length === 0 && !adding && (
             <tr>
               <td colSpan={4}>
                 <EmptyState
@@ -150,9 +156,125 @@ function CourseTable({
               </td>
             </tr>
           ))}
+          {adding && <NewCourseRow clientId={adding.clientId} onDone={adding.done} />}
         </tbody>
       </table>
     </div>
+  );
+}
+
+// Enter で確定する（日本語の変換を確定する Enter では確定しない）。Esc で取り消す
+function enterOrEsc(e: React.KeyboardEvent, onEnter: () => void, onEsc: () => void) {
+  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+    e.preventDefault();
+    onEnter();
+  } else if (e.key === "Escape") {
+    onEsc();
+  }
+}
+
+/**
+ * クライアント名の見出し。ダブルクリックで、その場で名前を直せる。Enter で確定、Esc か欄の外を押すと取り消す。
+ * 何も入れずに（または同じ名前のまま）Enter を押したら、変えずに終える。「編集」ボタンからも今までどおり直せる
+ */
+function ClientHeading({ client }: { client: Client }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(client.name);
+  const [, startTransition] = useTransition();
+
+  function cancel() {
+    setName(client.name);
+    setEditing(false);
+  }
+
+  function confirm() {
+    const next = name.trim();
+    setEditing(false);
+    if (!next || next === client.name) {
+      setName(client.name);
+      return;
+    }
+    startTransition(async () => {
+      const res = await saveClientAction(next, client.id);
+      if (res.error) {
+        toast.error(res.error);
+        setName(client.name);
+      } else toast.success("クライアント名を変えました");
+    });
+  }
+
+  if (editing) {
+    return (
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => enterOrEsc(e, confirm, cancel)}
+        onBlur={cancel}
+        aria-label="クライアント名"
+        className={`${inputClass} mr-auto max-w-sm text-lg font-bold`}
+      />
+    );
+  }
+  return (
+    <h2
+      onDoubleClick={() => setEditing(true)}
+      title="ダブルクリックで名前を変える"
+      className="mr-auto cursor-text rounded-md px-1 text-lg font-bold text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/8"
+    >
+      {name}
+    </h2>
+  );
+}
+
+/**
+ * 授業を足すときの、表の一番下の入力の行。授業名を入れて Enter で追加する。
+ * 何も入れずに Enter を押すか、Esc を押すか、空のまま欄の外を押したら、何も足さずに閉じる
+ */
+function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => void }) {
+  const [name, setName] = useState("");
+  const [isPending, startTransition] = useTransition();
+
+  function confirm() {
+    const next = name.trim();
+    if (!next) return onDone();
+    startTransition(async () => {
+      const res = await saveCourseAction({
+        clientId,
+        name: next,
+        language: "",
+        totalSessions: null,
+        minutes: null,
+        templateId: null,
+        curriculum: [],
+      });
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(`授業「${next}」を足しました`);
+        onDone();
+      }
+    });
+  }
+
+  return (
+    <tr className="animate-in fade-in border-t border-[var(--border)] bg-[var(--accent)]/5 duration-150">
+      <td className={td}>
+        <input
+          autoFocus
+          value={name}
+          disabled={isPending}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => enterOrEsc(e, confirm, onDone)}
+          onBlur={() => !name.trim() && onDone()}
+          placeholder="授業名を入れて Enter"
+          aria-label="新しい授業の名前"
+          className={inputClass}
+        />
+      </td>
+      <td colSpan={3} className={`${td} text-sm text-[var(--muted)]`}>
+        Enter で追加・Esc で取り消し
+      </td>
+    </tr>
   );
 }
 
