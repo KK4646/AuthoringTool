@@ -31,9 +31,9 @@ type Panel =
   | { kind: "course"; clientId: string; course?: Course }
   | null;
 
-// 見出しの行は枠・背景なしで、太い下線だけ。見出しの文字は太字で濃くして目立たせる（ユーザーの指示、2026-11-28）
+// 見出しの行は枠・背景なしで、下線だけ。見出しの文字は太字で濃くして目立たせる（ユーザーの指示、2026-11-28）
 const th = "px-4 py-3 text-left text-sm font-bold text-[var(--foreground)]";
-// 表の見た目：見出しの下に太い下線、本体だけを枠で囲む。本体の列ごとに縦線を引く
+// 表の見た目：見出しの下に下線、本体だけを枠で囲む。本体の列ごとに縦線を引く
 const tableBox = "[&_tbody]:border [&_tbody]:border-[var(--border)] [&_tbody]:bg-[var(--surface)] [&_td+td]:border-l [&_td+td]:border-[var(--border)]";
 const td = "px-4 py-3 text-base break-words";
 
@@ -129,14 +129,14 @@ export function ClientList({ clients }: { clients: Client[] }) {
         />
         <table className={`w-full table-fixed border-collapse ${tableBox}`}>
           <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--background)]">
-            <tr className="border-b-2 border-[var(--foreground)]">
+            <tr className="border-b border-[var(--border)]">
               {/* 名前の列は20文字＋鉛筆が入る幅に固定し、余った幅は右端の空きの列に回す（名前と数の間を空けすぎない） */}
               <th className="w-12 px-4">
                 <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={clients.length === 0} aria-label="クライアントをすべて選ぶ" />
               </th>
               <th className={`${th} w-96`}>クライアント名</th>
-              <th className={`${th} w-28 text-right`}>授業</th>
-              <th className={`${th} w-32 text-right`}>作った資料</th>
+              <th className={`${th} w-28`}>授業</th>
+              <th className={`${th} w-32`}>作った資料</th>
               <th aria-hidden className={th} />
             </tr>
           </thead>
@@ -306,13 +306,13 @@ function CourseTable({
       <SelectionBar count={selection.count} what="授業" onDelete={() => deleteAll(selection.ids(), deleteCourseAction, selection.clear)} />
       <table className={`w-full table-fixed border-collapse ${tableBox}`}>
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--background)]">
-          <tr className="border-b-2 border-[var(--foreground)]">
+          <tr className="border-b border-[var(--border)]">
             <th className="w-12 px-4">
               <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={courses.length === 0} aria-label="授業をすべて選ぶ" />
             </th>
             {/* 授業名は全角15文字まで1行で入る幅（鉛筆の分も含める） */}
             <th className={`${th} w-80`}>授業名</th>
-            <th className={`${th} w-28 pr-[calc(1rem+2.125rem)] text-right`}>全回数</th>
+            <th className={`${th} w-28`}>全回数</th>
             <th className={th}>作成済み</th>
           </tr>
         </thead>
