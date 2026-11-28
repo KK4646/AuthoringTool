@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_JP } from "next/font/google";
+import { M_PLUS_1, Noto_Sans_JP } from "next/font/google";
 import { BottomTabBar } from "@/components/BottomTabBar";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { listClients } from "@/lib/slides/courses";
@@ -10,6 +10,13 @@ import { Toaster } from "@/components/Toaster";
 // 画面の文字とスライドのプレビューの両方に使う角ゴシック体（pptx と同じフォント。config/layout.json の fontFace）
 const notoSansJp = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+});
+
+// 左のタブ・下部のタブバーの文字だけに使う、少し遊び心のある角ゴシック体（ユーザーの指示、2026-11-28）
+const mPlus1 = M_PLUS_1({
+  variable: "--font-mplus1",
   subsets: ["latin"],
   weight: ["400", "500", "700"],
 });
@@ -31,7 +38,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ja"
-      className={`${notoSansJp.variable} h-full antialiased`}
+      className={`${notoSansJp.variable} ${mPlus1.variable} h-full antialiased`}
       // テーマカラーはブルーで固定（設定画面では選ばない。../CLAUDE.md の「既知の差異」）
       style={{ "--accent": DEFAULT_ACCENT_COLOR } as React.CSSProperties}
     >

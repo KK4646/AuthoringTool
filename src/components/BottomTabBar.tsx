@@ -45,7 +45,7 @@ export function BottomTabBar({ footer, subTabs = {} }: { footer?: ReactNode; sub
   return (
     <>
       {/* スマホ: 画面下部のタブバー */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-center select-none md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-center select-none font-[family-name:var(--font-mplus1)] md:hidden">
         <div className="flex w-full max-w-md border-t border-[var(--border)] bg-[var(--background)] pb-[env(safe-area-inset-bottom)]">
           {TABS.map((tab) => {
             const { href, label, Icon } = tab;
@@ -99,7 +99,7 @@ export function BottomTabBar({ footer, subTabs = {} }: { footer?: ReactNode; sub
       </nav>
 
       {/* PC: 画面左側5分の1を色の帯にし、その上に文字だけのタブを並べる（slide-app だけの見た目。exceptions.txt） */}
-      <nav className="sticky top-0 hidden h-screen w-1/5 shrink-0 flex-col bg-[var(--accent)]/20 pt-20 select-none md:flex">
+      <nav className="sticky top-0 hidden h-screen w-1/5 shrink-0 flex-col bg-[var(--accent)]/20 pt-20 select-none font-[family-name:var(--font-mplus1)] md:flex">
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);
