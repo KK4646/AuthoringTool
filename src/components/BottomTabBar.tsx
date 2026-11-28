@@ -45,7 +45,7 @@ export function BottomTabBar({ footer, subTabs = {} }: { footer?: ReactNode; sub
   return (
     <>
       {/* スマホ: 画面下部のタブバー */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-center md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-center select-none md:hidden">
         <div className="flex w-full max-w-md border-t border-[var(--border)] bg-[var(--background)] pb-[env(safe-area-inset-bottom)]">
           {TABS.map((tab) => {
             const { href, label, Icon } = tab;
@@ -99,7 +99,7 @@ export function BottomTabBar({ footer, subTabs = {} }: { footer?: ReactNode; sub
       </nav>
 
       {/* PC: 画面左側5分の1を色の帯にし、その上に文字だけのタブを並べる（slide-app だけの見た目。exceptions.txt） */}
-      <nav className="sticky top-0 hidden h-screen w-1/5 shrink-0 flex-col bg-[var(--accent)]/20 pt-20 md:flex">
+      <nav className="sticky top-0 hidden h-screen w-1/5 shrink-0 flex-col bg-[var(--accent)]/20 pt-20 select-none md:flex">
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);
@@ -183,7 +183,8 @@ function TabWithChildren({ tab, active, items, pathname }: { tab: Tab; active: b
               key={item.href}
               href={item.href}
               aria-current={current ? "page" : undefined}
-              className={`block truncate py-2.5 pr-6 pl-[4.75rem] text-base transition-colors duration-150 active:scale-[0.98] ${
+              // 子タブの背景色は、左のタブの端から端までではなく、子タブの文字の範囲（左右を空けた角丸の帯）だけに付ける
+              className={`mr-4 ml-[4.25rem] block truncate rounded-md px-3 py-2 text-base transition-colors duration-150 active:scale-[0.98] ${
                 current
                   ? "bg-[var(--accent)]/25 font-semibold text-[var(--accent)]"
                   : "text-[var(--foreground)] hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"

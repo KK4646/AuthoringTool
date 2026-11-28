@@ -11,6 +11,8 @@ export default function DevTabsPage() {
           "/clients": [
             { href: "/clients/c1", label: "〇〇株式会社" },
             { href: "/clients/c2", label: "△△スクール" },
+            // 子タブを選んでいる見た目を確かめるため、今いる画面を指す子タブを1つ置く
+            { href: "/dev/tabs", label: "今いる画面の見本" },
           ],
         }}
       />
