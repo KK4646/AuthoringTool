@@ -94,10 +94,14 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
     .filter((o) => o.heading !== "");
   const slideCount = countContentSlides(sections);
   const urls = urlInputs.map((u) => u.text.trim()).filter(Boolean);
-  const badUrl = urls.find((u) => !/^https?:\/\/\S+$/.test(u));
+  const isBadUrl = (u: string) => !/^https?:\/\/\S+$/.test(u);
+  const badUrl = urls.find(isBadUrl);
+  // URL の注意は、入力中には出さず、入力欄から離れたときにだけ出す（打ち直し始めたら消す）
+  const [checkedUrlIds, setCheckedUrlIds] = useState<Set<number>>(new Set());
+  const shownBadUrl = urlInputs.find((u) => checkedUrlIds.has(u.id) && u.text.trim() && isBadUrl(u.text.trim()))?.text.trim();
   // 作成ボタンが押せない理由（押せるときは null）
   const blockReason =
-    title.trim() === "" ? "タイトルを入れてください" : badUrl ? "URLの形を直してください" : sections.length === 0 ? "構成に中項目を1つ以上入れてください" : null;
+    title.trim() === "" ? "タイトルを入れてください" : shownBadUrl ? "URLの形を直してください" : sections.length === 0 ? "構成に中項目を1つ以上入れてください" : null;
   const canSubmit = title.trim() !== "" && sections.length > 0 && !badUrl && !loading;
 
   // 構成の提案をもらう。指定した構成があれば残したまま、足したほうがよい項目を提案してもらう
@@ -448,9 +452,16 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
               <input
                 className={inputClass}
                 value={u.text}
-                onChange={(e) =>
-                  setUrlInputs((list) => list.map((x) => (x.id === u.id ? { ...x, text: e.target.value } : x)))
-                }
+                onChange={(e) => {
+                  setUrlInputs((list) => list.map((x) => (x.id === u.id ? { ...x, text: e.target.value } : x)));
+                  setCheckedUrlIds((ids) => {
+                    if (!ids.has(u.id)) return ids;
+                    const next = new Set(ids);
+                    next.delete(u.id);
+                    return next;
+                  });
+                }}
+                onBlur={() => setCheckedUrlIds((ids) => new Set(ids).add(u.id))}
                 placeholder="https://"
                 inputMode="url"
               />
@@ -474,7 +485,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
               ＋ URLを追加
             </button>
           )}
-          {badUrl && <p className="text-sm text-red-600">「{badUrl}」は http:// か https:// で始まるURLにしてください。</p>}
+          {shownBadUrl && <p className="text-sm text-red-600">「{shownBadUrl}」は http:// か https:// で始まるURLにしてください。</p>}
         </div>
       ))}
 
