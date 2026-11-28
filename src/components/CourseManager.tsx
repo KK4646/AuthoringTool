@@ -105,7 +105,7 @@ function CourseTable({
   adding?: { clientId: string; done: () => void };
 }) {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+    <div className="border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
       <table className="w-full table-fixed border-collapse">
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
           <tr className="border-b border-[var(--border)]">
@@ -200,7 +200,7 @@ function CourseRow({ course }: { course: Course }) {
 
   return (
     <tr className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
-      <td className={`${td} font-medium`}>
+      <td className={`${td} font-bold`}>
         <InlineEditable value={course.name} onSave={(name) => save({ name })} label="授業名" />
       </td>
       <td className={`${td} text-right tabular-nums whitespace-nowrap`}>

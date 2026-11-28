@@ -86,7 +86,8 @@ export function InlineEditable({
   }, [editing]);
 
   return (
-    <span className={`group inline-flex min-w-0 items-center gap-1.5 ${editing ? "relative z-50" : ""}`}>
+    // 後ろに付ける文字（「回」など）があるときは、大きさの違う文字の下端をそろえる（items-baseline）
+    <span className={`group inline-flex min-w-0 ${suffix ? "items-baseline" : "items-center"} gap-1.5 ${editing ? "relative z-50" : ""}`}>
       {main &&
         createPortal(
           <div aria-hidden className="animate-in fade-in absolute inset-0 z-40 bg-[var(--background)]/70 duration-150" />,
@@ -108,16 +109,17 @@ export function InlineEditable({
         }}
         onBlur={() => editing && finish(false)}
         // 直している間は、文字の下に下線を引き、少し浮かせて、今ここを入力していると分かるようにする。
-        // 下線は文字の左右より少し長くする（左右に余白を足し、同じ分だけ外へずらして文字の位置は変えない）。
+        // 下線は文字の左右より少しだけ長くする（左右に 4px の余白を足し、同じ分だけ外へずらして文字の位置は変えない）。
         // 下線は影で描いて、行の高さを変えない
-        className={`-mx-2 min-w-[1ch] break-words px-2 outline-none transition-[transform,box-shadow] duration-150 ${
+        className={`-mx-1 min-w-[1ch] break-words px-1 outline-none transition-[transform,box-shadow] duration-150 ${
           editing ? "-translate-y-0.5 shadow-[0_2px_0_0_var(--accent)]" : ""
         } ${className}`}
       />
-      {suffix}
+      {/* 後ろに付ける文字も、直している間は同じだけ浮かせて、数字と下端をそろえたままにする */}
+      {suffix && <span className={`transition-transform duration-150 ${editing ? "-translate-y-0.5" : ""}`}>{suffix}</span>}
       {editing ? (
         // 直している間は鉛筆を隠すが、同じ幅の空きを残す（右にそろえた文字がずれないように）
-        (whileEditing ?? <span aria-hidden className="h-7 w-7 shrink-0" />)
+        (whileEditing ?? <span aria-hidden className="h-7 w-7 shrink-0 self-center" />)
       ) : (
         // 鉛筆は枠を付けず、カーソルを乗せたときだけ完全な丸の灰色の背景を出す（ユーザーの指示、2026-11-28。
         // 共通ルール「押せるものはボタンの見た目」の例外として my-apps/CLAUDE.md に書いた）
@@ -125,7 +127,7 @@ export function InlineEditable({
           type="button"
           onClick={() => setEditing(true)}
           aria-label={`${label}を直す`}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[transform,background-color,color] duration-150 hover:bg-gray-200 hover:text-[var(--foreground)] active:scale-90"
+          className="flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-full text-[var(--muted)] transition-[transform,background-color,color] duration-150 hover:bg-gray-200 hover:text-[var(--foreground)] active:scale-90"
         >
           <Pencil size={14} aria-hidden />
         </button>
