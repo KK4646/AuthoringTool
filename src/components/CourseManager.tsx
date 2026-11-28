@@ -118,15 +118,17 @@ export function ClientList({ clients }: { clients: Client[] }) {
         <table className="w-full table-fixed border-collapse">
           <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
             <tr className="border-b border-[var(--border)]">
-              <th className={th}>クライアント名</th>
+              {/* 名前の列は20文字＋鉛筆が入る幅に固定し、余った幅は右端の空きの列に回す（名前と数の間を空けすぎない） */}
+              <th className={`${th} w-96`}>クライアント名</th>
               <th className={`${th} w-28 text-right`}>授業</th>
               <th className={`${th} w-32 text-right`}>作った資料</th>
+              <th aria-hidden className={th} />
             </tr>
           </thead>
           <tbody>
             {clients.length === 0 && (
               <tr>
-                <td colSpan={3}>
+                <td colSpan={4}>
                   <EmptyState
                     icon={<ClientIcon active size={28} />}
                     title="クライアントはありません"
@@ -150,6 +152,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
                   <span className="text-xl font-semibold">{c.courses.reduce((n, k) => n + k.doneSessions.length, 0)}</span>
                   <span className="ml-0.5 text-sm text-[var(--muted)]">件</span>
                 </td>
+                <td aria-hidden />
               </tr>
             ))}
           </tbody>
