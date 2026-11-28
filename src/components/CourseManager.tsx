@@ -158,8 +158,8 @@ function ClientHeading({ client }: { client: Client }) {
     return new Promise<boolean>((resolve) =>
       startTransition(async () => {
         const res = await saveClientAction(next, client.id);
+        // 成功したときの通知は出さない（直した文字がそのまま見えているため。ユーザーの指示）。失敗だけ知らせる
         if (res.error) toast.error(res.error);
-        else toast.success("クライアント名を変えました");
         resolve(!res.error);
       }),
     );
@@ -193,7 +193,6 @@ function CourseRow({ course }: { course: Course }) {
           curriculum: course.curriculum,
         });
         if (res.error) toast.error(res.error);
-        else toast.success("保存しました");
         resolve(!res.error);
       }),
     );
@@ -248,10 +247,7 @@ function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => vo
         curriculum: [],
       });
       if (res.error) toast.error(res.error);
-      else {
-        toast.success(`授業「${next}」を足しました`);
-        onDone();
-      }
+      else onDone();
     });
   }
 
