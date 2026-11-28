@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
@@ -103,7 +103,8 @@ export function CourseManager({ clients, title = "", single = false }: { clients
  */
 export function ClientList({ clients }: { clients: Client[] }) {
   const [adding, setAdding] = useState(false);
-  const selection = useSelection(clients.map((c) => c.id));
+  const tableRef = useRef<HTMLDivElement>(null);
+  const selection = useSelection(clients.map((c) => c.id), tableRef);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -117,7 +118,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
         />
         {adding && <ClientEditor onClose={() => setAdding(false)} />}
       </div>
-      <div className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+      <div ref={tableRef} className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         <SelectionBar
           count={selection.count}
           what="クライアント（とその授業）"
@@ -202,8 +203,20 @@ function ClientNameCell({ client }: { client: Client }) {
 }
 
 // 表の行を選ぶ状態。個別に選ぶ・全部を選ぶ／外す。ids が変わったら、無くなった行の選択は数えない
-function useSelection(ids: string[]) {
+function useSelection(ids: string[], ref: React.RefObject<HTMLDivElement | null>) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // 表（この ref の中）の外を押したら、選択をすべて外す。確認ダイアログの中を押したときは外さない
+  const active = selected.size > 0;
+  useEffect(() => {
+    if (!active) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target || ref.current?.contains(target) || target.closest('[role="alertdialog"]')) return;
+      setSelected(new Set());
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [active, ref]);
   const count = ids.filter((id) => selected.has(id)).length;
   const all = ids.length > 0 && count === ids.length;
   return {
@@ -232,16 +245,17 @@ function SelectionBar({ count, what, onDelete }: { count: number; what: string; 
   if (count === 0) return null;
   return (
     <>
-      <div className="animate-in fade-in zoom-in-95 slide-in-from-bottom-1 absolute -top-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-2 pl-5 shadow-xl duration-150">
+      <div className="animate-in fade-in absolute -top-5 left-14 z-20 flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1.5 pr-1.5 pl-4 shadow-xl duration-150">
         <span className="text-sm font-semibold whitespace-nowrap">{count}件を選択中</span>
         <button
           type="button"
           disabled={isPending}
           onClick={() => setConfirming(true)}
-          className={buttonVariants({ variant: "destructive", size: "sm" })}
+          aria-label="選んだ行を削除"
+          title="削除"
+          className={buttonVariants({ variant: "destructive", size: "icon-sm" })}
         >
           <Trash2 aria-hidden />
-          削除
         </button>
       </div>
       {confirming && (
@@ -282,9 +296,10 @@ function CourseTable({
   // 授業を足している途中なら、表の一番下に入力の行を出す
   adding?: { clientId: string; done: () => void };
 }) {
-  const selection = useSelection(courses.map((c) => c.id));
+  const tableRef = useRef<HTMLDivElement>(null);
+  const selection = useSelection(courses.map((c) => c.id), tableRef);
   return (
-    <div className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+    <div ref={tableRef} className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
       <SelectionBar count={selection.count} what="授業" onDelete={() => deleteAll(selection.ids(), deleteCourseAction, selection.clear)} />
       <table className="w-full table-fixed border-collapse">
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
