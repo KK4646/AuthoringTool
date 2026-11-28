@@ -129,12 +129,11 @@ export function InlineEditable({
               onKeyDownCapture: (e: React.KeyboardEvent) => e.key === "Enter" && router.push(href),
             }
           : {})}
-        // 直している間は、文字の下に下線を引き、少し浮かせて、今ここを入力していると分かるようにする。
-        // 下線は文字の左端にそろえ、右だけ少し長くする（右に 4px の余白を足し、同じ分だけ外へずらして文字の位置は変えない）。
-        // 下線は影で描いて、行の高さを変えない
+        // 直している間は少し浮かせて、今ここを入力していると分かるようにする（下線は廃止。ユーザーの指示、2026-11-28）。
+        // リンクにした文字は、カーソルを乗せると黒の下線（影で描く）と少しの浮きで押せることを示す
         className={`-mr-1 min-w-[1ch] shrink-0 whitespace-nowrap pr-1 outline-none transition-[transform,box-shadow] duration-150 ${
           editing
-            ? "-translate-y-0.5 shadow-[0_2px_0_0_var(--accent)]"
+            ? "-translate-y-0.5"
             : href
               ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_2px_0_0_var(--foreground)]"
               : ""
