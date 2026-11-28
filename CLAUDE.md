@@ -44,7 +44,7 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
 - **図解は 2026-11-28 に廃止した**（ユーザーの決定）。AI は図解の置き方を作らない。図解の置き方で保存された古い履歴は、
   読むときに図を外して文字だけの置き方に読み替える（`types.ts` の `withoutDiagram`。コード＋図解はコード、ほかは1つのコンテンツ、
   箇条書きも無い全画面の図はタイトルのみ）。保存されたデータは書き換えない。自由編集の図解の要素も読むときに外す。
-  Storage のバケット `slideapp-diagrams`（0120）は残すが使わない
+  Storage のバケット `slideapp-diagrams`（0120）は使わない。ポリシーは 0133 で外し、バケットはダッシュボードで消す
 - スライドの「枠と中身」は `renderDeck()`（`src/lib/slides/render.ts`）が正本。pptx（`pptx.ts`）と詳細画面の
   プレビュー（`SlidePreview`）はどちらもこれを描くので、枠を足すときは render.ts を直す
 
