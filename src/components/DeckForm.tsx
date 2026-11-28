@@ -485,7 +485,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
               ＋ URLを追加
             </button>
           )}
-          {shownBadUrl && <p className="text-sm text-red-600">「{shownBadUrl}」は http:// か https:// で始まるURLにしてください。</p>}
+          {shownBadUrl && <p className="text-sm text-red-600">http:// か https:// で始まるURLにしてください。</p>}
         </div>
       ))}
 
