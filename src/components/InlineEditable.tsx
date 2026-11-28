@@ -102,6 +102,10 @@ export function InlineEditable({
         role={editing ? "textbox" : undefined}
         aria-label={label}
         contentEditable={editing}
+        // ブラウザのスペルチェックの下線（打った文字ごとに出る）を出さない
+        spellCheck={false}
+        autoCorrect="off"
+        autoCapitalize="off"
         suppressContentEditableWarning
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing) {
