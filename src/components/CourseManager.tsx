@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { ClientIcon } from "@/components/TabIcons";
@@ -100,6 +101,7 @@ export function CourseManager({ clients, title = "", single = false }: { clients
  */
 export function ClientList({ clients }: { clients: Client[] }) {
   const [adding, setAdding] = useState(false);
+  const selection = useSelection(clients.map((c) => c.id));
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -113,11 +115,15 @@ export function ClientList({ clients }: { clients: Client[] }) {
         />
         {adding && <ClientEditor onClose={() => setAdding(false)} />}
       </div>
+      <SelectionBar count={selection.count} />
       <div className="border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         <table className="w-full table-fixed border-collapse">
           <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
             <tr className="border-b border-[var(--border)]">
               {/* 名前の列は20文字＋鉛筆が入る幅に固定し、余った幅は右端の空きの列に回す（名前と数の間を空けすぎない） */}
+              <th className="w-12 px-4">
+                <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={clients.length === 0} aria-label="クライアントをすべて選ぶ" />
+              </th>
               <th className={`${th} w-96`}>クライアント名</th>
               <th className={`${th} w-28 text-right`}>授業</th>
               <th className={`${th} w-32 text-right`}>作った資料</th>
@@ -127,7 +133,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
           <tbody>
             {clients.length === 0 && (
               <tr>
-                <td colSpan={4}>
+                <td colSpan={5}>
                   <EmptyState
                     icon={<ClientIcon active size={28} />}
                     title="クライアントはありません"
@@ -138,7 +144,13 @@ export function ClientList({ clients }: { clients: Client[] }) {
               </tr>
             )}
             {clients.map((c) => (
-              <tr key={c.id} className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
+              <tr
+                key={c.id}
+                className={`border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60 ${selection.has(c.id) ? "bg-[var(--accent)]/5" : ""}`}
+              >
+                <td className="px-4 py-3">
+                  <Checkbox checked={selection.has(c.id)} onCheckedChange={() => selection.toggle(c.id)} aria-label={`「${c.name}」を選ぶ`} />
+                </td>
                 <td className={`${td} font-bold`}>
                   {/* 名前を押すとそのクライアントのページへ（「開く」ボタンは廃止。ユーザーの指示、2026-11-28） */}
                   <ClientNameCell client={c} />
@@ -183,6 +195,37 @@ function ClientNameCell({ client }: { client: Client }) {
   );
 }
 
+// 表の行を選ぶ状態。個別に選ぶ・全部を選ぶ／外す。ids が変わったら、無くなった行の選択は数えない
+function useSelection(ids: string[]) {
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const count = ids.filter((id) => selected.has(id)).length;
+  const all = ids.length > 0 && count === ids.length;
+  return {
+    count,
+    has: (id: string) => selected.has(id),
+    toggle: (id: string) =>
+      setSelected((cur) => {
+        const next = new Set(cur);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      }),
+    // 全部を選ぶ四角：全部選んでいれば外し、そうでなければ全部選ぶ。一部だけのときは横棒の印
+    allState: (all ? true : count > 0 ? "indeterminate" : false) as boolean | "indeterminate",
+    toggleAll: () => setSelected(all ? new Set() : new Set(ids)),
+  };
+}
+
+// 選んでいる件数（行を選んでいるときだけ、表の上に出す。選んだ行への操作はここに足していく）
+function SelectionBar({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <div className="animate-in fade-in slide-in-from-top-1 flex items-center rounded-md border border-[var(--accent)]/30 bg-[var(--accent)]/8 px-4 py-2 text-sm font-medium text-[var(--accent)] duration-150">
+      {count}件を選択中
+    </div>
+  );
+}
+
 // 授業の表（授業名・全回数・作成済み）。作成済みの回は番号で出す
 function CourseTable({
   courses,
@@ -196,11 +239,17 @@ function CourseTable({
   // 授業を足している途中なら、表の一番下に入力の行を出す
   adding?: { clientId: string; done: () => void };
 }) {
+  const selection = useSelection(courses.map((c) => c.id));
   return (
+    <>
+    <SelectionBar count={selection.count} />
     <div className="border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
       <table className="w-full table-fixed border-collapse">
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
           <tr className="border-b border-[var(--border)]">
+            <th className="w-12 px-4">
+              <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={courses.length === 0} aria-label="授業をすべて選ぶ" />
+            </th>
             {/* 授業名は全角15文字まで1行で入る幅（鉛筆の分も含める） */}
             <th className={`${th} w-80`}>授業名</th>
             <th className={`${th} w-28 pr-[calc(1rem+2.125rem)] text-right`}>全回数</th>
@@ -210,7 +259,7 @@ function CourseTable({
         <tbody>
           {courses.length === 0 && !adding && (
             <tr>
-              <td colSpan={3}>
+              <td colSpan={4}>
                 <EmptyState
                   icon={<ClientIcon active size={28} />}
                   title={empty}
@@ -221,12 +270,13 @@ function CourseTable({
             </tr>
           )}
           {courses.map((c) => (
-            <CourseRow key={c.id} course={c} />
+            <CourseRow key={c.id} course={c} selected={selection.has(c.id)} onToggle={() => selection.toggle(c.id)} />
           ))}
           {adding && <NewCourseRow clientId={adding.clientId} onDone={adding.done} />}
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -258,7 +308,7 @@ function ClientHeading({ client, large = false }: { client: Client; large?: bool
 /**
  * 授業の1行。授業名と全回数は、右の鉛筆ボタンで見た目を変えずにその場で直せる（Enter で確定、Esc で取り消し）
  */
-function CourseRow({ course }: { course: Course }) {
+function CourseRow({ course, selected, onToggle }: { course: Course; selected: boolean; onToggle: () => void }) {
   const [, startTransition] = useTransition();
 
   // 授業名・全回数のどちらかを変えて保存する（ほかの列は今の値のまま）
@@ -282,7 +332,10 @@ function CourseRow({ course }: { course: Course }) {
   }
 
   return (
-    <tr className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
+    <tr className={`border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60 ${selected ? "bg-[var(--accent)]/5" : ""}`}>
+      <td className="px-4 py-3">
+        <Checkbox checked={selected} onCheckedChange={onToggle} aria-label={`「${course.name}」を選ぶ`} />
+      </td>
       <td className={`${td} whitespace-nowrap font-bold`}>
         <InlineEditable value={course.name} onSave={(name) => save({ name })} label="授業名" maxChars={MAX_COURSE_NAME} />
       </td>
@@ -339,6 +392,7 @@ function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => vo
 
   return (
     <tr className="border-t border-[var(--border)]">
+      <td />
       <td className={`${td} whitespace-nowrap font-bold`}>
         <InlineEditable value="" startEditing onSave={save} onEnd={onDone} label="新しい授業の名前" placeholder="授業名" />
       </td>
