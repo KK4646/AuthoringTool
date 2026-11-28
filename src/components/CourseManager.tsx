@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Trash2 } from "lucide-react";
 import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -10,6 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ClientIcon } from "@/components/TabIcons";
 import {
   deleteClientAction,
+  deleteCourseAction,
   saveCourseAction,
   saveClientAction,
 } from "@/app/clients/actions";
@@ -116,7 +118,11 @@ export function ClientList({ clients }: { clients: Client[] }) {
         {adding && <ClientEditor onClose={() => setAdding(false)} />}
       </div>
       <div className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
-        <SelectionBar count={selection.count} />
+        <SelectionBar
+          count={selection.count}
+          what="クライアント（とその授業）"
+          onDelete={() => deleteAll(selection.ids(), deleteClientAction, selection.clear)}
+        />
         <table className="w-full table-fixed border-collapse">
           <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
             <tr className="border-b border-[var(--border)]">
@@ -213,18 +219,54 @@ function useSelection(ids: string[]) {
     // 全部を選ぶ四角：全部選んでいれば外し、そうでなければ全部選ぶ。一部だけのときは横棒の印
     allState: (all ? true : count > 0 ? "indeterminate" : false) as boolean | "indeterminate",
     toggleAll: () => setSelected(all ? new Set() : new Set(ids)),
+    ids: () => ids.filter((id) => selected.has(id)),
+    clear: () => setSelected(new Set()),
   };
 }
 
-// 選んでいる件数。行を選んでいるときだけ、表の見出しの行の上に重ねて出す（表の位置を下げないため。ユーザーの指示）。
-// 左端の全選択の四角（幅 3rem）は覆わない。選んだ行への操作はここに足していく
-function SelectionBar({ count }: { count: number }) {
+// 選んでいる件数と、選んだ行への操作（削除）の吹き出し。行を選んでいるときだけ、表の上の端に影付きで浮かべて重ねる
+// （表の位置は動かさない。ユーザーの指示）。削除は確認ダイアログを挟む
+function SelectionBar({ count, what, onDelete }: { count: number; what: string; onDelete: () => Promise<void> }) {
+  const [confirming, setConfirming] = useState(false);
+  const [isPending, startTransition] = useTransition();
   if (count === 0) return null;
   return (
-    <div className="animate-in fade-in absolute top-0 right-0 left-12 z-[2] flex h-[2.875rem] items-center bg-[#e8eef8] px-4 text-sm font-medium text-[var(--accent)] duration-150">
-      {count}件を選択中
-    </div>
+    <>
+      <div className="animate-in fade-in zoom-in-95 slide-in-from-bottom-1 absolute -top-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-2 pl-5 shadow-xl duration-150">
+        <span className="text-sm font-semibold whitespace-nowrap">{count}件を選択中</span>
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => setConfirming(true)}
+          className={buttonVariants({ variant: "destructive", size: "sm" })}
+        >
+          <Trash2 aria-hidden />
+          削除
+        </button>
+      </div>
+      {confirming && (
+        <ConfirmDialog
+          message={`選んだ${what}${count}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
+          onConfirm={() => {
+            setConfirming(false);
+            startTransition(onDelete);
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </>
   );
+}
+
+async function deleteAll(ids: string[], remove: (id: string) => Promise<{ error?: string }>, done: () => void) {
+  for (const id of ids) {
+    const res = await remove(id);
+    if (res.error) {
+      toast.error(res.error);
+      break;
+    }
+  }
+  done();
 }
 
 // 授業の表（授業名・全回数・作成済み）。作成済みの回は番号で出す
@@ -243,7 +285,7 @@ function CourseTable({
   const selection = useSelection(courses.map((c) => c.id));
   return (
     <div className="relative border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
-      <SelectionBar count={selection.count} />
+      <SelectionBar count={selection.count} what="授業" onDelete={() => deleteAll(selection.ids(), deleteCourseAction, selection.clear)} />
       <table className="w-full table-fixed border-collapse">
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
           <tr className="border-b border-[var(--border)]">
