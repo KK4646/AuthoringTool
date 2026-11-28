@@ -138,9 +138,15 @@ function TabWithChildren({ tab, active, items, pathname }: { tab: Tab; active: b
   const [open, setOpen] = useState(active);
   return (
     <div>
+      {/* 親の行の背景色は、親の画面（一覧）にいるときだけ。子タブを選んでいるときは背景を付けず、文字の色だけで
+          どのタブの中にいるかを示す（子と親の両方が帯になると不自然なため） */}
       <div
         className={`flex items-center text-xl transition-colors duration-150 ${
-          active ? "bg-[var(--accent)]/30 font-semibold text-[var(--accent)]" : "text-[var(--foreground)]"
+          pathname === href
+            ? "bg-[var(--accent)]/30 font-semibold text-[var(--accent)]"
+            : active
+              ? "font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/15"
+              : "text-[var(--foreground)] hover:bg-[var(--accent)]/15"
         }`}
       >
         <Link
