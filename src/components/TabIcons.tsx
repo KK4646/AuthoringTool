@@ -14,7 +14,7 @@ const wrap = (Icon: LucideIcon) =>
 export const SlidesIcon = wrap(Presentation);
 /** テンプレートタブ */
 export const TemplateIcon = wrap(LayoutTemplate);
-/** 授業タブ：クライアント（会社の建物） */
+/** クライアントタブ（会社の建物） */
 export const ClientIcon = wrap(Building2);
 /** 履歴タブ */
 export const HistoryIcon = wrap(History);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -11,7 +12,7 @@ import {
   deleteClientAction,
   saveCourseAction,
   saveClientAction,
-} from "@/app/courses/actions";
+} from "@/app/clients/actions";
 import type { Course, Client } from "@/lib/slides/courses";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -36,7 +37,8 @@ const td = "px-4 py-3 text-base break-words";
  * （履歴・編集タブと同じ表の見た目）。授業は名前と全回数だけを持ち、回ごとに資料を作る。
  * 足す・直すときは入力欄を開く。削除は入力欄の中にだけ出す（共通ルール）
  */
-export function CourseManager({ clients, title }: { clients: Client[]; title: string }) {
+// single: クライアント1件の画面（/clients/[id]）。画面の見出しとクライアントの追加は出さず、クライアント名を画面の見出しにする
+export function CourseManager({ clients, title = "", single = false }: { clients: Client[]; title?: string; single?: boolean }) {
   const [panel, setPanel] = useState<Panel>(null);
   // 授業を足している途中のクライアント（その表の一番下に入力の行を出す）
   const [addingFor, setAddingFor] = useState<string | null>(null);
@@ -48,6 +50,7 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
   return (
     <div className="flex flex-col gap-8">
       {/* 画面全体への操作（クライアントの追加）は、見出しと同じ行の右端に置く */}
+      {!single && (
       <div className="flex flex-col gap-3">
         <PageHeader
           title={title}
@@ -59,8 +62,9 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
         />
         {panel?.kind === "client" && !panel.client && editor(panel)}
       </div>
+      )}
 
-      {clients.length === 0 && (
+      {!single && clients.length === 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold text-[var(--muted)]">クライアント</h2>
           <CourseTable courses={[]} empty="クライアントはありません" addClient={() => setPanel({ kind: "client" })} />
@@ -69,7 +73,7 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
       {clients.map((s) => (
         <section key={s.id} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <ClientHeading client={s} />
+            <ClientHeading client={s} large={single} />
           </div>
           <CourseTable
             courses={s.courses}
@@ -88,6 +92,95 @@ export function CourseManager({ clients, title }: { clients: Client[]; title: st
         </section>
       ))}
     </div>
+  );
+}
+
+/**
+ * クライアントタブの最初の画面。クライアントの一覧の表（名前・授業の数・作った資料の数）。
+ * 名前は鉛筆でその場で直せる。右端の「開く」で、そのクライアントの授業の表へ行く
+ */
+export function ClientList({ clients }: { clients: Client[] }) {
+  const [adding, setAdding] = useState(false);
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <PageHeader
+          title="クライアント"
+          actions={
+            <button type="button" className={primaryButton} onClick={() => setAdding(true)}>
+              ＋ クライアントを追加
+            </button>
+          }
+        />
+        {adding && <ClientEditor onClose={() => setAdding(false)} />}
+      </div>
+      <div className="border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+        <table className="w-full table-fixed border-collapse">
+          <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
+            <tr className="border-b border-[var(--border)]">
+              <th className={th}>クライアント名</th>
+              <th className={`${th} w-28 text-right`}>授業</th>
+              <th className={`${th} w-32 text-right`}>作った資料</th>
+              <th className={`${th} w-28`}><span className="sr-only">開く</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {clients.length === 0 && (
+              <tr>
+                <td colSpan={4}>
+                  <EmptyState
+                    icon={<ClientIcon active size={28} />}
+                    title="クライアントはありません"
+                    description="請け負っている学校や会社をクライアントとして足し、その中に授業を足します。"
+                    action={{ label: "＋ クライアントを追加", onClick: () => setAdding(true) }}
+                  />
+                </td>
+              </tr>
+            )}
+            {clients.map((c) => (
+              <tr key={c.id} className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
+                <td className={`${td} font-bold`}>
+                  <ClientNameCell client={c} />
+                </td>
+                <td className={`${td} text-right tabular-nums`}>
+                  <span className="text-xl font-semibold">{c.courses.length}</span>
+                  <span className="ml-0.5 text-sm text-[var(--muted)]">件</span>
+                </td>
+                <td className={`${td} text-right tabular-nums`}>
+                  <span className="text-xl font-semibold">{c.courses.reduce((n, k) => n + k.doneSessions.length, 0)}</span>
+                  <span className="ml-0.5 text-sm text-[var(--muted)]">件</span>
+                </td>
+                <td className={`${td} text-right`}>
+                  <Link href={`/clients/${c.id}`} className={plainButton}>
+                    開く
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// 一覧の表のクライアント名。鉛筆でその場で直せる（失敗したときだけ知らせる）
+function ClientNameCell({ client }: { client: Client }) {
+  const [, startTransition] = useTransition();
+  return (
+    <InlineEditable
+      value={client.name}
+      label="クライアント名"
+      onSave={(next) =>
+        new Promise<boolean>((resolve) =>
+          startTransition(async () => {
+            const res = await saveClientAction(next, client.id);
+            if (res.error) toast.error(res.error);
+            resolve(!res.error);
+          }),
+        )
+      }
+    />
   );
 }
 
@@ -151,7 +244,7 @@ function enterOrEsc(e: React.KeyboardEvent, onEnter: () => void, onEsc: () => vo
  * クライアント名の見出し。右の鉛筆ボタンで、見た目を変えずにその場で名前を直せる（InlineEditable）。
  * Enter で確定、Esc で取り消す
  */
-function ClientHeading({ client }: { client: Client }) {
+function ClientHeading({ client, large = false }: { client: Client; large?: boolean }) {
   const [, startTransition] = useTransition();
 
   function save(next: string) {
@@ -166,7 +259,7 @@ function ClientHeading({ client }: { client: Client }) {
   }
 
   return (
-    <h2 className="mr-auto text-lg font-bold text-[var(--accent)]">
+    <h2 className={`mr-auto font-bold ${large ? "text-2xl tracking-tight" : "text-lg text-[var(--accent)]"}`}>
       <InlineEditable value={client.name} onSave={save} label="クライアント名" />
     </h2>
   );

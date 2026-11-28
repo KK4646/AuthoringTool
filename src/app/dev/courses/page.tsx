@@ -1,15 +1,21 @@
 import { notFound } from "next/navigation";
-import { CourseManager } from "@/components/CourseManager";
+import { ClientList, CourseManager } from "@/components/CourseManager";
+import type { Client } from "@/lib/slides/courses";
 
-// 開発用：授業タブ（CourseManager）を見本のデータでログインなしに見て触るページ。本番では出さない。
+// 開発用：クライアントタブ（一覧の ClientList と、1件の画面の CourseManager）を見本のデータでログインなしに見て触るページ。本番では出さない。
 // 保存（サーバーの操作）はログインが要るので、ここでは表示と入力の動きだけを確かめる
 export default function DevCoursesPage() {
   if (process.env.NODE_ENV !== "development") notFound();
   return (
     <main className="flex w-full flex-col gap-6 px-6 py-6 md:px-10">
-      <CourseManager
-        title="授業"
-        clients={[
+      <ClientList clients={SAMPLE} />
+      <hr className="border-[var(--border)]" />
+      <CourseManager clients={[SAMPLE[0]]} single />
+    </main>
+  );
+}
+
+const SAMPLE: Client[] = [
           {
             id: "c1",
             name: "〇〇株式会社",
@@ -28,8 +34,4 @@ export default function DevCoursesPage() {
             ],
           },
           { id: "c2", name: "△△スクール", courses: [] },
-        ]}
-      />
-    </main>
-  );
-}
+        ];

@@ -371,7 +371,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
           </div>
           {client && (
             <div className="flex flex-wrap gap-2">
-              {client.courses.length === 0 && <span className="text-[var(--muted)]">授業タブで授業を足してください</span>}
+              {client.courses.length === 0 && <span className="text-[var(--muted)]">クライアントタブで授業を足してください</span>}
               {client.courses.map((c) => (
                 <button
                   key={c.id}
@@ -406,7 +406,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
         </div>
       )}
       {clients.length === 0 && (
-        <p className="text-sm text-[var(--muted)]">授業タブでクライアントと授業を足すと、ここで選べます。選ばずに次へ進んでも作れます。</p>
+        <p className="text-sm text-[var(--muted)]">クライアントタブでクライアントと授業を足すと、ここで選べます。選ばずに次へ進んでも作れます。</p>
       )}
       </>)}
 

@@ -6,7 +6,7 @@ const BASE_TABS: Tab[] = [
   { href: "/", label: "スライドを作成", Icon: SlidesIcon, primary: true },
   { href: "/decks", label: "履歴", Icon: HistoryIcon },
   { href: "/edit", label: "編集", Icon: EditIcon },
-  { href: "/courses", label: "授業", Icon: ClientIcon },
+  { href: "/clients", label: "クライアント", Icon: ClientIcon },
   { href: "/templates", label: "テンプレート", Icon: TemplateIcon },
 ];
 

@@ -15,7 +15,7 @@ const ClientNameSchema = z
   .max(MAX_NAME, `クライアント名は${MAX_NAME}文字までにしてください`);
 
 function done() {
-  revalidatePath("/courses");
+  revalidatePath("/clients", "layout"); // 一覧とクライアントごとの画面の両方
   revalidatePath("/");
 }
 
