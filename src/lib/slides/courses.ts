@@ -6,6 +6,8 @@ import type { Database } from "@/lib/database.types";
 // その回の範囲・前の回までの要約・次の回の予定を AI に渡して、重複と方向性のずれを防ぐ
 
 export const MAX_NAME = 40;
+// 授業名は表で1行に収まるよう全角15文字まで（ユーザーの指示、2026-11-28）
+export const MAX_COURSE_NAME = 15;
 
 // 1回分の内容。topics は扱う内容、excludes は扱わない内容（任意）
 export const SessionPlanSchema = z.object({
@@ -18,7 +20,7 @@ export type SessionPlan = z.infer<typeof SessionPlanSchema>;
 export const SaveCourseSchema = z.object({
   id: z.uuid().optional(),
   clientId: z.uuid(),
-  name: z.string().trim().min(1, "授業名を入力してください").max(MAX_NAME, `授業名は${MAX_NAME}文字までにしてください`),
+  name: z.string().trim().min(1, "授業名を入力してください").max(MAX_COURSE_NAME, `授業名は${MAX_COURSE_NAME}文字までにしてください`),
   language: z.string().trim().max(80).default(""),
   totalSessions: z.number().int().positive().max(200).nullable(),
   minutes: z.number().int().positive().max(600).nullable(),

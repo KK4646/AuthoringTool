@@ -13,7 +13,7 @@ import {
   saveCourseAction,
   saveClientAction,
 } from "@/app/clients/actions";
-import type { Course, Client } from "@/lib/slides/courses";
+import { MAX_COURSE_NAME, type Course, type Client } from "@/lib/slides/courses";
 import { buttonVariants } from "@/components/ui/button";
 
 const inputClass =
@@ -202,8 +202,9 @@ function CourseTable({
       <table className="w-full table-fixed border-collapse">
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--surface)]">
           <tr className="border-b border-[var(--border)]">
-            <th className={`${th} w-72`}>授業名</th>
-            <th className={`${th} w-40 pr-[calc(1rem+2.125rem)] text-right`}>全回数</th>
+            {/* 授業名は全角15文字まで1行で入る幅（鉛筆の分も含める） */}
+            <th className={`${th} w-80`}>授業名</th>
+            <th className={`${th} w-28 pr-[calc(1rem+2.125rem)] text-right`}>全回数</th>
             <th className={th}>作成済み</th>
           </tr>
         </thead>
@@ -293,7 +294,7 @@ function CourseRow({ course }: { course: Course }) {
 
   return (
     <tr className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
-      <td className={`${td} font-bold`}>
+      <td className={`${td} whitespace-nowrap font-bold`}>
         <InlineEditable value={course.name} onSave={(name) => save({ name })} label="授業名" />
       </td>
       <td className={`${td} text-right tabular-nums whitespace-nowrap`}>
@@ -357,6 +358,7 @@ function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => vo
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => enterOrEsc(e, confirm, onDone)}
           onBlur={() => !name.trim() && onDone()}
+          maxLength={MAX_COURSE_NAME}
           placeholder="授業名を入れて Enter"
           aria-label="新しい授業の名前"
           className={inputClass}
