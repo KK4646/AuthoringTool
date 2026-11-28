@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
 
 /**
@@ -19,6 +20,7 @@ export function InlineEditable({
   whileEditing,
   suffix,
   maxChars,
+  href,
 }: {
   value: string;
   /** 直していないときに見せる文字（無ければ value） */
@@ -33,7 +35,10 @@ export function InlineEditable({
   suffix?: ReactNode;
   /** 直していないとき、この文字数を超えた分を「...」で省いて見せる（直している間は全部を出す） */
   maxChars?: number;
+  /** 直していないとき、文字を押したら移るページ。カーソルを乗せると黒の下線と少しの浮きで、押せることを示す */
+  href?: string;
 }) {
+  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const full = display ?? value;
@@ -99,7 +104,7 @@ export function InlineEditable({
         )}
       <span
         ref={ref}
-        role={editing ? "textbox" : undefined}
+        role={editing ? "textbox" : href ? "link" : undefined}
         aria-label={label}
         contentEditable={editing}
         // ブラウザのスペルチェックの下線（打った文字ごとに出る）を出さない
@@ -116,11 +121,23 @@ export function InlineEditable({
           }
         }}
         onBlur={() => editing && finish(false)}
+        // 文字をリンクにする（直していないときだけ）。キーボードでも Enter で移れる
+        {...(href && !editing
+          ? {
+              tabIndex: 0,
+              onClick: () => router.push(href),
+              onKeyDownCapture: (e: React.KeyboardEvent) => e.key === "Enter" && router.push(href),
+            }
+          : {})}
         // 直している間は、文字の下に下線を引き、少し浮かせて、今ここを入力していると分かるようにする。
         // 下線は文字の左端にそろえ、右だけ少し長くする（右に 4px の余白を足し、同じ分だけ外へずらして文字の位置は変えない）。
         // 下線は影で描いて、行の高さを変えない
         className={`-mr-1 min-w-[1ch] shrink-0 whitespace-nowrap pr-1 outline-none transition-[transform,box-shadow] duration-150 ${
-          editing ? "-translate-y-0.5 shadow-[0_2px_0_0_var(--accent)]" : ""
+          editing
+            ? "-translate-y-0.5 shadow-[0_2px_0_0_var(--accent)]"
+            : href
+              ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_2px_0_0_var(--foreground)]"
+              : ""
         } ${className}`}
       />
       {/* 後ろに付ける文字も、直している間は同じだけ浮かせて、数字と下端をそろえたままにする */}

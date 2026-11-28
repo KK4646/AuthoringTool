@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { InlineEditable } from "@/components/InlineEditable";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -139,16 +138,8 @@ export function ClientList({ clients }: { clients: Client[] }) {
             {clients.map((c) => (
               <tr key={c.id} className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60">
                 <td className={`${td} font-bold`}>
-                  {/* 「開く」は名前の列の右端に小さく置く */}
-                  <div className="flex items-center gap-3">
-                    <ClientNameCell client={c} />
-                    <Link
-                      href={`/clients/${c.id}`}
-                      className={buttonVariants({ variant: "outline", size: "xs", className: "ml-auto font-normal" })}
-                    >
-                      開く
-                    </Link>
-                  </div>
+                  {/* 名前を押すとそのクライアントのページへ（「開く」ボタンは廃止。ユーザーの指示、2026-11-28） */}
+                  <ClientNameCell client={c} />
                 </td>
                 <td className={`${td} text-right tabular-nums`}>
                   <span className="text-xl font-semibold">{c.courses.length}</span>
@@ -173,6 +164,7 @@ function ClientNameCell({ client }: { client: Client }) {
   return (
     <InlineEditable
       maxChars={MAX_NAME}
+      href={`/clients/${client.id}`}
       value={client.name}
       label="クライアント名"
       onSave={(next) =>
