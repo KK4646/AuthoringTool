@@ -72,6 +72,38 @@ export async function listClients(supabase: Db): Promise<Client[]> {
   }));
 }
 
+export type ClientSummary = { id: string; name: string };
+
+/** 本人のクライアントの名前だけを名前順で返す（作成画面では、授業は開いたときに読む） */
+export async function listClientSummaries(supabase: Db): Promise<ClientSummary[]> {
+  const { data } = await supabase.from("clients").select("id, name").order("name");
+  return data ?? [];
+}
+
+/** 1つのクライアントの授業（作った回の番号つき）を名前順で返す */
+export async function listCoursesOf(supabase: Db, clientId: string): Promise<Course[]> {
+  const { data: courses } = await supabase
+    .from("courses")
+    .select("id, client_id, name, language, total_sessions, minutes, template_id, curriculum")
+    .eq("client_id", clientId)
+    .order("name");
+  const ids = (courses ?? []).map((c) => c.id);
+  const { data: decks } = ids.length
+    ? await supabase.from("decks").select("course_id, session_no").in("course_id", ids)
+    : { data: [] };
+  return (courses ?? []).map((c) => ({
+    id: c.id,
+    clientId: c.client_id,
+    name: c.name,
+    language: c.language,
+    totalSessions: c.total_sessions,
+    minutes: c.minutes,
+    templateId: c.template_id,
+    curriculum: parseCurriculum(c.curriculum),
+    doneSessions: [...new Set((decks ?? []).filter((d) => d.course_id === c.id && d.session_no).map((d) => d.session_no as number))].sort((x, y) => x - y),
+  }));
+}
+
 /** 作った回の要約。次の回を作るときに渡す（AI を使わず、見出しの一覧から作る） */
 export function summarizeDeck(sections: { heading: string; subsections?: { heading: string }[] }[]): string {
   return sections

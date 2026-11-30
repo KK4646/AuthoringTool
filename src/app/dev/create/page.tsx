@@ -12,25 +12,26 @@ export default function DevCreatePage() {
         templates={[]}
         layout={loadLayout()}
         clients={[
-          {
-            id: "c1",
-            name: "〇〇高等専門学校",
-            courses: [
-              {
-                id: "k1",
-                clientId: "c1",
-                name: "プログラミング基礎",
-                language: "",
-                totalSessions: 3,
-                minutes: null,
-                templateId: null,
-                curriculum: [],
-                doneSessions: [1],
-              },
-            ],
-          },
-          { id: "c2", name: "△△スクール", courses: [] },
+          { id: "c1", name: "〇〇高等専門学校" },
+          { id: "c2", name: "△△スクール" },
         ]}
+        // 見本はサーバーから読めないので、授業を最初から渡す
+        preloadedCourses={{
+          c1: [
+            {
+              id: "k1",
+              clientId: "c1",
+              name: "プログラミング基礎",
+              language: "",
+              totalSessions: 3,
+              minutes: null,
+              templateId: null,
+              curriculum: [],
+              doneSessions: [1],
+            },
+          ],
+          c2: [],
+        }}
       />
     </main>
   );

@@ -3,12 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { DeckForm } from "@/components/DeckForm";
 import { loadLayout } from "@/lib/slides/layout";
 import { listTemplates } from "@/lib/slides/templates";
-import { listClients } from "@/lib/slides/courses";
+import { listClientSummaries } from "@/lib/slides/courses";
 
 export default async function HomePage() {
   await requireUser("/");
   const supabase = await createClient();
-  const [templates, clients] = await Promise.all([listTemplates(supabase), listClients(supabase)]);
+  const [templates, clients] = await Promise.all([listTemplates(supabase), listClientSummaries(supabase)]);
 
   return (
     <main className="flex w-full flex-col gap-6 px-6 py-6 md:px-10">

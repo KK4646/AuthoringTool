@@ -14,17 +14,18 @@ import { DEV_TEMPLATE, isDevTrigger } from "@/lib/slides/devTemplate";
 import { saveTemplateAction } from "@/app/templates/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
-import type { Client } from "@/lib/slides/courses";
+import type { ClientSummary, Course } from "@/lib/slides/courses";
+import { listCoursesAction } from "@/app/clients/actions";
 import { toast } from "sonner";
 import { motion } from "motion/react";
-import { Loader2, Save, Sparkles } from "lucide-react";
+import { ChevronRight, Loader2, Save, Sparkles } from "lucide-react";
 import { OriginalDropdown } from "@/components/OriginalDropdown";
 import { OutlineEditor, type SectionInput, type TextInput } from "@/components/OutlineEditor";
 
-// 選ぶボタン（クライアント・授業・回）。選んでいるものは塗りつぶす
-const chipClass = (active: boolean) =>
-  `rounded-lg border px-4 py-1.5 text-sm transition-transform active:scale-95 ${
-    active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)] hover:border-[var(--accent)]"
+// 列の中の選ぶボタン（クライアント・授業・回）。選んでいるものは塗りつぶす
+const rowClass = (active: boolean) =>
+  `flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm transition-transform active:scale-[0.98] ${
+    active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]"
   }`;
 
 const inputClass =
@@ -42,13 +43,31 @@ const STAGE_LABELS = {
  * タイトルと中項目（任意で小項目）を入れてリサーチを始めるフォーム。終わったらポップアップを出し、編集タブのその資料へ移る。
  * 中項目・小項目はテンプレートから埋めたり、今の内容をテンプレートとして保存したりできる
  */
-export function DeckForm({ templates, clients, layout }: { templates: Template[]; clients: Client[]; layout: Layout }) {
+export function DeckForm({
+  templates,
+  clients,
+  layout,
+  preloadedCourses,
+}: {
+  templates: Template[];
+  clients: ClientSummary[];
+  layout: Layout;
+  /** 読み込み済みの授業（開発用の見本ページだけが渡す。ふだんはクライアントを開いたときにサーバーから読む） */
+  preloadedCourses?: Record<string, Course[]>;
+}) {
   // どの授業の第何回として作るか（任意）。選ぶとタイトルと構成をその回の内容で埋める
   const [clientId, setClientId] = useState(clients.length === 1 ? clients[0].id : "");
   const [courseId, setCourseId] = useState("");
   const [sessionNo, setSessionNo] = useState<number | null>(null);
+  // 授業はクライアントを開いたときに読む。読んだものはクライアントごとに覚えておく
+  const [coursesByClient, setCoursesByClient] = useState<Record<string, Course[]>>(preloadedCourses ?? {});
+  const [courseLoadError, setCourseLoadError] = useState<Record<string, boolean>>({});
   const client = clients.find((s) => s.id === clientId);
-  const course = client?.courses.find((c) => c.id === courseId);
+  const courses = clientId ? coursesByClient[clientId] : undefined;
+  const coursesLoading = !!clientId && !courses && !courseLoadError[clientId];
+  const course = courses?.find((c) => c.id === courseId);
+  // 回を選んだときに自動で入れたタイトル・構成。上の階層を変えたとき、手を加えていなければ消す
+  const autoFill = useRef<{ title: string | null; sections: string | null }>({ title: null, sections: null });
   const router = useRouter();
   const [title, setTitle] = useState("");
   // サブタイトルは「授業名_学校名」。授業を選ぶ前は学校名だけ（最初から学校が1つだけならその名前）
@@ -148,17 +167,70 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
     setSubtitle((cur) => (cur.trim() === "" || cur === prev ? autoSubtitle(schoolName, courseName) : cur));
   }
 
+  // クライアントの授業を読む（読み済みなら何もしない）
+  function loadCourses(id: string) {
+    if (coursesByClient[id]) return;
+    listCoursesAction(id)
+      .then((list) => setCoursesByClient((m) => ({ ...m, [id]: list })))
+      .catch(() => setCourseLoadError((e) => ({ ...e, [id]: true })));
+  }
+
+  // 最初からクライアントが1つだけで選んである場合は、その授業を読んでおく
+  useEffect(() => {
+    if (clientId) loadCourses(clientId);
+    // 最初の1回だけ
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 回を外す。その回から自動で入れたタイトル・構成は、手を加えていなければ消す（別の授業の中身が残らないように）
+  function clearSession() {
+    setSessionNo(null);
+    const filled = autoFill.current;
+    if (filled.title !== null) setTitle((cur) => (cur === filled.title ? "" : cur));
+    if (filled.sections !== null && JSON.stringify(sections) === filled.sections) {
+      setTemplateId("");
+      setSectionInputs([{ id: nextId.current++, text: "", subs: [] }]);
+    }
+    autoFill.current = { title: null, sections: null };
+  }
+
+  // クライアントを選ぶ（同じものをもう一度押すと外す）。下の授業・回は必ず外す
+  function selectClient(id: string) {
+    const next = id === clientId ? "" : id;
+    clearSession();
+    setCourseId("");
+    setClientId(next);
+    updateSubtitle(clients.find((x) => x.id === next)?.name ?? "");
+    if (next) loadCourses(next);
+  }
+
+  // 授業を選ぶ（同じものをもう一度押すと外す）。下の回は必ず外す
+  function selectCourse(c: Course) {
+    const next = c.id === courseId ? "" : c.id;
+    clearSession();
+    setCourseId(next);
+    updateSubtitle(client?.name ?? "", next ? c.name : "");
+  }
+
   function chooseSession(no: number) {
     if (!course) return;
+    clearSession();
+    if (no === sessionNo) return; // 同じ回をもう一度押すと外す
     setSessionNo(no);
     const plan = course.curriculum[no - 1];
     // 回のテーマがあればタイトルに入れる（無ければ入力済みのタイトルを残す）
-    if (plan?.theme) setTitle(plan.theme);
-    if (course.templateId && templates.some((t) => t.id === course.templateId)) {
-      applyTemplate(course.templateId);
+    if (plan?.theme) {
+      setTitle(plan.theme);
+      autoFill.current.title = plan.theme;
+    }
+    const template = course.templateId ? templates.find((t) => t.id === course.templateId) : undefined;
+    if (template && template.sections.length > 0) {
+      applyTemplate(template.id);
+      autoFill.current.sections = JSON.stringify(template.sections.map((o) => ({ heading: o.heading, subheadings: o.subheadings })));
     } else if (plan && plan.topics.length > 0) {
       setTemplateId("");
       setSectionInputs(plan.topics.map((text) => ({ id: nextId.current++, text, subs: [] })));
+      autoFill.current.sections = JSON.stringify(plan.topics.map((heading) => ({ heading, subheadings: [] })));
     }
   }
 
@@ -286,7 +358,21 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
 
   // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
   const done = [!!(course && sessionNo), title.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
-  const card = (n: number, children: React.ReactNode) => (
+  // 選んだ内容のパス（クライアント › 授業 › 第何回）
+  const pathParts = [client?.name, course?.name, sessionNo ? `第${sessionNo}回` : undefined].filter((x): x is string => !!x);
+  // 今どの列を選んでいるか（0: クライアント, 1: 授業, 2: 回, 3: 選び終えた）
+  const pickerStep = !clientId ? 0 : !courseId ? 1 : !sessionNo ? 2 : 3;
+  // 列。今選んでいる列は見出しを色付きにして「選択中」と出す
+  const pickerColumn = (step: number, label: string, children: React.ReactNode) => (
+    <div className={`flex min-w-0 flex-col ${step > 0 ? "border-l border-[var(--border)]" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
+      <div className={`flex items-center gap-2 border-b border-[var(--border)] px-3 py-2 text-xs font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
+        {label}
+        {pickerStep === step && <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] text-[var(--accent-foreground)]">ここを選ぶ</span>}
+      </div>
+      <div className="flex max-h-72 flex-col gap-1 overflow-y-auto p-2">{children}</div>
+    </div>
+  );
+  const card = (n: number, children: React.ReactNode, summary?: string) => (
     <section
       key={n}
       className={`flex flex-col rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] p-4 transition-opacity duration-300 md:p-6 ${n > reached ? "opacity-50" : "opacity-100"}`}
@@ -304,7 +390,10 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       >
         {/* 入力を終えた枠は番号をチェックの印にする */}
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? "✓" : n + 1}</span>
-        <span className="flex-1">{STEPS[n]}</span>
+        <span className="flex min-w-0 flex-1 items-baseline gap-3">
+          {STEPS[n]}
+          {summary && <span className="truncate text-sm font-normal text-[var(--muted)]">{summary}</span>}
+        </span>
         <span aria-hidden className={`text-sm transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "-rotate-90" : ""}`}>▼</span>
       </button>
       {/* 畳む・開くは motion で高さ（auto まで）を動かす。速く動き出して、だんだん遅くなりながら止まる。
@@ -350,72 +439,69 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       <div className="flex flex-col gap-4 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-3 md:p-5">
       {card(0, <>
       {clients.length > 0 && (
-        // 授業の第何回として作るか。クライアント → 授業 → 回の順に選ぶ（選ばなくても作れる）
+        // 授業の第何回として作るか。クライアント → 授業 → 回を左から右の列で選ぶ（選ばなくても作れる）
         <div className="flex flex-col gap-3 text-sm">
           <span className="font-medium">
             授業
             <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span>
           </span>
-          <div className="flex flex-wrap gap-2">
-            {clients.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  const next = s.id === clientId ? "" : s.id;
-                  setClientId(next);
-                  setCourseId("");
-                  setSessionNo(null);
-                  updateSubtitle(next ? s.name : "");
-                }}
-                className={chipClass(s.id === clientId)}
-              >
-                {s.name}
-              </button>
+          {/* 選んだ内容をパスで見せる */}
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+            <span className="mr-2 text-xs text-[var(--muted)]">選択中</span>
+            {pathParts.length === 0 && <span className="text-[var(--muted)]">まだ選んでいません</span>}
+            {pathParts.map((part, i) => (
+              <span key={i} className="flex items-center gap-1">
+                {i > 0 && <ChevronRight size={14} aria-hidden className="text-[var(--muted)]" />}
+                <span className={i === pathParts.length - 1 ? "font-bold" : ""}>{part}</span>
+              </span>
             ))}
           </div>
-          {client && (
-            <div className="flex flex-wrap gap-2">
-              {client.courses.length === 0 && <span className="text-[var(--muted)]">クライアントタブで授業を足してください</span>}
-              {client.courses.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    const nextCourse = c.id === courseId ? "" : c.id;
-                    setCourseId(nextCourse);
-                    setSessionNo(null);
-                    updateSubtitle(client.name, nextCourse ? c.name : "");
-                  }}
-                  className={chipClass(c.id === courseId)}
-                >
-                  {c.name}
-                </button>
+          {/* 3列。スマホで狭いときは列の並びだけ横にスクロールする */}
+          <div className="overflow-x-auto">
+            <div className="grid min-w-[36rem] grid-cols-3 rounded-lg border border-[var(--border)]">
+              {pickerColumn(0, "クライアント", (
+                clients.map((s) => (
+                  <button key={s.id} type="button" onClick={() => selectClient(s.id)} className={rowClass(s.id === clientId)}>
+                    <span className="truncate">{s.name}</span>
+                    <ChevronRight size={14} aria-hidden className="shrink-0" />
+                  </button>
+                ))
+              ))}
+              {pickerColumn(1, "授業", (
+                !clientId ? <p className="px-1 text-[var(--muted)]">クライアントを選ぶと出ます</p>
+                : coursesLoading ? <p className="flex items-center gap-2 px-1 text-[var(--muted)]"><Loader2 size={14} className="animate-spin" aria-hidden />読み込み中</p>
+                : courseLoadError[clientId] ? (
+                  <button type="button" onClick={() => {
+                    setCourseLoadError((e) => ({ ...e, [clientId]: false }));
+                    loadCourses(clientId);
+                  }} className={rowClass(false)}>読み込めませんでした。もう一度読む</button>
+                )
+                : courses!.length === 0 ? <p className="px-1 text-[var(--muted)]">クライアントタブで授業を足してください</p>
+                : courses!.map((c) => (
+                  <button key={c.id} type="button" onClick={() => selectCourse(c)} className={rowClass(c.id === courseId)}>
+                    <span className="truncate">{c.name}</span>
+                    <ChevronRight size={14} aria-hidden className="shrink-0" />
+                  </button>
+                ))
+              ))}
+              {pickerColumn(2, "回", (
+                !course ? <p className="px-1 text-[var(--muted)]">授業を選ぶと出ます</p>
+                : Array.from({ length: Math.max(course.totalSessions ?? 0, course.curriculum.length, 1) }, (_, i) => i + 1).map((no) => (
+                  <button key={no} type="button" onClick={() => chooseSession(no)} title={course.curriculum[no - 1]?.theme} className={rowClass(no === sessionNo)}>
+                    {/* 作成済みの回には ✓ を付ける */}
+                    <span className="truncate">第{no}回{course.curriculum[no - 1]?.theme ? `　${course.curriculum[no - 1].theme}` : ""}</span>
+                    {course.doneSessions.includes(no) && <span className="shrink-0 text-xs">✓ 作成済み</span>}
+                  </button>
+                ))
               ))}
             </div>
-          )}
-          {course && (
-            <div className="flex flex-wrap gap-2">
-              {Array.from({ length: Math.max(course.totalSessions ?? 0, course.curriculum.length, 1) }, (_, i) => i + 1).map((no) => (
-                <button
-                  key={no}
-                  type="button"
-                  onClick={() => chooseSession(no)}
-                  title={course.curriculum[no - 1]?.theme}
-                  className={chipClass(no === sessionNo)}
-                >
-                  {/* 作成済みの回には ✓ を付ける */}
-                  第{no}回{course.doneSessions.includes(no) ? " ✓" : ""}
-                </button>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
       )}
       {clients.length === 0 && (
         <p className="text-sm text-[var(--muted)]">クライアントタブでクライアントと授業を足すと、ここで選べます。選ばずに次へ進んでも作れます。</p>
       )}
-      </>)}
+      </>, pathParts.join(" › "))}
 
       {card(1, <>
       <label className="flex flex-col gap-1 text-sm md:w-3/10">

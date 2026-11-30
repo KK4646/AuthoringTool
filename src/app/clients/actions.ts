@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { MAX_NAME, SaveCourseSchema, type SaveCourse } from "@/lib/slides/courses";
+import { listCoursesOf, MAX_NAME, SaveCourseSchema, type Course, type SaveCourse } from "@/lib/slides/courses";
 
 // クライアント・授業の保存と削除。入力の誤りは例外ではなく { error } で返し、画面にそのまま出す
 
@@ -77,4 +77,10 @@ export async function deleteCourseAction(id: string): Promise<{ error?: string }
   if (error) return { error: "授業の削除に失敗しました。" };
   done();
   return {};
+}
+
+/** 作成画面で、クライアントを開いたときにその授業を読む */
+export async function listCoursesAction(clientId: string): Promise<Course[]> {
+  await requireUser();
+  return listCoursesOf(await createClient(), clientId);
 }
