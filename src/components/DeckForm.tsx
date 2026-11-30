@@ -418,7 +418,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       </>)}
 
       {card(1, <>
-      <label className="flex flex-col gap-1 text-sm md:w-3/5">
+      <label className="flex flex-col gap-1 text-sm md:w-3/10">
         <span className="font-medium">
           タイトル
           <span className="ml-2 rounded-full bg-[var(--danger)] px-2 py-0.5 text-xs text-white">
@@ -440,7 +440,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm md:w-1/2">
+      <label className="flex flex-col gap-1 text-sm md:w-3/10">
         <span className="font-medium">サブタイトル <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
         <input
           className={inputClass}
