@@ -28,6 +28,9 @@ const rowClass = (active: boolean) =>
     active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]"
   }`;
 
+// 「必須・任意・ここを選ぶ」の小さな札。高さを決めて行の高さを1にし、文字が札の上下の真ん中に来るようにする
+const badgeClass = "inline-flex h-5 items-center rounded-full px-2 align-middle text-[11px] font-bold leading-none";
+
 const inputClass =
   "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 
@@ -367,9 +370,10 @@ export function DeckForm({
     <div className={`flex min-w-0 flex-col ${step > 0 ? "border-l border-[var(--border)]" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
       <div className={`flex items-center gap-2 border-b border-[var(--border)] px-3 py-2 text-xs font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
         {label}
-        {pickerStep === step && <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] text-[var(--accent-foreground)]">ここを選ぶ</span>}
+        {pickerStep === step && <span className={`${badgeClass} bg-[var(--accent)]/15 text-[var(--accent)]`}>ここを選ぶ</span>}
       </div>
-      <div className="flex max-h-72 flex-col gap-1 overflow-y-auto p-2">{children}</div>
+      {/* 列の中ではスクロールさせない（中にスクロールバーが出て幅がガタつくため）。長いときはページごとスクロールする */}
+      <div className="flex flex-col gap-1 p-2">{children}</div>
     </div>
   );
   const card = (n: number, children: React.ReactNode, summary?: string) => (
@@ -443,7 +447,7 @@ export function DeckForm({
         <div className="flex flex-col gap-3 text-sm">
           <span className="font-medium">
             授業
-            <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span>
+            <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span>
           </span>
           {/* 選んだ内容をパスで見せる */}
           <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2">
@@ -507,9 +511,7 @@ export function DeckForm({
       <label className="flex flex-col gap-1 text-sm md:w-3/10">
         <span className="font-medium">
           タイトル
-          <span className="ml-2 rounded-full bg-[var(--danger)] px-2 py-0.5 text-xs text-white">
-            必須
-          </span>
+          <span className={`ml-2 ${badgeClass} bg-[var(--danger)]/12 text-[var(--danger)]`}>必須</span>
         </span>
         <input
           className={inputClass}
@@ -527,7 +529,7 @@ export function DeckForm({
       </label>
 
       <label className="flex flex-col gap-1 text-sm md:w-3/10">
-        <span className="font-medium">サブタイトル <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
+        <span className="font-medium">サブタイトル <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span></span>
         <input
           className={inputClass}
           value={subtitle}
@@ -539,7 +541,7 @@ export function DeckForm({
 
       {card(2, (
         <div className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">ソースのURL <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
+          <span className="font-medium">ソースのURL <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span></span>
           {urlInputs.map((u) => (
             <div key={u.id} className="flex items-center gap-2 md:w-1/2">
               <input
