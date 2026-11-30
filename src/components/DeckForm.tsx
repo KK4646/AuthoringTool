@@ -28,7 +28,7 @@ const chipClass = (active: boolean) =>
   }`;
 
 const inputClass =
-  "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
+  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 
 // 進み具合の表示（サーバーから流れてくる段階）
 const STAGE_LABELS = {
@@ -418,7 +418,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       </>)}
 
       {card(1, <>
-      <label className="flex flex-col gap-1 text-sm md:w-1/2">
+      <label className="flex flex-col gap-1 text-sm md:w-3/5">
         <span className="font-medium">
           タイトル
           <span className="ml-2 rounded-full bg-[var(--danger)] px-2 py-0.5 text-xs text-white">

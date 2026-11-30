@@ -19,7 +19,7 @@ import { MAX_COURSE_NAME, MAX_NAME, type Course, type Client } from "@/lib/slide
 import { buttonVariants } from "@/components/ui/button";
 
 const inputClass =
-  "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
+  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 // ボタンの見た目は shadcn/ui の Button と同じ（buttonVariants）
 const primaryButton = buttonVariants();
 const plainButton = buttonVariants({ variant: "outline" });

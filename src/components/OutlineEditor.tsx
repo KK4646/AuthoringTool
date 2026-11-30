@@ -20,7 +20,7 @@ export type TextInput = { id: number; text: string };
 export type SectionInput = TextInput & { subs: TextInput[] };
 
 const inputClass =
-  "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
+  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 const iconButton =
   "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent text-[var(--muted)] transition-[transform,background-color,color,border-color] duration-150 hover:border-[var(--border)] hover:bg-[var(--accent)]/8 hover:text-[var(--foreground)] active:scale-90 disabled:pointer-events-none disabled:opacity-30";
 
