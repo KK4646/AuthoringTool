@@ -20,7 +20,7 @@ import { Modal } from "@/components/Modal";
 import { buttonVariants } from "@/components/ui/button";
 
 const inputClass =
-  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
+  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base outline-none md:text-sm transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 // ボタンの見た目は shadcn/ui の Button と同じ（buttonVariants）
 const primaryButton = buttonVariants();
 const plainButton = buttonVariants({ variant: "outline" });
@@ -528,7 +528,7 @@ function SessionTitlesEditor({
               <li key={i} className="flex items-center gap-3">
                 <span className="w-14 shrink-0 text-right text-sm tabular-nums text-[var(--muted)]">第{i + 1}回</span>
                 <input
-                  className="w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+                  className="w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base outline-none md:text-sm transition-[border-color,box-shadow] hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
                   value={value}
                   maxLength={80}
                   placeholder="タイトル（任意）"

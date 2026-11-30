@@ -32,7 +32,7 @@ const rowClass = (active: boolean) =>
 const badgeClass = "inline-flex h-5 items-center rounded-full px-2 align-middle text-[11px] font-bold leading-none";
 
 const inputClass =
-  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
+  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base outline-none md:text-sm transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 
 // 進み具合の表示（サーバーから流れてくる段階）
 const STAGE_LABELS = {
@@ -378,7 +378,7 @@ export function DeckForm({
   const plans = course && term ? termPlans(course, term) : [];
   // 列。今選んでいる列は見出しを色付きにして「選択中」と出す
   const pickerColumn = (step: number, label: string, children: React.ReactNode) => (
-    <div className={`flex min-w-0 flex-col ${step > 0 ? "border-l border-[var(--border)]" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
+    <div className={`flex min-w-0 flex-col ${step > 0 ? "border-t border-[var(--border)] md:border-t-0 md:border-l" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
       <div className={`flex items-center gap-2 border-b border-[var(--border)] px-3 py-2 text-xs font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
         {label}
         {pickerStep === step && <span className={`${badgeClass} bg-[var(--accent)]/15 text-[var(--accent)]`}>ここを選ぶ</span>}
@@ -442,6 +442,9 @@ export function DeckForm({
               次へ
             </button>
           )}
+          {/* 押せない理由を、ボタンのすぐ下に出す */}
+          {n === 1 && !done[1] && <p className="-mt-3 text-sm text-[var(--muted)]">タイトルを入れると次へ進めます</p>}
+          {n === 2 && !!badUrl && <p className="-mt-3 text-sm text-[var(--danger-text)]">URLの形を直すと次へ進めます</p>}
         </motion.div>
       </motion.div>
     </section>
@@ -467,9 +470,9 @@ export function DeckForm({
               </span>
             ))}
           </div>
-          {/* 4列（クライアント・授業・期・回）。スマホで狭いときは列の並びだけ横にスクロールする */}
-          <div className="overflow-x-auto">
-            <div className="grid min-w-[42rem] grid-cols-[1fr_1fr_7rem_1.3fr] rounded-lg border border-[var(--border)]">
+          {/* 4列（クライアント・授業・期・回）。スマホでは横スクロールさせず、列を上から下へ積む */}
+          <div>
+            <div className="grid grid-cols-1 rounded-lg border border-[var(--border)] md:grid-cols-[1fr_1fr_7rem_1.3fr]">
               {pickerColumn(0, "クライアント", (
                 clients.map((s) => (
                   <button key={s.id} type="button" onClick={() => selectClient(s.id)} className={rowClass(s.id === clientId)}>
@@ -528,7 +531,7 @@ export function DeckForm({
       <label className="flex flex-col gap-1 text-sm md:w-3/10">
         <span className="font-medium">
           タイトル
-          <span className={`ml-2 ${badgeClass} bg-[var(--danger)]/12 text-[var(--danger)]`}>必須</span>
+          <span className={`ml-2 ${badgeClass} bg-[var(--danger)]/12 text-[var(--danger-text)]`}>必須</span>
         </span>
         <input
           className={inputClass}
@@ -707,7 +710,7 @@ export function DeckForm({
             サンプル文で配置を確認
           </button>
         </div>
-        {!loading && blockReason && <p className="text-sm text-[var(--danger)]">{blockReason}</p>}
+        {!loading && blockReason && <p className="text-sm text-[var(--danger-text)]">{blockReason}</p>}
         {sections.length > 0 && (
           <p className="text-sm text-[var(--muted)]">
             本文スライド {slideCount}枚

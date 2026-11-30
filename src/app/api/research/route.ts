@@ -112,5 +112,5 @@ function toMessage(err: unknown): string {
     return `Claude API エラー (${err.status}): ${err.message}`;
   }
   if (err instanceof Error) return err.message;
-  return "不明なエラーが発生しました。";
+  return "スライド案を作れませんでした。少し待ってから、もう一度「リサーチしてスライド案を作る」を押してください。";
 }

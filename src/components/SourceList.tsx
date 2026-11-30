@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ExternalLink } from "lucide-react";
 import type { Source } from "@/lib/slides/types";
 
 // 詳細画面の出典一覧。ボタンで開閉する（文字を押して開く <details> は使わない。2026-10-22 ユーザーの指示）
@@ -29,9 +30,11 @@ export function SourceList({ sources }: { sources: Source[] }) {
                 href={src.url}
                 target="_blank"
                 rel="noreferrer"
-                className="shrink-0 rounded-md border border-[var(--border)] px-2 py-0.5 text-[var(--foreground)] transition-transform active:scale-95"
+                // 新しいタブで開くことを、文言とアイコンで先に伝える
+                className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--border)] px-2 py-0.5 text-[var(--foreground)] transition-transform active:scale-95"
               >
-                開く
+                新しいタブで開く
+                <ExternalLink size={12} aria-hidden />
               </a>
             </li>
           ))}
