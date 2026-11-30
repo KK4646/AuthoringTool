@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Triangle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { TABS } from "@/lib/tabs";
@@ -168,7 +168,7 @@ function TabWithChildren({ tab, active, items, pathname }: { tab: Tab; active: b
             className="mr-4 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-150 hover:bg-[var(--accent)]/20 active:scale-90"
           >
             {/* 塗りつぶしの三角形。開いているときは下向き、閉じているときは右向き */}
-            <Triangle size={12} fill="currentColor" aria-hidden className={`transition-transform duration-300 ${open ? "rotate-180" : "rotate-90"}`} />
+            <ChevronDown size={18} aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "" : "-rotate-90"}`} />
           </button>
         )}
       </div>

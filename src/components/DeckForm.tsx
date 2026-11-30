@@ -18,7 +18,7 @@ import type { ClientSummary, Course } from "@/lib/slides/courses";
 import { listCoursesAction } from "@/app/clients/actions";
 import { toast } from "sonner";
 import { motion } from "motion/react";
-import { ChevronRight, Loader2, Save, Sparkles } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Loader2, Save, Sparkles } from "lucide-react";
 import { OriginalDropdown } from "@/components/OriginalDropdown";
 import { OutlineEditor, type SectionInput, type TextInput } from "@/components/OutlineEditor";
 
@@ -379,7 +379,7 @@ export function DeckForm({
   const card = (n: number, children: React.ReactNode, summary?: string) => (
     <section
       key={n}
-      className={`flex flex-col rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] p-4 transition-opacity duration-300 md:p-6 ${n > reached ? "opacity-50" : "opacity-100"}`}
+      className={`flex flex-col rounded-xl bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] transition-opacity duration-300 md:p-6 ${n > reached ? "opacity-50" : "opacity-100"}`}
     >
       {/* 見出しを押すと枠を畳む・開く（入力を終えた枠を閉じて縦の長さを減らすため） */}
       <button
@@ -393,12 +393,12 @@ export function DeckForm({
         className="-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-base font-bold text-[var(--accent)] transition-colors duration-200 hover:bg-[var(--accent)]/10 active:bg-[var(--accent)]/15"
       >
         {/* 入力を終えた枠は番号をチェックの印にする */}
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? "✓" : n + 1}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? <Check size={16} strokeWidth={2.5} aria-hidden /> : n + 1}</span>
         <span className="flex min-w-0 flex-1 items-baseline gap-3">
           {STEPS[n]}
           {summary && <span className="truncate text-sm font-normal text-[var(--muted)]">{summary}</span>}
         </span>
-        <span aria-hidden className={`text-sm transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "-rotate-90" : ""}`}>▼</span>
+        <ChevronDown size={20} aria-hidden className={`shrink-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${closed[n] ? "-rotate-90" : ""}`} />
       </button>
       {/* 畳む・開くは motion で高さ（auto まで）を動かす。速く動き出して、だんだん遅くなりながら止まる。
           開くときは中身が少し下から浮き上がる。閉じても中身は残す（入力中の内容を保つため） */}
@@ -440,19 +440,15 @@ export function DeckForm({
     <div className="flex flex-col gap-5">
 
       {/* 外側の枠。中に段階ごとの枠を並べる */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-3 md:p-5">
+      <div className="flex flex-col gap-4 rounded-2xl bg-[var(--accent)]/10 p-3 md:p-5">
       {card(0, <>
       {clients.length > 0 && (
         // 授業の第何回として作るか。クライアント → 授業 → 回を左から右の列で選ぶ（選ばなくても作れる）
         <div className="flex flex-col gap-3 text-sm">
-          <span className="font-medium">
-            授業
-            <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span>
-          </span>
           {/* 選んだ内容をパスで見せる */}
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--background)] px-3 py-2">
             <span className="mr-2 text-xs text-[var(--muted)]">選択中</span>
-            {pathParts.length === 0 && <span className="text-[var(--muted)]">まだ選んでいません</span>}
+            {pathParts.length === 0 && <span className="text-[var(--muted)]">まだ選んでいません（選ばなくても作れます）</span>}
             {pathParts.map((part, i) => (
               <span key={i} className="flex items-center gap-1">
                 {i > 0 && <ChevronRight size={14} aria-hidden className="text-[var(--muted)]" />}
@@ -492,9 +488,9 @@ export function DeckForm({
                 !course ? <p className="px-1 text-[var(--muted)]">授業を選ぶと出ます</p>
                 : Array.from({ length: Math.max(course.totalSessions ?? 0, course.curriculum.length, 1) }, (_, i) => i + 1).map((no) => (
                   <button key={no} type="button" onClick={() => chooseSession(no)} title={course.curriculum[no - 1]?.theme} className={rowClass(no === sessionNo)}>
-                    {/* 作成済みの回には ✓ を付ける */}
+                    {/* 作成済みの回には印を付ける */}
                     <span className="truncate">第{no}回{course.curriculum[no - 1]?.theme ? `　${course.curriculum[no - 1].theme}` : ""}</span>
-                    {course.doneSessions.includes(no) && <span className="shrink-0 text-xs">✓ 作成済み</span>}
+                    {course.doneSessions.includes(no) && <span className="flex shrink-0 items-center gap-1 text-xs"><Check size={12} strokeWidth={2.5} aria-hidden />作成済み</span>}
                   </button>
                 ))
               ))}
@@ -672,7 +668,7 @@ export function DeckForm({
       </div>
 
       {/* 作成ボタンは画面の下に固定する（枠が縦に長く、ボタンが隠れるため）。スマホは下部タブバーの上 */}
-      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[5] -mx-2 flex flex-col gap-2 rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] p-3 shadow-md md:bottom-4">
+      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[5] -mx-2 flex flex-col gap-2 rounded-xl bg-[var(--surface)] p-3 shadow-[0_4px_24px_rgba(15,23,42,0.10)] md:bottom-4">
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
