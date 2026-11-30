@@ -24,7 +24,7 @@ import { OutlineEditor, type SectionInput, type TextInput } from "@/components/O
 
 // 列の中の選ぶボタン（クライアント・授業・回）。選んでいるものは塗りつぶす
 const rowClass = (active: boolean) =>
-  `flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm transition-transform active:scale-[0.98] ${
+  `flex min-h-11 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm transition-transform active:scale-[0.98] ${
     active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]"
   }`;
 
@@ -483,7 +483,12 @@ export function DeckForm({
               ))}
               {pickerColumn(1, "授業", (
                 !clientId ? <p className="px-1 text-[var(--muted)]">クライアントを選ぶと出ます</p>
-                : coursesLoading ? <p className="flex items-center gap-2 px-1 text-[var(--muted)]"><Loader2 size={14} className="animate-spin" aria-hidden />読み込み中</p>
+                : coursesLoading ? (
+                  // 読み込み中は、行の形をした薄い箱を出す（読み終えたときに位置がずれないよう、行と同じ高さ）
+                  <div role="status" aria-label="授業を読み込み中" className="flex flex-col gap-1">
+                    {[0, 1].map((i) => <div key={i} className="h-11 animate-pulse rounded-md bg-[var(--muted)]/10" />)}
+                  </div>
+                )
                 : courseLoadError[clientId] ? (
                   <button type="button" onClick={() => {
                     setCourseLoadError((e) => ({ ...e, [clientId]: false }));

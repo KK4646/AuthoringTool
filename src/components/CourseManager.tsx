@@ -422,6 +422,7 @@ function CourseRow({ course, selected, onToggle }: { course: Course; selected: b
               return save(t === "first" ? { firstSessions: n } : { secondSessions: n });
             }}
             label={`${termLabel(t)}の回数`}
+            inputMode="numeric"
           />
         </span>
       </td>

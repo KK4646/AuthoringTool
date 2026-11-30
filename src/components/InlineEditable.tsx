@@ -23,6 +23,7 @@ export function InlineEditable({
   startEditing = false,
   onEnd,
   placeholder,
+  inputMode,
 }: {
   value: string;
   /** 直していないときに見せる文字（無ければ value） */
@@ -43,6 +44,8 @@ export function InlineEditable({
   startEditing?: boolean;
   /** 保存せずに終えたとき（Esc・空・同じまま）に呼ぶ */
   onEnd?: () => void;
+  /** スマホで出すキーボードの種類（回数などの数字は "numeric"） */
+  inputMode?: "text" | "numeric";
   /** 空のときに薄く出す案内 */
   placeholder?: string;
 }) {
@@ -126,6 +129,7 @@ export function InlineEditable({
         aria-label={label}
         data-placeholder={placeholder}
         contentEditable={editing}
+        inputMode={inputMode}
         // ブラウザのスペルチェックの下線（打った文字ごとに出る）を出さない
         spellCheck={false}
         autoCorrect="off"
