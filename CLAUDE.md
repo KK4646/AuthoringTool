@@ -55,6 +55,9 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
   - 画面で入れるのはクライアント名と、授業名・全回数だけ（2026-11-28 ユーザー指示で簡素化）。`language` / `minutes` / `template_id` / `curriculum` の列は
     残すが画面では入れない（入っていれば指示に使う）。回を作るときは、前の回までの要約に加えて、直前の回の中身（見出しと箇条書き、
     `deckDetail()`）を読ませ、深さ・言葉づかい・用語をそろえる
+  - 前期・後期（0134、2026-12-01）: 授業は `first_term_sessions` / `second_term_sessions` と、前期の `curriculum`・後期の `curriculum_second` を持つ。
+    資料は `decks.term`（`first`/`second`）＋ `session_no`（期ごとに第1回から）。`total_sessions` は残すが使わない。期の扱いは `termPlans()` / `termSessions()` を通す。
+    回ごとの内容は配列の順番が第何回かなので、保存時は末尾の空の回だけを落とす（`trimPlans()`）
 
 - 質感（2026-12-01 ユーザー指示）: 背景はアイボリー（`#f7f5f0`）にごく薄いノイズ、文字は暖かみのある濃い灰色、線は細く薄く、角丸は小さく、
   影はごく控えめ、動きは 400ms で減速。値は `globals.css` に集めた。書体と配置・情報量は変えない（明朝体や雑誌風の配置は入れない）
