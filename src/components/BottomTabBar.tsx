@@ -98,8 +98,10 @@ export function BottomTabBar({ footer, subTabs = {} }: { footer?: ReactNode; sub
         </div>
       </nav>
 
-      {/* PC: 画面左側5分の1を色の帯にし、その上に文字だけのタブを並べる（slide-app だけの見た目。exceptions.txt） */}
-      <nav className="sticky top-0 hidden h-screen w-1/5 shrink-0 flex-col bg-[var(--accent)]/20 pt-20 select-none font-[family-name:var(--font-mplus1)] md:flex">
+      {/* PC: 画面左側5分の1を色の帯にし、その上に文字だけのタブを並べる（slide-app だけの見た目。exceptions.txt）
+          ブラウザをズームすると帯（5分の1）は細くなり文字は大きくなるので、min-w-max で文字の幅より細くしない。
+          縦に収まらないときは帯の中だけスクロールする */}
+      <nav className="sticky top-0 hidden h-dvh w-1/5 min-w-max shrink-0 flex-col overflow-y-auto bg-[var(--accent)]/20 pt-20 select-none font-[family-name:var(--font-mplus1)] md:flex">
         {TABS.map((tab) => {
           const { href, label, Icon } = tab;
           const active = isActive(tab);

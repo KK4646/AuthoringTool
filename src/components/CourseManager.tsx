@@ -128,7 +128,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
           what="クライアント（とその授業）"
           onDelete={() => deleteAll(selection.ids(), deleteClientAction, selection.clear)}
         />
-        <table className={`w-full table-fixed border-collapse ${tableBox}`}>
+        <table className={`w-full border-collapse ${tableBox}`}>
           <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--background)]">
             <tr className="border-b border-[var(--border)]">
               {/* 名前の列は20文字が入る幅に固定し、余った幅は右端の空きの列に回す（名前と数の間を空けすぎない） */}
@@ -305,7 +305,7 @@ function CourseTable({
   return (
     <div ref={tableRef} className="relative">
       <SelectionBar count={selection.count} what="授業" onDelete={() => deleteAll(selection.ids(), deleteCourseAction, selection.clear)} />
-      <table className={`w-full table-fixed border-collapse ${tableBox}`}>
+      <table className={`w-full border-collapse ${tableBox}`}>
         <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[var(--background)]">
           <tr className="border-b border-[var(--border)]">
             <th className="w-12 px-4">
