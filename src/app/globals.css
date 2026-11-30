@@ -2,17 +2,20 @@
 @import "tw-animate-css";
 
 :root {
-  /* 背景はわずかに青みのある灰色、文字はやや薄い黒（真っ白・真っ黒はコントラストが強すぎて平たく見えるため） */
-  --background: #f8f9fb;
-  --foreground: #1f2937;
-  --surface: #ffffff;
-  --border: rgba(0, 0, 0, 0.12);
-  --border-strong: rgba(0, 0, 0, 0.24);
-  --muted: #6b7280;
+  /* 背景は紙のようなアイボリー、文字は暖かみのある濃い灰色（真っ白・真っ黒はコントラストが強すぎて安っぽく見えるため。
+     上質に見せる質感の指示、2026-12-01）。カードも純白にせず、背景よりわずかに明るい生成りにする */
+  --background: #f7f5f0;
+  --foreground: #2b2926;
+  --surface: #fdfcf9;
+  /* 線は細く薄く、背景になじむ暖かい灰色 */
+  --border: rgba(60, 50, 35, 0.10);
+  --border-strong: rgba(60, 50, 35, 0.20);
+  --muted: #7a756c;
   --danger: #ff7f7f;
   --accent: #3057a6;
   --accent-foreground: #ffffff;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 6px rgba(0, 0, 0, 0.05);
+  /* 影はごく控えめに（くっきりした影は使わない） */
+  --shadow-card: 0 1px 2px rgba(60, 50, 35, 0.04), 0 4px 16px rgba(60, 50, 35, 0.04);
 }
 
 /*
@@ -41,10 +44,15 @@
   --color-border: var(--border);
   --color-input: var(--border-strong);
   --color-ring: var(--accent);
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.875rem;
+  /* 角丸は小さく（シャープな角で格式を出す）。rounded-lg などアプリのコードの角丸もこの値になる */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.5rem;
+  /* 動きは長めにして、自然に減速させる（時間を指定していない transition すべてに効く） */
+  --default-transition-duration: 400ms;
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   /* slide-app は画面の文字もすべて角ゴシック体（共通ルールの例外。ユーザーの指示、2026-11-28） */
   --font-sans: var(--font-noto-sans-jp);
   --font-mono: ui-monospace, Menlo, monospace;
@@ -62,7 +70,9 @@ button,
 }
 
 body {
-  background: var(--background);
+  /* ごく薄いノイズで紙の質感を出す */
+  background-color: var(--background);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
   color: var(--foreground);
   font-family: var(--font-noto-sans-jp), "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
 }
