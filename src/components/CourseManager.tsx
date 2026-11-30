@@ -15,7 +15,8 @@ import {
   saveCourseAction,
   saveClientAction,
 } from "@/app/clients/actions";
-import { MAX_COURSE_NAME, MAX_NAME, type Course, type Client } from "@/lib/slides/courses";
+import { MAX_COURSE_NAME, MAX_NAME, TERMS, termLabel, termPlans, termSessions, type Client, type Course, type SessionPlan, type Term } from "@/lib/slides/courses";
+import { Modal } from "@/components/Modal";
 import { buttonVariants } from "@/components/ui/button";
 
 const inputClass =
@@ -171,7 +172,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
                   <span className="ml-0.5 text-sm text-[var(--muted)]">件</span>
                 </td>
                 <td className={`${td} text-right tabular-nums`}>
-                  <span className="text-xl font-semibold">{c.courses.reduce((n, k) => n + k.doneSessions.length, 0)}</span>
+                  <span className="text-xl font-semibold">{c.courses.reduce((n, k) => n + k.doneSessions.first.length + k.doneSessions.second.length, 0)}</span>
                   <span className="ml-0.5 text-sm text-[var(--muted)]">件</span>
                 </td>
                 <td aria-hidden />
@@ -313,14 +314,16 @@ function CourseTable({
             </th>
             {/* 授業名は全角15文字まで1行で入る幅 */}
             <th className={`${th} w-80`}>授業名</th>
-            <th className={`${th} w-28`}>全回数</th>
+            <th className={`${th} w-24`}>前期</th>
+            <th className={`${th} w-24`}>後期</th>
+            <th className={`${th} w-36`}>回のタイトル</th>
             <th className={th}>作成済み</th>
           </tr>
         </thead>
         <tbody>
           {courses.length === 0 && !adding && (
             <tr>
-              <td colSpan={4}>
+              <td colSpan={6}>
                 <EmptyState
                   icon={<ClientIcon active size={28} />}
                   title={empty}
@@ -365,31 +368,69 @@ function ClientHeading({ client, large = false }: { client: Client; large?: bool
   );
 }
 
+// 「20回」「２０」などから数字だけを読む。数字が無ければ null
+function readCount(text: string): number | null {
+  const n = Number(text.replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10)).replace(/[^0-9]/g, ""));
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 /**
- * 授業の1行。授業名と全回数は、押すとその場で直せる（Enter で確定、Esc で取り消し）
+ * 授業の1行。授業名と前期・後期の回数は、押すとその場で直せる（Enter で確定、Esc で取り消し）。
+ * 回ごとのタイトルは「タイトルを入れる」で開く画面で入れる
  */
 function CourseRow({ course, selected, onToggle }: { course: Course; selected: boolean; onToggle: () => void }) {
   const [, startTransition] = useTransition();
+  const [editingTitles, setEditingTitles] = useState(false);
 
-  // 授業名・全回数のどちらかを変えて保存する（ほかの列は今の値のまま）
-  function save(patch: { name?: string; totalSessions?: number | null }) {
+  // 変えた列だけを差し替えて保存する（ほかの列は今の値のまま）
+  function save(patch: Partial<Pick<Course, "name" | "firstSessions" | "secondSessions" | "curriculum" | "curriculumSecond">>) {
     return new Promise<boolean>((resolve) =>
       startTransition(async () => {
         const res = await saveCourseAction({
           id: course.id,
           clientId: course.clientId,
-          name: patch.name ?? course.name,
+          name: course.name,
           language: course.language,
-          totalSessions: patch.totalSessions !== undefined ? patch.totalSessions : course.totalSessions,
+          firstSessions: course.firstSessions,
+          secondSessions: course.secondSessions,
           minutes: course.minutes,
           templateId: course.templateId,
           curriculum: course.curriculum,
+          curriculumSecond: course.curriculumSecond,
+          ...patch,
         });
         if (res.error) toast.error(res.error);
         resolve(!res.error);
       }),
     );
   }
+
+  const countCell = (t: Term) => {
+    const value = t === "first" ? course.firstSessions : course.secondSessions;
+    return (
+      <td className={`${td} text-right tabular-nums whitespace-nowrap`}>
+        <span className="inline-flex justify-end">
+          <InlineEditable
+            value={value ? String(value) : ""}
+            display={value ? String(value) : "—"}
+            // 数字は大きく、「回」は小さめにして直す欄の外に付ける（直している間も「回」は残る）
+            className="text-xl font-semibold"
+            suffix={value ? <span className="-ml-1 text-sm text-[var(--muted)]">回</span> : null}
+            onSave={(text) => {
+              const n = readCount(text);
+              if (n === null) return false;
+              return save(t === "first" ? { firstSessions: n } : { secondSessions: n });
+            }}
+            label={`${termLabel(t)}の回数`}
+          />
+        </span>
+      </td>
+    );
+  };
+
+  const done = TERMS.filter((t) => course.doneSessions[t.key].length > 0)
+    .map((t) => `${t.label} ${course.doneSessions[t.key].map((n) => `第${n}回`).join("・")}`)
+    .join(" ／ ");
 
   return (
     <tr className={`border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-muted/60 ${selected ? "bg-[var(--accent)]/5" : ""}`}>
@@ -399,28 +440,119 @@ function CourseRow({ course, selected, onToggle }: { course: Course; selected: b
       <td className={`${td} whitespace-nowrap font-bold`}>
         <InlineEditable value={course.name} onSave={(name) => save({ name })} label="授業名" maxChars={MAX_COURSE_NAME} />
       </td>
-      <td className={`${td} text-right tabular-nums whitespace-nowrap`}>
-        <span className="inline-flex justify-end">
-          <InlineEditable
-            value={course.totalSessions ? String(course.totalSessions) : ""}
-            display={course.totalSessions ? String(course.totalSessions) : "—"}
-            // 数字は大きく、「回」は小さめにして直す欄の外に付ける（直している間も「回」は残る）
-            className="text-xl font-semibold"
-            suffix={course.totalSessions ? <span className="-ml-1 text-sm text-[var(--muted)]">回</span> : null}
-            onSave={(text) => {
-              // 数字だけを読む（「20回」と書いても 20）。数字が無ければ変えずに終える
-              const n = Number(text.replace(/[^0-9０-９]/g, "").replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10)));
-              if (!Number.isInteger(n) || n <= 0) return false;
-              return save({ totalSessions: n });
-            }}
-            label="全回数"
+      {countCell("first")}
+      {countCell("second")}
+      <td className={td}>
+        <button
+          type="button"
+          onClick={() => setEditingTitles(true)}
+          className="whitespace-nowrap rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-sm transition-[transform,border-color] hover:border-[var(--accent)] active:scale-95"
+        >
+          タイトルを入れる
+        </button>
+        {editingTitles && (
+          <SessionTitlesEditor
+            course={course}
+            onClose={() => setEditingTitles(false)}
+            onSave={(curriculum, curriculumSecond) => save({ curriculum, curriculumSecond })}
           />
-        </span>
+        )}
       </td>
-      <td className={`${td} text-sm text-[var(--muted)]`}>
-        {course.doneSessions.length === 0 ? "まだありません" : course.doneSessions.map((n) => `第${n}回`).join("・")}
-      </td>
+      <td className={`${td} text-sm text-[var(--muted)]`}>{done || "まだありません"}</td>
     </tr>
+  );
+}
+
+/**
+ * 回ごとのタイトルを前もって入れる画面。前期・後期を切り替え、第1回から回数分の欄を並べる。
+ * タイトルは作成画面で回を選んだときにスライドのタイトルへ入る
+ */
+function SessionTitlesEditor({
+  course,
+  onClose,
+  onSave,
+}: {
+  course: Course;
+  onClose: () => void;
+  onSave: (curriculum: SessionPlan[], curriculumSecond: SessionPlan[]) => Promise<boolean>;
+}) {
+  const [term, setTerm] = useState<Term>("first");
+  // 期ごとのタイトルの一覧（回数分の欄。回数より多くタイトルが入っていればその分も出す）
+  const [titles, setTitles] = useState<Record<Term, string[]>>(() => {
+    const of = (t: Term) => Array.from({ length: termSessions(course, t) }, (_, i) => termPlans(course, t)[i]?.theme ?? "");
+    return { first: of("first"), second: of("second") };
+  });
+  const [saving, setSaving] = useState(false);
+
+  // タイトルだけを差し替える（回ごとの内容・扱わない内容は今のまま残す）
+  const toPlans = (t: Term) =>
+    titles[t].map((theme, i) => {
+      const old = termPlans(course, t)[i];
+      return { theme: theme.trim(), topics: old?.topics ?? [], excludes: old?.excludes ?? [] };
+    });
+
+  async function handleSave() {
+    setSaving(true);
+    const ok = await onSave(toPlans("first"), toPlans("second"));
+    setSaving(false);
+    if (ok) {
+      toast.success("回のタイトルを保存しました");
+      onClose();
+    }
+  }
+
+  return (
+    <Modal onClose={onClose} title={`「${course.name}」の回のタイトル`}>
+      <div className="flex flex-col gap-5 rounded-lg bg-[var(--surface)] p-6 shadow-lg">
+        <h2 className="text-lg font-bold">「{course.name}」の回のタイトル</h2>
+        {/* 前期・後期の切り替え（内容幅で止める） */}
+        <div className="flex w-fit gap-1 rounded-md bg-[var(--background)] p-1">
+          {TERMS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTerm(t.key)}
+              className={`min-w-20 flex-1 rounded px-4 py-1.5 text-sm font-bold outline-none transition-[transform,background-color] focus-visible:ring-2 focus-visible:ring-[var(--accent)]/30 active:scale-95 ${
+                t.key === term ? "bg-[var(--accent)] text-[var(--accent-foreground)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {titles[term].length === 0 ? (
+          <p className="text-sm text-[var(--muted)]">表の「{termLabel(term)}」に回数を入れると、ここに回ごとの欄が出ます。</p>
+        ) : (
+          <ol className="flex max-h-[55vh] flex-col gap-2 overflow-y-auto pr-1 [scrollbar-gutter:stable]">
+            {titles[term].map((value, i) => (
+              <li key={i} className="flex items-center gap-3">
+                <span className="w-14 shrink-0 text-right text-sm tabular-nums text-[var(--muted)]">第{i + 1}回</span>
+                <input
+                  className="w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+                  value={value}
+                  maxLength={80}
+                  placeholder="タイトル（任意）"
+                  onChange={(e) => setTitles((all) => ({ ...all, [term]: all[term].map((x, j) => (j === i ? e.target.value : x)) }))}
+                />
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-md border border-[var(--border-strong)] px-4 py-2 text-sm transition-transform active:scale-95">
+            キャンセル
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+          >
+            {saving ? "保存中" : "保存"}
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -438,10 +570,12 @@ function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => vo
           clientId,
           name: next,
           language: "",
-          totalSessions: null,
+          firstSessions: null,
+          secondSessions: null,
           minutes: null,
           templateId: null,
           curriculum: [],
+          curriculumSecond: [],
         });
         if (res.error) toast.error(res.error);
         onDone();
@@ -456,7 +590,7 @@ function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => vo
       <td className={`${td} whitespace-nowrap font-bold`}>
         <InlineEditable value="" startEditing onSave={save} onEnd={onDone} label="新しい授業の名前" placeholder="授業名" />
       </td>
-      <td colSpan={2} />
+      <td colSpan={4} />
     </tr>
   );
 }

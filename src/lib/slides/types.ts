@@ -136,6 +136,7 @@ export const ResearchRequestSchema = z.object({
   sections: OutlineListSchema,
   // 授業の第何回として作るか（任意）。あれば前の回までの要約などを AI に渡し、履歴を授業とつなぐ
   courseId: z.uuid().optional(),
+  term: z.enum(["first", "second"]).optional(),
   sessionNo: z.number().int().positive().optional(),
 });
 

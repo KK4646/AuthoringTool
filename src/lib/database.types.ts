@@ -23,6 +23,7 @@ export type Database = {
           slides: Json | null;
           course_id: string | null;
           session_no: number | null;
+          term: string | null;
           summary: string;
           created_at: string;
           updated_at: string;
@@ -37,6 +38,7 @@ export type Database = {
           slides?: Json | null;
           course_id?: string | null;
           session_no?: number | null;
+          term?: string | null;
           summary?: string;
           created_at?: string;
           updated_at?: string;
@@ -51,6 +53,7 @@ export type Database = {
           slides?: Json | null;
           course_id?: string | null;
           session_no?: number | null;
+          term?: string | null;
           summary?: string;
           created_at?: string;
           updated_at?: string;
@@ -71,9 +74,12 @@ export type Database = {
           name: string;
           language: string;
           total_sessions: number | null;
+          first_term_sessions: number | null;
+          second_term_sessions: number | null;
           minutes: number | null;
           template_id: string | null;
           curriculum: Json;
+          curriculum_second: Json;
           created_at: string;
           updated_at: string;
         };
@@ -84,9 +90,12 @@ export type Database = {
           name: string;
           language?: string;
           total_sessions?: number | null;
+          first_term_sessions?: number | null;
+          second_term_sessions?: number | null;
           minutes?: number | null;
           template_id?: string | null;
           curriculum?: Json;
+          curriculum_second?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -97,9 +106,12 @@ export type Database = {
           name?: string;
           language?: string;
           total_sessions?: number | null;
+          first_term_sessions?: number | null;
+          second_term_sessions?: number | null;
           minutes?: number | null;
           template_id?: string | null;
           curriculum?: Json;
+          curriculum_second?: Json;
           created_at?: string;
           updated_at?: string;
         };

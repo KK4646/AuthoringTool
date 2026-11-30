@@ -14,7 +14,7 @@ import { DEV_TEMPLATE, isDevTrigger } from "@/lib/slides/devTemplate";
 import { saveTemplateAction } from "@/app/templates/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
-import type { ClientSummary, Course } from "@/lib/slides/courses";
+import { TERMS, termLabel, termPlans, termSessions, type ClientSummary, type Course, type Term } from "@/lib/slides/courses";
 import { listCoursesAction } from "@/app/clients/actions";
 import { toast } from "sonner";
 import { motion } from "motion/react";
@@ -61,6 +61,7 @@ export function DeckForm({
   // どの授業の第何回として作るか（任意）。選ぶとタイトルと構成をその回の内容で埋める
   const [clientId, setClientId] = useState(clients.length === 1 ? clients[0].id : "");
   const [courseId, setCourseId] = useState("");
+  const [term, setTerm] = useState<Term | null>(null);
   const [sessionNo, setSessionNo] = useState<number | null>(null);
   // 授業はクライアントを開いたときに読む。読んだものはクライアントごとに覚えておく
   const [coursesByClient, setCoursesByClient] = useState<Record<string, Course[]>>(preloadedCourses ?? {});
@@ -135,7 +136,7 @@ export function DeckForm({
       const res = await fetch("/api/outline", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, urls, sections, ...(course && sessionNo ? { courseId: course.id, sessionNo } : {}) }),
+        body: JSON.stringify({ title, urls, sections }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "提案に失敗しました。");
@@ -201,6 +202,7 @@ export function DeckForm({
   function selectClient(id: string) {
     const next = id === clientId ? "" : id;
     clearSession();
+    setTerm(null);
     setCourseId("");
     setClientId(next);
     updateSubtitle(clients.find((x) => x.id === next)?.name ?? "");
@@ -211,16 +213,23 @@ export function DeckForm({
   function selectCourse(c: Course) {
     const next = c.id === courseId ? "" : c.id;
     clearSession();
+    setTerm(null);
     setCourseId(next);
     updateSubtitle(client?.name ?? "", next ? c.name : "");
   }
 
+  // 前期・後期を選ぶ（同じものをもう一度押すと外す）。下の回は必ず外す
+  function selectTerm(next: Term) {
+    clearSession();
+    setTerm(next === term ? null : next);
+  }
+
   function chooseSession(no: number) {
-    if (!course) return;
+    if (!course || !term) return;
     clearSession();
     if (no === sessionNo) return; // 同じ回をもう一度押すと外す
     setSessionNo(no);
-    const plan = course.curriculum[no - 1];
+    const plan = termPlans(course, term)[no - 1];
     // 回のテーマがあればタイトルに入れる（無ければ入力済みのタイトルを残す）
     if (plan?.theme) {
       setTitle(plan.theme);
@@ -305,7 +314,8 @@ export function DeckForm({
       const res = await fetch("/api/research", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, subtitle, urls, sections }),
+        // 授業の回として作るときは、どの授業のどの期の第何回かも送る（前の回までの内容を AI に渡し、履歴を授業とつなぐ）
+        body: JSON.stringify({ title, subtitle, urls, sections, ...(course && term && sessionNo ? { courseId: course.id, term, sessionNo } : {}) }),
       });
       // 入力の誤りやログイン切れは、ふつうの JSON で返ってくる
       if (!res.ok || !res.body) {
@@ -360,11 +370,12 @@ export function DeckForm({
   const STEPS = ["授業", "題材", "ソース", "構成"];
 
   // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
-  const done = [!!(course && sessionNo), title.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
+  const done = [!!(course && term && sessionNo), title.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
   // 選んだ内容のパス（クライアント › 授業 › 第何回）
-  const pathParts = [client?.name, course?.name, sessionNo ? `第${sessionNo}回` : undefined].filter((x): x is string => !!x);
-  // 今どの列を選んでいるか（0: クライアント, 1: 授業, 2: 回, 3: 選び終えた）
-  const pickerStep = !clientId ? 0 : !courseId ? 1 : !sessionNo ? 2 : 3;
+  const pathParts = [client?.name, course?.name, term ? termLabel(term) : undefined, sessionNo ? `第${sessionNo}回` : undefined].filter((x): x is string => !!x);
+  // 今どの列を選んでいるか（0: クライアント, 1: 授業, 2: 前期・後期, 3: 回, 4: 選び終えた）
+  const pickerStep = !clientId ? 0 : !courseId ? 1 : !term ? 2 : !sessionNo ? 3 : 4;
+  const plans = course && term ? termPlans(course, term) : [];
   // 列。今選んでいる列は見出しを色付きにして「選択中」と出す
   const pickerColumn = (step: number, label: string, children: React.ReactNode) => (
     <div className={`flex min-w-0 flex-col ${step > 0 ? "border-l border-[var(--border)]" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
@@ -456,9 +467,9 @@ export function DeckForm({
               </span>
             ))}
           </div>
-          {/* 3列。スマホで狭いときは列の並びだけ横にスクロールする */}
+          {/* 4列（クライアント・授業・期・回）。スマホで狭いときは列の並びだけ横にスクロールする */}
           <div className="overflow-x-auto">
-            <div className="grid min-w-[36rem] grid-cols-3 rounded-lg border border-[var(--border)]">
+            <div className="grid min-w-[42rem] grid-cols-[1fr_1fr_7rem_1.3fr] rounded-lg border border-[var(--border)]">
               {pickerColumn(0, "クライアント", (
                 clients.map((s) => (
                   <button key={s.id} type="button" onClick={() => selectClient(s.id)} className={rowClass(s.id === clientId)}>
@@ -484,13 +495,23 @@ export function DeckForm({
                   </button>
                 ))
               ))}
-              {pickerColumn(2, "回", (
+              {pickerColumn(2, "期", (
                 !course ? <p className="px-1 text-[var(--muted)]">授業を選ぶと出ます</p>
-                : Array.from({ length: Math.max(course.totalSessions ?? 0, course.curriculum.length, 1) }, (_, i) => i + 1).map((no) => (
-                  <button key={no} type="button" onClick={() => chooseSession(no)} title={course.curriculum[no - 1]?.theme} className={rowClass(no === sessionNo)}>
-                    {/* 作成済みの回には印を付ける */}
-                    <span className="truncate">第{no}回{course.curriculum[no - 1]?.theme ? `　${course.curriculum[no - 1].theme}` : ""}</span>
-                    {course.doneSessions.includes(no) && <span className="flex shrink-0 items-center gap-1 text-xs"><Check size={12} strokeWidth={2.5} aria-hidden />作成済み</span>}
+                : TERMS.map((t) => (
+                  <button key={t.key} type="button" onClick={() => selectTerm(t.key)} className={rowClass(t.key === term)}>
+                    <span className="truncate">{t.label}</span>
+                    <ChevronRight size={14} aria-hidden className="shrink-0" />
+                  </button>
+                ))
+              ))}
+              {pickerColumn(3, "回", (
+                !course || !term ? <p className="px-1 text-[var(--muted)]">前期・後期を選ぶと出ます</p>
+                : termSessions(course, term) === 0 ? <p className="px-1 text-[var(--muted)]">クライアントタブで{termLabel(term)}の回数を入れてください</p>
+                : Array.from({ length: termSessions(course, term) }, (_, i) => i + 1).map((no) => (
+                  <button key={no} type="button" onClick={() => chooseSession(no)} title={plans[no - 1]?.theme} className={rowClass(no === sessionNo)}>
+                    {/* 回のタイトルを入れてあれば並べて出す。作成済みの回には印を付ける */}
+                    <span className="truncate">第{no}回{plans[no - 1]?.theme ? `　${plans[no - 1].theme}` : ""}</span>
+                    {course.doneSessions[term].includes(no) && <span className="flex shrink-0 items-center gap-1 text-xs"><Check size={12} strokeWidth={2.5} aria-hidden />作成済み</span>}
                   </button>
                 ))
               ))}

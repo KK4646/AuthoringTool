@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { listCoursesOf, MAX_NAME, SaveCourseSchema, type Course, type SaveCourse } from "@/lib/slides/courses";
+import { listCoursesOf, trimPlans, MAX_NAME, SaveCourseSchema, type Course, type SaveCourse } from "@/lib/slides/courses";
 
 // クライアント・授業の保存と削除。入力の誤りは例外ではなく { error } で返し、画面にそのまま出す
 
@@ -55,11 +55,13 @@ export async function saveCourseAction(input: SaveCourse): Promise<{ error?: str
     client_id: c.clientId,
     name: c.name,
     language: c.language,
-    total_sessions: c.totalSessions,
+    first_term_sessions: c.firstSessions,
+    second_term_sessions: c.secondSessions,
     minutes: c.minutes,
     template_id: c.templateId,
-    // 空の行（テーマも内容も無い回）は保存しない
-    curriculum: c.curriculum.filter((p) => p.theme || p.topics.length > 0),
+    // 配列の順番が第何回かなので、途中の空の回は残し、末尾の空の回だけを落とす
+    curriculum: trimPlans(c.curriculum),
+    curriculum_second: trimPlans(c.curriculumSecond),
   };
   const { error } = c.id
     ? await supabase.from("courses").update(row).eq("id", c.id)

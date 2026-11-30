@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getAuthUser, createClient } from "@/lib/supabase/server";
 import { researchDeck } from "@/lib/slides/research";
 import { parseSections, ResearchRequestSchema } from "@/lib/slides/types";
-import { courseContext, deckDetail, parseCurriculum, summarizeDeck } from "@/lib/slides/courses";
+import { courseContext, deckDetail, parseCurriculum, summarizeDeck, termLabel } from "@/lib/slides/courses";
 
 // Web検索を含むため時間がかかる（公開環境での上限秒数）
 export const maxDuration = 300;
@@ -22,34 +22,41 @@ export async function POST(request: Request) {
   // 授業の第何回として作るときは、授業の情報と前の回までの要約を集める（どれも本人の行だけ。RLS）
   const supabase = await createClient();
   let course: string | undefined;
-  const { courseId, sessionNo } = parsed.data;
-  if (courseId && sessionNo) {
+  const { courseId, term, sessionNo } = parsed.data;
+  if (courseId && term && sessionNo) {
     const { data: c } = await supabase
       .from("courses")
-      .select("name, language, minutes, curriculum, clients(name)")
+      .select("name, language, minutes, curriculum, curriculum_second, clients(name)")
       .eq("id", courseId)
       .maybeSingle();
     if (!c) return Response.json({ error: "授業が見つかりません。" }, { status: 400 });
-    const { data: prev } = await supabase
+    const { data: made } = await supabase
       .from("decks")
-      .select("session_no, title, summary, sections, created_at")
+      .select("term, session_no, title, summary, sections, created_at")
       .eq("course_id", courseId)
-      .lt("session_no", sessionNo)
       .order("created_at", { ascending: false });
+    // この回より前の回だけ（前期の回は後期のどの回よりも前）。並べるための通し番号を付ける
+    const order = (t: string | null, no: number) => (t === "second" ? 1000 : 0) + no;
+    const current = order(term, sessionNo);
     // 同じ回を作り直したときは、いちばん新しいものだけを使う
-    const latest = new Map<number, { sessionNo: number; title: string; summary: string; sections: unknown }>();
-    for (const p of prev ?? []) {
-      if (p.session_no && !latest.has(p.session_no))
-        latest.set(p.session_no, { sessionNo: p.session_no, title: p.title, summary: p.summary, sections: p.sections });
+    const latest = new Map<number, { order: number; label: string; title: string; summary: string; sections: unknown }>();
+    for (const p of made ?? []) {
+      if (!p.session_no || (p.term !== "first" && p.term !== "second")) continue;
+      const o = order(p.term, p.session_no);
+      if (o >= current || latest.has(o)) continue;
+      latest.set(o, { order: o, label: `${termLabel(p.term)}第${p.session_no}回`, title: p.title, summary: p.summary, sections: p.sections });
     }
-    // 直前の回（いちばん番号が大きい前の回）は、要約だけでなく中身も読ませる
-    const last = [...latest.values()].sort((a, b) => b.sessionNo - a.sessionNo)[0];
+    const previous = [...latest.values()].sort((a, b) => a.order - b.order);
+    // 直前の回（いちばん後ろの前の回）は、要約だけでなく中身も読ませる
+    const last = previous.at(-1);
     const client = c.clients as unknown as { name: string } | null;
     course = courseContext({
       clientName: client?.name ?? "",
-      course: { name: c.name, language: c.language, minutes: c.minutes, curriculum: parseCurriculum(c.curriculum) },
+      course: { name: c.name, language: c.language, minutes: c.minutes },
+      term,
+      plans: parseCurriculum(term === "first" ? c.curriculum : c.curriculum_second),
       sessionNo,
-      previous: [...latest.values()].sort((a, b) => a.sessionNo - b.sessionNo),
+      previous,
       lastDetail: last ? deckDetail(parseSections(last.sections)) : undefined,
     });
   }
@@ -70,7 +77,7 @@ export async function POST(request: Request) {
             subtitle: deck.subtitle,
             sections: deck.sections,
             sources: deck.sources,
-            ...(courseId && sessionNo ? { course_id: courseId, session_no: sessionNo, summary: summarizeDeck(deck.sections) } : {}),
+            ...(courseId && term && sessionNo ? { course_id: courseId, term, session_no: sessionNo, summary: summarizeDeck(deck.sections) } : {}),
           })
           .select("id")
           .single();
