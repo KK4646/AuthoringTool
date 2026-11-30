@@ -51,9 +51,8 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
   const course = client?.courses.find((c) => c.id === courseId);
   const router = useRouter();
   const [title, setTitle] = useState("");
-  // サブタイトルは、クライアント（学校）を選んだらその名前を入れる（最初から1つだけならその名前）
+  // サブタイトルは「授業名_学校名」。授業を選ぶ前は学校名だけ（最初から学校が1つだけならその名前）
   const [subtitle, setSubtitle] = useState(clients.length === 1 ? clients[0].name : "");
-  const [target, setTarget] = useState("");
   const [urlInputs, setUrlInputs] = useState<TextInput[]>([{ id: 1000, text: "" }]);
     const [proposing, setProposing] = useState(false);
   const [proposal, setProposal] = useState<{ sections: Outline[]; comment: string } | null>(null);
@@ -66,7 +65,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
   const [elapsed, setElapsed] = useState(0);
   const [stage, setStage] = useState<"research" | "compose" | "save">("research");
   const [error, setError] = useState("");
-  const [closed, setClosed] = useState<Record<number, boolean>>({ 1: true, 2: true, 3: true, 4: true }); // 畳んだ枠（番号 → 畳んでいるか）。最初は授業だけ開く
+  const [closed, setClosed] = useState<Record<number, boolean>>({ 1: true, 2: true, 3: true }); // 畳んだ枠（番号 → 畳んでいるか）。最初は授業だけ開く
   // ここまで進んだ枠の番号。これより先の枠は、まだ入力していない枠として薄く出す（最初は 1 の題材だけはっきり）
   const [reached, setReached] = useState(0);
   const [doneId, setDoneId] = useState<string | null>(null); // 作り終えて履歴に入った資料（ポップアップを出す）
@@ -114,7 +113,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       const res = await fetch("/api/outline", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, target, urls, sections, ...(course && sessionNo ? { courseId: course.id, sessionNo } : {}) }),
+        body: JSON.stringify({ title, urls, sections, ...(course && sessionNo ? { courseId: course.id, sessionNo } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "提案に失敗しました。");
@@ -140,6 +139,15 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
 
   // テンプレートを選ぶと、中項目・小項目をその内容で置き換える
   // 授業の回を選ぶ。テーマをタイトルに、構成は授業の「1回の流れ」があればそれ、無ければ扱う内容を中項目にする
+  // 選んだ学校・授業からサブタイトル（授業名_学校名）を作る
+  const autoSubtitle = (schoolName: string, courseName = "") =>
+    schoolName && courseName ? `${courseName}_${schoolName}` : schoolName;
+  // サブタイトルが空か、前に自動で入れたままなら入れ替える（自分で書いたものは残す）
+  function updateSubtitle(schoolName: string, courseName = "") {
+    const prev = autoSubtitle(client?.name ?? "", course?.name ?? "");
+    setSubtitle((cur) => (cur.trim() === "" || cur === prev ? autoSubtitle(schoolName, courseName) : cur));
+  }
+
   function chooseSession(no: number) {
     if (!course) return;
     setSessionNo(no);
@@ -167,12 +175,11 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
     );
   }
 
-  // 開発用: タイトルが「dev」で Enter を押すと、題材・ターゲット・構成を一度に入れ、全部の枠を開く
+  // 開発用: タイトルが「dev」で Enter を押すと、題材・ソース・構成を一度に入れ、全部の枠を開く
   function applyDevTemplate() {
-    setReached(4); // 全部の項目を埋めるので、全部の枠をはっきり出す
+    setReached(3); // 全部の項目を埋めるので、全部の枠をはっきり出す
     setTitle(DEV_TEMPLATE.title);
     setSubtitle(DEV_TEMPLATE.subtitle);
-    setTarget(DEV_TEMPLATE.target);
     setUrlInputs(DEV_TEMPLATE.urls.length > 0 ? DEV_TEMPLATE.urls.map((text) => ({ id: nextId.current++, text })) : [{ id: nextId.current++, text: "" }]);
     setSectionInputs(
       DEV_TEMPLATE.sections.map((o) => ({
@@ -223,7 +230,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       const res = await fetch("/api/research", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, subtitle, target, urls, sections }),
+        body: JSON.stringify({ title, subtitle, urls, sections }),
       });
       // 入力の誤りやログイン切れは、ふつうの JSON で返ってくる
       if (!res.ok || !res.body) {
@@ -275,10 +282,10 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
     }
   }
 
-  const STEPS = ["授業", "題材", "ターゲット", "ソース", "構成"];
+  const STEPS = ["授業", "題材", "ソース", "構成"];
 
   // 各段階は色付きの枠にして、最初から全部を上から下へ並べる
-  const done = [!!(course && sessionNo), title.trim() !== "", target.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
+  const done = [!!(course && sessionNo), title.trim() !== "", urls.length > 0 && !badUrl, sections.length > 0];
   const card = (n: number, children: React.ReactNode) => (
     <section
       key={n}
@@ -317,14 +324,14 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
         >
           {children}
           {/* 「次へ」で今の枠を閉じ、次の枠を開く */}
-          {n < 4 && (
+          {n < 3 && (
             <button
               type="button"
               onClick={() => {
                 setClosed((c) => ({ ...c, [n]: true, [n + 1]: false }));
                 setReached((r) => Math.max(r, n + 1));
               }}
-              disabled={(n === 1 && !done[1]) || (n === 3 && !!badUrl)}
+              disabled={(n === 1 && !done[1]) || (n === 2 && !!badUrl)}
               // 塗りつぶしのボタン（主ボタン）は作成ボタンだけにするので、「次へ」は枠線のボタンにする
               className="w-fit rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-6 py-2 text-sm text-[var(--accent)] transition-[transform,background-color] hover:bg-[var(--accent)]/8 active:scale-95 disabled:opacity-50"
             >
@@ -359,9 +366,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
                   setClientId(next);
                   setCourseId("");
                   setSessionNo(null);
-                  // サブタイトルが空か、前に選んだクライアント名のままなら、選んだクライアント名に入れ替える（自分で書いたものは残す）
-                  const prevName = clients.find((x) => x.id === clientId)?.name ?? "";
-                  setSubtitle((cur) => (cur.trim() === "" || cur === prevName ? (next ? s.name : "") : cur));
+                  updateSubtitle(next ? s.name : "");
                 }}
                 className={chipClass(s.id === clientId)}
               >
@@ -377,8 +382,10 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
                   key={c.id}
                   type="button"
                   onClick={() => {
-                    setCourseId(c.id === courseId ? "" : c.id);
+                    const nextCourse = c.id === courseId ? "" : c.id;
+                    setCourseId(nextCourse);
                     setSessionNo(null);
+                    updateSubtitle(client.name, nextCourse ? c.name : "");
                   }}
                   className={chipClass(c.id === courseId)}
                 >
@@ -445,18 +452,6 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
       </>)}
 
       {card(2, (
-        <label className="flex flex-col gap-1 text-sm md:w-1/2">
-          <span className="font-medium">ターゲット <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
-          <input
-            className={inputClass}
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            placeholder="例: プログラミング初心者の大学1年生"
-          />
-        </label>
-      ))}
-
-      {card(3, (
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium">ソースのURL <span className="ml-2 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-[var(--muted)]">任意</span></span>
           {urlInputs.map((u) => (
@@ -501,7 +496,7 @@ export function DeckForm({ templates, clients, layout }: { templates: Template[]
         </div>
       ))}
 
-      {card(4, <>
+      {card(3, <>
       <div className="flex flex-col gap-4 text-sm">
         {/* 上の1行に、テンプレートから選ぶ・テンプレートに保存・AI の提案をまとめる */}
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--accent)]/5 p-2">
