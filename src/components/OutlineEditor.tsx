@@ -119,9 +119,9 @@ function SectionCard({
       >
       {/* 閉じたときに隙間が残らないよう、中項目の行との間は内側の余白（pt-2）で取る */}
       <div className="pt-2">
-      {/* 小項目は、中項目の入力欄の始まり（トグル 1.25rem＋間 0.125rem＋番号 2rem＋間 0.5rem＝3.875rem）にそろえて字下げし、
-          その内側から番号と入力欄を始める。中項目と横に並んで見えないよう、必ず中項目の文字より右から始める */}
-      <div className="ml-[3.875rem] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-3">
+      {/* 左の線は、中項目の番号の真下から伸ばす（トグル 1.25rem＋間 0.125rem＋番号の半分 1rem＝2.375rem）。
+          小項目の番号と入力欄は線の内側から、中項目の文字より右（4.5rem あたり）から始める */}
+      <div className="ml-[calc(2.375rem-1px)] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-[2rem]">
             {section.subs.map((sub, j) => (
               <SubRow
                 key={sub.id}
@@ -150,7 +150,7 @@ function SubRow({ sub, label, onText, onRemove }: { sub: TextInput; label: strin
   return (
     <div className="animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-lg duration-200">
       {/* 小項目の番号は中項目（text-lg・太字・テーマカラー）より一段控えめに、本文と同じ大きさの太字にする */}
-      <span className="w-9 shrink-0 text-sm font-bold tabular-nums text-[var(--accent)]/80">{label}</span>
+      <span className="-mr-1 w-7 shrink-0 text-sm font-bold tabular-nums text-[var(--accent)]/80">{label}</span>
       {/* 小項目の入力欄もカードの幅いっぱい */}
       <div className="min-w-0 flex-1">
         <input className={inputClass} value={sub.text} onChange={(e) => onText(e.target.value)} placeholder="小項目を入力" />
