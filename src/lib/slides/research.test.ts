@@ -5,11 +5,16 @@ import { assembleSections, attributeSources, listSlideTopics, normalizeSlide } f
 const outline = (heading: string, subheadings: string[] = []) => ({ heading, subheadings });
 
 describe("listSlideTopics", () => {
-  it("小項目があれば小項目ごとに3枚、無ければ中項目1枚", () => {
+  it("小項目があれば小項目ごとに5枚（説明→コード→実行結果→解説→豆知識）、無ければ中項目1枚", () => {
     const topics = listSlideTopics([outline("A"), outline("B", ["B1"])]);
-    expect(topics.map((t) => t.heading)).toEqual(["A", "B1", "B1", "B1"]);
-    expect(topics[1].topic).toContain("1/3枚目");
-    expect(topics[3].topic).toContain("3/3枚目");
+    expect(topics.map((t) => t.heading)).toEqual(["A", "B1", "B1", "B1", "B1", "B1"]);
+    expect(topics[1].topic).toContain("1/5枚目（用語や概念の説明");
+    expect(topics[2].topic).toContain("ソースコード");
+    expect(topics[3].topic).toContain("実行結果");
+    expect(topics[4].topic).toContain("解説");
+    expect(topics[5].topic).toContain("豆知識");
+    // 省いてよいのは豆知識だけ
+    expect(topics.map((t) => !!t.optional)).toEqual([false, false, false, false, false, true]);
   });
 
   it("1枚ずつにしたとき（1枚だけ作り直すとき）は、小項目ごとに1枚", () => {
@@ -23,6 +28,12 @@ describe("listSlideTopics", () => {
 });
 
 describe("assembleSections", () => {
+  it("省いた枚（null）は小項目に並べない", () => {
+    const body = (b: string) => ({ layout: "content" as const, bullets: [b] });
+    const sections = assembleSections([outline("B", ["B1"])], [body("1"), body("2"), body("3"), body("4"), null], 5);
+    expect(sections[0].subsections?.map((x) => x.bullets[0])).toEqual(["1", "2", "3", "4"]);
+  });
+
   it("スライドごとの中身を、中項目・小項目の形に戻す。出典はスライドごとには持たない", () => {
     const outlines = [outline("A"), outline("B", ["B1", "B2"])];
     const bodies = [

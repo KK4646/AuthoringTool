@@ -39,13 +39,22 @@ function createAnthropic() {
 }
 
 // 本文スライド1枚分の話題。topic は AI への説明用、heading はスライドの見出し
-export type SlideTopic = { topic: string; heading: string };
+export type SlideTopic = { topic: string; heading: string; optional?: boolean };
 
 // 中項目・小項目の一覧を、本文スライドの並び順の話題の一覧にする。
 // 小項目があれば小項目ごとに PAGES_PER_SUB 枚（中項目そのものは調べない）、無ければ中項目1枚。
-// 小項目1つを3枚にして、内容のボリュームを増やす（ユーザーの指示、2026-11-28）。3枚は概要→使い方→応用と、重ならないよう深めていく
-export const PAGES_PER_SUB = 3;
-const PAGE_FOCUS = ["概要・仕組み・なぜ大事か", "実際の使い方・手順（始め方から操作まで）", "具体例・応用・つまずきやすい所と対処"];
+// 小項目1つを次の流れの5枚にする（ユーザーの指示、2026-12-01。以前は概要→使い方→応用の3枚）。
+// 2〜4枚目は同じ1つのプログラムを扱う。5枚目の豆知識は、書くことが無ければ省く（skip）
+export const PAGES_PER_SUB = 5;
+const PAGE_FOCUS = [
+  "用語や概念の説明。layout は content",
+  "プログラムのソースコード。layout は code にし、code に動くプログラムを書く。各行の意味はコード内のコメントで短く書く",
+  "2枚目のプログラムの実行結果。layout は code にし、code に実行したときの画面の出力をそのまま書く（コメントは書かない）。bullets には何が出力されたかを短く",
+  "2枚目のプログラムの解説。layout は content にし、処理の流れと大事な行の意味を説明する",
+  "このプログラムに関連する豆知識。layout は content か bubbles。書くことが無ければ skip を true にする",
+];
+// 省いてよい枚（豆知識）の番号（0始まり）
+const OPTIONAL_PAGES = new Set([4]);
 export function listSlideTopics(outlines: Outline[], pagesPerSub = PAGES_PER_SUB): SlideTopic[] {
   return outlines.flatMap(({ heading, subheadings }) =>
     subheadings.length === 0
@@ -56,6 +65,7 @@ export function listSlideTopics(outlines: Outline[], pagesPerSub = PAGES_PER_SUB
             : Array.from({ length: pagesPerSub }, (_, k) => ({
                 topic: `中項目「${heading}」の小項目「${sub}」の${k + 1}/${pagesPerSub}枚目（${PAGE_FOCUS[k] ?? "さらに踏み込んだ内容"}。同じ小項目のほかの枚と内容を重ねない）`,
                 heading: sub,
+                optional: OPTIONAL_PAGES.has(k),
               })),
         ),
   );
@@ -93,7 +103,9 @@ ${context.course ? `${context.course}\n` : ""}${context.target ? `- 資料を読
 - 各スライドで、見る人の悩みや得られる成果につながる情報を優先して集める
 - 具体的な事実・数値・年を優先し、信頼できる情報源（公的機関・論文・大手報道など）を使う
 - 情報が古い可能性があるものは時点を明記する
-- プログラミングなどコードで示すと分かりやすい話題は、短いコード例もメモに含める`,
+- プログラミングなどコードで示すと分かりやすい話題は、短いコード例もメモに含める
+- 小項目ごとに「用語や概念の説明 → ソースコード（コメントつき）→ 実行結果 → 解説 → 豆知識（あれば）」の順で作るので、
+  そのまま動く短いプログラムと、その実行結果（画面の出力）もメモに書く`,
     },
   ];
 
@@ -270,12 +282,13 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
   return { layout: "content", bullets: [...bullets, ...right].slice(0, maxBullets) };
 }
 
-// リサーチのメモから、全スライド分の置き方と本文を1回の依頼で作る。戻り値は topics と同じ並び
+// リサーチのメモから、全スライド分の置き方と本文を1回の依頼で作る。戻り値は topics と同じ並び。
+// 省いてよい枚（豆知識）で書くことが無かったものは null
 async function composeSlides(
   title: string,
   topics: SlideTopic[],
   notes: string,
-): Promise<SlideBody[]> {
+): Promise<(SlideBody | null)[]> {
   const limits = loadLayout().content;
   const schema = z.object({
     slides: z.array(
@@ -290,6 +303,8 @@ async function composeSlides(
         caption: z.string(),
         bubbles: z.array(z.string()),
         code: z.string(),
+        // 省いてよい枚（豆知識）で、書くことが無いとき true
+        skip: z.boolean(),
       }),
     ),
   });
@@ -310,6 +325,8 @@ ${MINDSET}
 
 次のリサーチメモをもとに、スライドごとに置き方（layout）を選び、その置き方の項目を埋めてください。
 number はスライド番号です。全${topics.length}枚すべてについて作ってください。
+skip は、話題に「書くことが無ければ skip を true にする」とある枚で、メモに豆知識が無いときだけ true にし、ほかは false にする。
+話題に置き方（layout）の指定があるときは、その置き方にする。2〜4枚目が同じ小項目のときは、同じプログラムを扱う
 
 置き方の選び方（内容に合うものを選ぶ。迷ったら content）
 - 後から手で直さなくて済むよう、次に当てはまるスライドは必ずその置き方にする
@@ -355,20 +372,24 @@ ${notes}
   return topics.map((t, i) => {
     const slide = byNumber.get(i + 1);
     if (!slide) throw new Error(`${t.topic}の本文を作れませんでした。もう一度試してください。`);
+    if (t.optional && slide.skip) return null;
     return normalizeSlide(slide, limits);
   });
 }
 
 // 本文スライドごとの中身（listSlideTopics と同じ並び）を、中項目・小項目の形に戻す
-export function assembleSections(outlines: Outline[], bodies: SlideBody[], pagesPerSub = PAGES_PER_SUB): Section[] {
+export function assembleSections(outlines: Outline[], bodies: (SlideBody | null)[], pagesPerSub = PAGES_PER_SUB): Section[] {
   let i = 0;
   return outlines.map(({ heading, subheadings }) => {
     if (subheadings.length === 0) {
-      return { heading, ...bodies[i++], sources: [] };
+      // 中項目1枚は省かない（省いてよいのは小項目の豆知識だけ）
+      return { heading, ...(bodies[i++] as SlideBody), sources: [] };
     }
-    // 小項目1つ分の複数枚は、同じ見出しの小項目として並べる
+    // 小項目1つ分の複数枚は、同じ見出しの小項目として並べる。省いた枚（null）は並べない
     const subsections = subheadings.flatMap((sub) =>
-      Array.from({ length: pagesPerSub }, () => ({ heading: sub, ...bodies[i++], sources: [] })),
+      Array.from({ length: pagesPerSub }, () => bodies[i++])
+        .filter((b): b is SlideBody => b !== null)
+        .map((b) => ({ heading: sub, ...b, sources: [] })),
     );
     return { heading, bullets: [], sources: [], subsections };
   });
@@ -411,5 +432,6 @@ export async function researchSlide(req: {
   const topics = listSlideTopics([{ heading: req.heading, subheadings: req.subheading ? [req.subheading] : [] }], 1);
   const { notes, sources } = await researchAll(req.title, topics, SINGLE_SLIDE_SEARCHES);
   const [body] = await composeSlides(req.title, topics, notes);
-  return { body, sources };
+  // 1枚だけ作り直すときは省いてよい枚が無いので、null にはならない
+  return { body: body as SlideBody, sources };
 }
