@@ -127,3 +127,12 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* 丸の中の数字を、見た目（字の形）の上下の真ん中に置く。
+   Noto Sans JP は字の箱の下側に余白が多く、ふつうに中央ぞろえすると数字が約0.06em（14pxで約0.8px）下にずれる。
+   下にだけ余白を足して、中央ぞろえの位置をその半分だけ上へ動かす（実測で合わせた値。書体を変えたら測り直す）。
+   text-box-trim は丸（flex）の中の文字には効かなかったため使わない */
+.num-center {
+  line-height: 1;
+  padding-bottom: 0.12em;
+}

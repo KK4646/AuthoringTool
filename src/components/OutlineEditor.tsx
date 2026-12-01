@@ -133,7 +133,7 @@ function SectionCard({
         >
           <GripVertical size={18} aria-hidden />
         </button>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold text-[var(--accent-foreground)]">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full num-center tabular-nums bg-[var(--accent)] text-xs font-bold text-[var(--accent-foreground)]">
           {index + 1}
         </span>
         <input className={`${inputClass} font-medium`} value={section.text} onChange={(e) => onText(e.target.value)} placeholder="中項目を入力" />
