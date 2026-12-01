@@ -379,15 +379,16 @@ export function DeckForm({
   // 選んだ回の前もって入れたタイトル。あればスライドのタイトルはこれで固定する
   const sessionTitle = sessionNo ? plans[sessionNo - 1]?.theme ?? "" : "";
   // 列。今選んでいる列は見出しを色付きにして「選択中」と出す
-  const pickerColumn = (step: number, label: string, children: React.ReactNode) => (
+  const pickerColumn = (step: number, label: string, children: React.ReactNode, scroll = false) => (
     // 列の幅は中身（いちばん長い名前）に合わせる。空のときの案内文は幅に数えず（contain）、最低 8rem は取る
     <div className={`flex min-w-0 flex-col md:min-w-32 ${step > 0 ? "border-t border-[var(--border)] md:border-t-0 md:border-l" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
       <div className={`flex items-center gap-2 border-b border-[var(--border)] px-3 py-2 text-xs font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
         {label}
         {pickerStep === step && <span className={`${badgeClass} bg-[var(--accent)]/15 text-[var(--accent)]`}>ここを選ぶ</span>}
       </div>
-      {/* 列の中ではスクロールさせない（中にスクロールバーが出て幅がガタつくため）。長いときはページごとスクロールする */}
-      <div className="flex flex-col gap-1 p-2">{children}</div>
+      {/* 回の列だけは項目が多くなりがちなので、列の中でスクロールする。スクロールバーの分の幅を最初から空けておき
+          （scrollbar-gutter: stable）、バーが出たときに幅がガタつかないようにする。ほかの列は中身の高さまで伸ばす */}
+      <div className={`flex flex-col gap-1 p-2 ${scroll ? "max-h-[22rem] overflow-y-auto [scrollbar-gutter:stable]" : ""}`}>{children}</div>
     </div>
   );
   const card = (n: number, children: React.ReactNode, summary?: string) => (
@@ -529,7 +530,7 @@ export function DeckForm({
                     {course.doneSessions[term].includes(no) && <span className="flex shrink-0 items-center gap-1 text-xs"><Check size={12} strokeWidth={2.5} aria-hidden />作成済み</span>}
                   </button>
                 ))
-              ))}
+              ), true)}
             </div>
           </div>
         </div>
