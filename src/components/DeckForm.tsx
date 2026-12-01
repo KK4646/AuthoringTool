@@ -32,7 +32,7 @@ const rowClass = (active: boolean) =>
 const badgeClass = "inline-flex h-6 items-center rounded-full px-2.5 align-middle text-xs font-bold leading-none";
 
 const inputClass =
-  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base outline-none md:text-sm transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
+  "w-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base font-medium outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 
 // 進み具合の表示（サーバーから流れてくる段階）
 const STAGE_LABELS = {
@@ -538,7 +538,7 @@ export function DeckForm({
         </div>
       )}
       {clients.length === 0 && (
-        <p className="text-sm text-[var(--muted)]">学校タブで学校と授業を足すと、ここで選べます。選ばずに次へ進んでも作れます。</p>
+        <p className="text-base text-[var(--muted)]">学校タブで学校と授業を足すと、ここで選べます。選ばずに次へ進んでも作れます。</p>
       )}
       </>, pathParts.join(" › "))}
 
@@ -546,14 +546,14 @@ export function DeckForm({
       {sessionTitle ? (
         // 授業の回を選んでいて、その回のタイトルがあるときは、回のタイトルで固定する（ユーザーの決定、2026-12-01）。
         // 直すときはクライアント画面の「タイトルを入れる」で直す
-        <div className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">タイトル</span>
+        <div className="flex flex-col gap-1 text-base">
+          <span className="font-bold">タイトル</span>
           <p className="text-base font-bold">{sessionTitle}</p>
           <p className="text-[var(--muted)]">授業回のタイトルを使います。直すときは学校画面の「タイトルを入れる」から直してください。</p>
         </div>
       ) : (
-        <label className="flex flex-col gap-1 text-sm md:w-3/10">
-          <span className="font-medium">
+        <label className="flex flex-col gap-1 text-base md:w-3/10">
+          <span className="font-bold">
             タイトル
             <span className={`ml-2 ${badgeClass} bg-[var(--danger)]/12 text-[var(--danger-text)]`}>必須</span>
           </span>
@@ -573,8 +573,8 @@ export function DeckForm({
         </label>
       )}
 
-      <label className="flex flex-col gap-1 text-sm md:w-3/10">
-        <span className="font-medium">サブタイトル <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span></span>
+      <label className="flex flex-col gap-1 text-base md:w-3/10">
+        <span className="font-bold">サブタイトル <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span></span>
         <input
           className={inputClass}
           value={subtitle}
@@ -585,8 +585,8 @@ export function DeckForm({
       </>)}
 
       {card(2, (
-        <div className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">ソースのURL <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span></span>
+        <div className="flex flex-col gap-2 text-base">
+          <span className="font-bold">ソースのURL <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span></span>
           {urlInputs.map((u) => (
             <div key={u.id} className="flex items-center gap-2 md:w-1/2">
               <input
@@ -607,7 +607,7 @@ export function DeckForm({
               />
               <button
                 type="button"
-                className="shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs transition-transform active:scale-95 disabled:opacity-30"
+                className="shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-sm transition-transform active:scale-95 disabled:opacity-30"
                 onClick={() => setUrlInputs((list) => list.filter((x) => x.id !== u.id))}
                 disabled={urlInputs.length === 1}
                 aria-label="このURLを取り除く"
@@ -619,18 +619,18 @@ export function DeckForm({
           {urlInputs.length < 5 && (
             <button
               type="button"
-              className="w-fit rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-transform hover:border-[var(--accent)] active:scale-[0.98]"
+              className="w-fit rounded-lg border border-[var(--border)] px-4 py-2 text-base transition-transform hover:border-[var(--accent)] active:scale-[0.98]"
               onClick={() => setUrlInputs((list) => [...list, { id: nextId.current++, text: "" }])}
             >
               ＋ URLを追加
             </button>
           )}
-          {shownBadUrl && <p className="text-sm text-red-600">http:// か https:// で始まるURLにしてください。</p>}
+          {shownBadUrl && <p className="text-base text-red-600">http:// か https:// で始まるURLにしてください。</p>}
         </div>
       ))}
 
       {card(3, <>
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-4 text-base">
         {/* テンプレートから選ぶ欄は、構成を埋める入口なので上に置く */}
         {templates.length > 0 && (
           <div className="w-full sm:w-56">
@@ -651,7 +651,7 @@ export function DeckForm({
             type="button"
             onClick={() => (saving ? setSaving(false) : openSaveTemplate())}
             disabled={sections.length === 0}
-            className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm transition-[transform,border-color] duration-150 hover:border-[var(--accent)] active:scale-95 disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base transition-[transform,border-color] duration-150 hover:border-[var(--accent)] active:scale-95 disabled:opacity-40"
           >
             <Save size={16} aria-hidden />
             テンプレートに保存
@@ -660,7 +660,7 @@ export function DeckForm({
             type="button"
             onClick={handlePropose}
             disabled={proposing || loading}
-            className="flex items-center gap-1.5 rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--accent)] transition-[transform,background-color] duration-150 hover:bg-[var(--accent)]/8 active:scale-95 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-3 py-2 text-base text-[var(--accent)] transition-[transform,background-color] duration-150 hover:bg-[var(--accent)]/8 active:scale-95 disabled:opacity-50"
           >
             {proposing ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
             {proposing ? "提案を考えています…" : "AI に構成を提案してもらう"}
@@ -686,7 +686,7 @@ export function DeckForm({
                 type="button"
                 onClick={() => setSaving(false)}
                 disabled={isSavingTemplate}
-                className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm transition-transform active:scale-95 disabled:opacity-50"
+                className="rounded-lg border border-[var(--border)] px-4 py-2 text-base transition-transform active:scale-95 disabled:opacity-50"
               >
                 キャンセル
               </button>
@@ -694,16 +694,16 @@ export function DeckForm({
                 type="button"
                 onClick={requestSaveTemplate}
                 disabled={isSavingTemplate || templateName.trim() === "" || sections.length === 0}
-                className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
+                className="rounded-lg bg-[var(--accent)] px-4 py-2 text-base text-[var(--accent-foreground)] transition-transform active:scale-95 disabled:opacity-50"
               >
                 {isSavingTemplate ? "保存中…" : "保存"}
               </button>
             </div>
-            {templateError && <p className="text-sm text-red-600">{templateError}</p>}
+            {templateError && <p className="text-base text-red-600">{templateError}</p>}
           </div>
         )}
 
-        {proposalError && <p className="text-sm text-red-600">{proposalError}</p>}
+        {proposalError && <p className="text-base text-red-600">{proposalError}</p>}
         {proposal && <ProposalDiff proposal={proposal} current={sections} onAdopt={adoptProposal} onDismiss={() => setProposal(null)} />}
 
       </div>

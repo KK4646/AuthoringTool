@@ -10,7 +10,7 @@ export type SectionInput = TextInput & { subs: TextInput[] };
 
 // 入力欄は純白の下地と少し濃い線にして、薄い青のカードの上ではっきり見せる（ユーザーの指示、2026-12-01）
 const inputClass =
-  "w-full border border-[var(--foreground)]/25 bg-white px-3 py-2 text-base outline-none md:text-sm transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
+  "w-full border border-[var(--foreground)]/25 bg-white px-3 py-2 text-base font-medium outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--accent)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
 const iconButton =
   "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent text-[var(--muted)] transition-[transform,background-color,color,border-color] duration-150 hover:border-[var(--border)] hover:bg-[var(--accent)]/8 hover:text-[var(--foreground)] active:scale-90 disabled:pointer-events-none disabled:opacity-30";
 
@@ -51,7 +51,7 @@ export function OutlineEditor({
       <button
         type="button"
         onClick={() => setSections((list) => [...list, { id: nextId.current++, text: "", subs: [] }])}
-        className="flex items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[var(--border-strong)] py-3 text-sm text-[var(--muted)] transition-[transform,background-color,border-color,color] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent)]/5 hover:text-[var(--accent)] active:scale-[0.99]"
+        className="flex items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[var(--border-strong)] py-3 text-base font-bold text-[var(--muted)] transition-[transform,background-color,border-color,color] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent)]/5 hover:text-[var(--accent)] active:scale-[0.99]"
       >
         <Plus size={16} aria-hidden />
         中項目を追加
@@ -96,12 +96,12 @@ function SectionCard({
           <Triangle size={10} fill="currentColor" aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "rotate-180" : "rotate-90"}`} />
         </button>
         {/* 中項目の番号は丸で囲まず、2桁の大きめの数字にする（丸数字が続くと質素に見えるため。ユーザーの指摘、2026-12-01） */}
-        <span className="w-8 shrink-0 text-center text-lg font-bold tabular-nums tracking-tight text-[var(--accent)]">
+        <span className="w-9 shrink-0 text-center text-xl font-bold tabular-nums tracking-tight text-[var(--accent)]">
           {String(index + 1).padStart(2, "0")}
         </span>
         {/* 中項目の入力欄はカードの幅いっぱい（カードは構成全体の幅 40rem で止める） */}
         <div className="min-w-0 flex-1">
-          <input className={`${inputClass} font-medium`} value={section.text} onChange={(e) => onText(e.target.value)} placeholder="中項目を入力" />
+          <input className={`${inputClass} font-bold`} value={section.text} onChange={(e) => onText(e.target.value)} placeholder="中項目を入力" />
         </div>
         <button type="button" onClick={onRemove} disabled={!removable} aria-label={`中項目${index + 1}を取り除く`} className={iconButton}>
           <X size={18} aria-hidden />
@@ -119,9 +119,9 @@ function SectionCard({
       >
       {/* 閉じたときに隙間が残らないよう、中項目の行との間は内側の余白（pt-2）で取る */}
       <div className="pt-2">
-      {/* 左の線は、中項目の番号の真下から伸ばす（トグル 1.25rem＋間 0.125rem＋番号の半分 1rem＝2.375rem）。
+      {/* 左の線は、中項目の番号の真下から伸ばす（トグル 1.25rem＋間 0.125rem＋番号の半分 1.125rem＝2.5rem）。
           小項目の番号と入力欄は線の内側から、中項目の文字より右（4.5rem あたり）から始める */}
-      <div className="ml-[calc(2.375rem-1px)] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-[2rem]">
+      <div className="ml-[calc(2.5rem-1px)] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-[2rem]">
             {section.subs.map((sub, j) => (
               <SubRow
                 key={sub.id}
@@ -134,7 +134,7 @@ function SectionCard({
         <button
           type="button"
           onClick={() => onSubs((subs) => [...subs, { id: nextId.current++, text: "" }])}
-          className="flex w-fit items-center gap-1 rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] transition-[transform,background-color,border-color,color] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent)]/8 hover:text-[var(--accent)] active:scale-95"
+          className="flex w-fit items-center gap-1 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-bold text-[var(--muted)] transition-[transform,background-color,border-color,color] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent)]/8 hover:text-[var(--accent)] active:scale-95"
         >
           <Plus size={14} aria-hidden />
           小項目
@@ -150,7 +150,7 @@ function SubRow({ sub, label, onText, onRemove }: { sub: TextInput; label: strin
   return (
     <div className="animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-lg duration-200">
       {/* 小項目の番号は中項目（text-lg・太字・テーマカラー）より一段控えめに、本文と同じ大きさの太字にする */}
-      <span className="-mr-1 w-7 shrink-0 text-sm font-bold tabular-nums text-[var(--accent)]/80">{label}</span>
+      <span className="-mr-1 w-8 shrink-0 text-base font-bold tabular-nums text-[var(--accent)]/80">{label}</span>
       {/* 小項目の入力欄もカードの幅いっぱい */}
       <div className="min-w-0 flex-1">
         <input className={inputClass} value={sub.text} onChange={(e) => onText(e.target.value)} placeholder="小項目を入力" />
