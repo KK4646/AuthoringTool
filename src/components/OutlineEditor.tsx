@@ -218,7 +218,10 @@ function SubRow({ sub, label, onText, onRemove }: { sub: TextInput; label: strin
         <GripVertical size={16} aria-hidden />
       </button>
       <span className="w-8 shrink-0 text-xs tabular-nums text-[var(--muted)]">{label}</span>
-      <input className={inputClass} value={sub.text} onChange={(e) => onText(e.target.value)} placeholder="小項目を入力" />
+      {/* 小項目の入力欄も PC で今の半分くらいの幅にする（ユーザーの指示、2026-12-01） */}
+      <div className="min-w-0 flex-1 md:max-w-[50%]">
+        <input className={inputClass} value={sub.text} onChange={(e) => onText(e.target.value)} placeholder="小項目を入力" />
+      </div>
       <button type="button" onClick={onRemove} aria-label={`小項目${label}を取り除く`} className={`${iconButton} h-7 w-7`}>
         <X size={16} aria-hidden />
       </button>
