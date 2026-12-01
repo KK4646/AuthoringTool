@@ -2,19 +2,7 @@
 
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { motion } from "motion/react";
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
-import { CSS } from "@dnd-kit/utilities";
-import { ChevronDown, GripVertical, Plus, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 
 export type TextInput = { id: number; text: string };
 // 中項目1つ分の入力欄。subs は小項目（任意）
@@ -27,8 +15,7 @@ const iconButton =
 
 /**
  * 構成（中項目・小項目）の入力欄。中項目は1つずつカードにし、小項目はカードの中に字下げして並べる。
- * 並べ替えは @dnd-kit（つかむ部分をドラッグ。指・キーボードでも動く。ほかの項目は道をあけるように動く）。
- * 小項目は同じ中項目の中でだけ動かせる
+ * ドラッグでの並べ替えは 2026-12-01 に廃止した（ユーザーの指示）
  */
 export function OutlineEditor({
   sections,
@@ -39,25 +26,11 @@ export function OutlineEditor({
   setSections: Dispatch<SetStateAction<SectionInput[]>>;
   nextId: MutableRefObject<number>;
 }) {
-  const sensors = useSensors(
-    // 少し動かしてからドラッグを始める（入力欄を押しただけで動かないように）
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
-
-  function onSectionDragEnd(e: DragEndEvent) {
-    const { active, over } = e;
-    if (!over || active.id === over.id) return;
-    setSections((list) => arrayMove(list, list.findIndex((s) => s.id === active.id), list.findIndex((s) => s.id === over.id)));
-  }
-
   const update = (id: number, patch: (s: SectionInput) => SectionInput) =>
     setSections((list) => list.map((s) => (s.id === id ? patch(s) : s)));
 
   return (
     <div className="flex flex-col gap-3">
-      <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={onSectionDragEnd}>
-        <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-3">
             {sections.map((s, i) => (
               <SectionCard
@@ -65,7 +38,6 @@ export function OutlineEditor({
                 section={s}
                 index={i}
                 removable={sections.length > 1}
-                sensors={sensors}
                 onText={(text) => update(s.id, (x) => ({ ...x, text }))}
                 onRemove={() => setSections((list) => list.filter((x) => x.id !== s.id))}
                 onSubs={(subs) => update(s.id, (x) => ({ ...x, subs: typeof subs === "function" ? subs(x.subs) : subs }))}
@@ -73,8 +45,6 @@ export function OutlineEditor({
               />
             ))}
           </div>
-        </SortableContext>
-      </DndContext>
       <button
         type="button"
         onClick={() => setSections((list) => [...list, { id: nextId.current++, text: "", subs: [] }])}
@@ -91,7 +61,6 @@ function SectionCard({
   section,
   index,
   removable,
-  sensors,
   onText,
   onRemove,
   onSubs,
@@ -100,42 +69,18 @@ function SectionCard({
   section: SectionInput;
   index: number;
   removable: boolean;
-  sensors: ReturnType<typeof useSensors>;
   onText: (text: string) => void;
   onRemove: () => void;
   onSubs: (subs: TextInput[] | ((prev: TextInput[]) => TextInput[])) => void;
   nextId: MutableRefObject<number>;
 }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
   // 小項目の欄を開いているか（中項目ごとにトグルで開閉する。最初は開いておく）
   const [open, setOpen] = useState(true);
 
-  function onSubDragEnd(e: DragEndEvent) {
-    const { active, over } = e;
-    if (!over || active.id === over.id) return;
-    onSubs((subs) => arrayMove(subs, subs.findIndex((x) => x.id === active.id), subs.findIndex((x) => x.id === over.id)));
-  }
-
   return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`animate-in fade-in slide-in-from-top-1 flex flex-col rounded-xl border bg-[var(--surface)] p-3 duration-200 ${
-        isDragging ? "relative z-10 border-[var(--accent)] shadow-lg" : "border-[var(--border)] shadow-[var(--shadow-card)]"
-      }`}
-    >
+    // 中項目のカードは薄いテーマカラーの背景にし、白い「構成」の枠から浮き出るようにする（くっきり見せる。ユーザーの指示）
+    <div className="animate-in fade-in slide-in-from-top-1 flex flex-col rounded-xl border border-[var(--accent)]/20 bg-[var(--accent)]/[0.06] p-3 duration-200">
       <div className="flex items-center gap-2">
-        {/* つかむ部分。ここをドラッグすると中項目ごと（小項目も一緒に）並べ替わる */}
-        <button
-          type="button"
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          aria-label={`中項目${index + 1}をドラッグして並べ替え`}
-          className={`${iconButton} cursor-grab touch-none active:cursor-grabbing`}
-        >
-          <GripVertical size={18} aria-hidden />
-        </button>
         {/* 小項目の欄を開閉するトグル。中項目の左に置く（ユーザーの指示）。小項目の数も出す */}
         <button
           type="button"
@@ -171,9 +116,7 @@ function SectionCard({
       >
       {/* 閉じたときに隙間が残らないよう、中項目の行との間は内側の余白（pt-2）で取る */}
       <div className="pt-2">
-      <div className="ml-[3.25rem] flex flex-col gap-2 border-l-2 border-[var(--accent)]/20 pl-3">
-        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={onSubDragEnd}>
-          <SortableContext items={section.subs.map((x) => x.id)} strategy={verticalListSortingStrategy}>
+      <div className="ml-4 flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-3">
             {section.subs.map((sub, j) => (
               <SubRow
                 key={sub.id}
@@ -183,8 +126,6 @@ function SectionCard({
                 onRemove={() => onSubs((subs) => subs.filter((x) => x.id !== sub.id))}
               />
             ))}
-          </SortableContext>
-        </DndContext>
         <button
           type="button"
           onClick={() => onSubs((subs) => [...subs, { id: nextId.current++, text: "" }])}
@@ -201,23 +142,8 @@ function SectionCard({
 }
 
 function SubRow({ sub, label, onText, onRemove }: { sub: TextInput; label: string; onText: (text: string) => void; onRemove: () => void }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: sub.id });
   return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-lg duration-200 ${isDragging ? "relative z-10 bg-[var(--surface)] shadow-lg" : ""}`}
-    >
-      <button
-        type="button"
-        ref={setActivatorNodeRef}
-        {...attributes}
-        {...listeners}
-        aria-label={`小項目${label}をドラッグして並べ替え`}
-        className={`${iconButton} h-7 w-7 cursor-grab touch-none active:cursor-grabbing`}
-      >
-        <GripVertical size={16} aria-hidden />
-      </button>
+    <div className="animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-lg duration-200">
       <span className="w-8 shrink-0 text-xs tabular-nums text-[var(--muted)]">{label}</span>
       {/* 小項目の入力欄も PC で今の半分くらいの幅にする（ユーザーの指示、2026-12-01） */}
       <div className="min-w-0 flex-1 md:max-w-[50%]">
