@@ -376,6 +376,8 @@ export function DeckForm({
   // 今どの列を選んでいるか（0: クライアント, 1: 授業, 2: 前期・後期, 3: 回, 4: 選び終えた）
   const pickerStep = !clientId ? 0 : !courseId ? 1 : !term ? 2 : !sessionNo ? 3 : 4;
   const plans = course && term ? termPlans(course, term) : [];
+  // 選んだ回の前もって入れたタイトル。あればスライドのタイトルはこれで固定する
+  const sessionTitle = sessionNo ? plans[sessionNo - 1]?.theme ?? "" : "";
   // 列。今選んでいる列は見出しを色付きにして「選択中」と出す
   const pickerColumn = (step: number, label: string, children: React.ReactNode) => (
     <div className={`flex min-w-0 flex-col ${step > 0 ? "border-t border-[var(--border)] md:border-t-0 md:border-l" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
@@ -537,25 +539,35 @@ export function DeckForm({
       </>, pathParts.join(" › "))}
 
       {card(1, <>
-      <label className="flex flex-col gap-1 text-sm md:w-3/10">
-        <span className="font-medium">
-          タイトル
-          <span className={`ml-2 ${badgeClass} bg-[var(--danger)]/12 text-[var(--danger-text)]`}>必須</span>
-        </span>
-        <input
-          className={inputClass}
-          required
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => {
-            // 日本語入力の変換確定の Enter では動かさない
-            if (e.key === "Enter" && !e.nativeEvent.isComposing && isDevTrigger(title)) {
-              e.preventDefault();
-              applyDevTemplate();
-            }
-          }}
-        />
-      </label>
+      {sessionTitle ? (
+        // 授業の回を選んでいて、その回のタイトルがあるときは、回のタイトルで固定する（ユーザーの決定、2026-12-01）。
+        // 直すときはクライアント画面の「タイトルを入れる」で直す
+        <div className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">タイトル</span>
+          <p className="text-base font-bold">{sessionTitle}</p>
+          <p className="text-[var(--muted)]">授業回のタイトルを使います。直すときはクライアント画面の「タイトルを入れる」から直してください。</p>
+        </div>
+      ) : (
+        <label className="flex flex-col gap-1 text-sm md:w-3/10">
+          <span className="font-medium">
+            タイトル
+            <span className={`ml-2 ${badgeClass} bg-[var(--danger)]/12 text-[var(--danger-text)]`}>必須</span>
+          </span>
+          <input
+            className={inputClass}
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => {
+              // 日本語入力の変換確定の Enter では動かさない
+              if (e.key === "Enter" && !e.nativeEvent.isComposing && isDevTrigger(title)) {
+                e.preventDefault();
+                applyDevTemplate();
+              }
+            }}
+          />
+        </label>
+      )}
 
       <label className="flex flex-col gap-1 text-sm md:w-3/10">
         <span className="font-medium">サブタイトル <span className={`ml-2 ${badgeClass} bg-[var(--muted)]/12 text-[var(--muted)]`}>任意</span></span>

@@ -27,7 +27,10 @@ export default function DevCreatePage() {
                 secondSessions: null,
               minutes: null,
               templateId: null,
-              curriculum: [],
+              curriculum: [
+                { theme: "変数と型", topics: [], excludes: [] },
+                { theme: "条件分岐", topics: [], excludes: [] },
+              ],
                 curriculumSecond: [],
               doneSessions: { first: [1], second: [] },
             },
