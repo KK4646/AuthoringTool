@@ -519,8 +519,8 @@ export function DeckForm({
                   <button key={no} type="button" onClick={() => chooseSession(no)} title={plans[no - 1]?.theme} className={rowClass(no === sessionNo)}>
                     {/* 回のタイトルを入れてあれば並べて出す。作成済みの回には印を付ける */}
                     {/* 「第N回」は左寄せのまま幅だけ決め、桁数が変わってもタイトルの始まりをそろえる */}
-                    <span className="flex min-w-0 items-baseline gap-2">
-                      <span className="w-16 shrink-0 tabular-nums">第{no}回</span>
+                    <span className="flex min-w-0 items-baseline gap-1.5">
+                      <span className="min-w-[3.25em] shrink-0 tabular-nums">第{no}回</span>
                       {plans[no - 1]?.theme && <span className="truncate">{plans[no - 1].theme}</span>}
                     </span>
                     {course.doneSessions[term].includes(no) && <span className="flex shrink-0 items-center gap-1 text-xs"><Check size={12} strokeWidth={2.5} aria-hidden />作成済み</span>}
