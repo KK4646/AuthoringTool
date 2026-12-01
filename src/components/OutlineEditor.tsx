@@ -88,7 +88,7 @@ function SectionCard({
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-label={`中項目${index + 1}の小項目を${open ? "閉じる" : "開く"}`}
-          className={`${iconButton} w-auto gap-0.5 px-1.5 text-xs tabular-nums`}
+          className={`${iconButton} w-11 gap-0.5 text-xs tabular-nums`}
         >
           <ChevronDown size={16} aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "" : "-rotate-90"}`} />
           {section.subs.length}
@@ -117,7 +117,9 @@ function SectionCard({
       >
       {/* 閉じたときに隙間が残らないよう、中項目の行との間は内側の余白（pt-2）で取る */}
       <div className="pt-2">
-      <div className="ml-4 flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-3">
+      {/* 小項目は、中項目の入力欄の始まり（トグル 2.75rem＋間 0.5rem＋番号 2rem＋間 0.5rem＝5.75rem）にそろえて字下げし、
+          その内側から番号と入力欄を始める。中項目と横に並んで見えないよう、必ず中項目の文字より右から始める */}
+      <div className="ml-[5.75rem] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-3">
             {section.subs.map((sub, j) => (
               <SubRow
                 key={sub.id}
