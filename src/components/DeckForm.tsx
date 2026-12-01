@@ -24,7 +24,7 @@ import { OutlineEditor, type SectionInput, type TextInput } from "@/components/O
 
 // 列の中の選ぶボタン（クライアント・授業・回）。選んでいるものは塗りつぶす
 const rowClass = (active: boolean) =>
-  `flex min-h-11 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm transition-transform active:scale-[0.98] ${
+  `flex min-h-11 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-[15px] font-medium transition-transform active:scale-[0.98] ${
     active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]" : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]"
   }`;
 
@@ -383,7 +383,7 @@ export function DeckForm({
     // 列の幅は中身（いちばん長い名前）に合わせる。空のときの案内文は幅に数えず（contain）、最低 8rem は取る
     <div className={`flex min-w-0 flex-col md:min-w-32 ${step > 0 ? "border-t border-[var(--border)] md:border-t-0 md:border-l" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
       {/* 見出しの高さは固定する。「ここを選ぶ」の札が出る列だけ高くなると、その列のボタンが上下にずれるため */}
-      <div className={`flex h-10 items-center gap-2 border-b border-[var(--border)] px-3 text-xs font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
+      <div className={`flex h-10 items-center gap-2 border-b border-[var(--border)] px-3 text-sm font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
         {label}
         {pickerStep === step && <span className={`${badgeClass} bg-[var(--accent)]/15 text-[var(--accent)]`}>ここを選ぶ</span>}
       </div>
@@ -407,7 +407,7 @@ export function DeckForm({
           setReached((r) => Math.max(r, n));
         }}
         aria-expanded={!closed[n]}
-        className={`-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-base font-bold text-[var(--accent)] transition-[color,background-color,opacity] duration-200 hover:bg-[var(--accent)]/10 active:bg-[var(--accent)]/15 ${n > reached ? "opacity-50" : "opacity-100"}`}
+        className={`-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-lg font-bold text-[var(--accent)] transition-[color,background-color,opacity] duration-200 hover:bg-[var(--accent)]/10 active:bg-[var(--accent)]/15 ${n > reached ? "opacity-50" : "opacity-100"}`}
       >
         {/* 入力を終えた枠は番号をチェックの印にする */}
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full num-center tabular-nums bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? <Check size={16} strokeWidth={2.5} aria-hidden /> : n + 1}</span>
@@ -464,10 +464,10 @@ export function DeckForm({
       {card(0, <>
       {clients.length > 0 && (
         // 授業の第何回として作るか。クライアント → 授業 → 回を左から右の列で選ぶ（選ばなくても作れる）
-        <div className="flex flex-col gap-3 text-sm">
+        <div className="flex flex-col gap-3 text-[15px]">
           {/* 選んだ内容をパスで見せる */}
           <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--background)] px-3 py-2">
-            <span className="mr-2 text-xs text-[var(--muted)]">選択中</span>
+            <span className="mr-2 text-sm font-bold text-[var(--muted)]">選択中</span>
             {pathParts.length === 0 && <span className="text-[var(--muted)]">まだ選んでいません（選ばなくても作れます）</span>}
             {pathParts.map((part, i) => (
               <span key={i} className="flex items-center gap-1">
