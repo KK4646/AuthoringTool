@@ -1,23 +1,22 @@
 import { createClient } from "@/lib/supabase/server";
-import { jstDateString, jstTimeString } from "@/lib/date";
+import { createdDateLabel } from "@/lib/slides/dateLabel";
 import { parseFreeSlides, type FreeSlide } from "@/lib/slides/elements";
 import { parseSections, parseSources, type Deck } from "@/lib/slides/types";
 
 // 履歴・編集タブの一覧の1行分
-export type DeckSummary = { id: string; title: string; sectionCount: number; createdLabel: string };
+export type DeckSummary = { id: string; title: string; createdLabel: string };
 
 // 本人のスライド案の一覧（新しい順）
 export async function listDeckSummaries(): Promise<DeckSummary[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("decks")
-    .select("id, title, sections, created_at")
+    .select("id, title, created_at")
     .order("created_at", { ascending: false });
   return (data ?? []).map((d) => ({
     id: d.id,
     title: d.title,
-    sectionCount: parseSections(d.sections).length,
-    createdLabel: `${jstDateString(d.created_at)} ${jstTimeString(d.created_at)}`,
+    createdLabel: createdDateLabel(d.created_at),
   }));
 }
 

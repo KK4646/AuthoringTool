@@ -107,15 +107,16 @@ export function DeckList({
         </div>
       )}
 
-      {/* 履歴は表で見せる（ユーザーの指示、2026-11-05）。横スクロールを出さないよう、タイトルは折り返し、スマホでは中項目の列を隠す */}
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+      {/* 履歴は表で見せる（ユーザーの指示、2026-11-05）。横スクロールを出さないよう、タイトルは折り返す。中項目の数は出さない（2026-12-01） */}
+      {/* 表の幅は 48rem までにする。全幅だとタイトルの列だけが広がり、タイトルと作成日の間が空きすぎるため */}
+      <div className="max-w-3xl rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         <table className="w-full table-fixed border-collapse text-base">
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-sm text-[var(--muted)] [&>th]:sticky [&>th]:top-0 [&>th]:z-[1] [&>th]:bg-[var(--surface)]">
               {editing && <th className="w-14 px-2 py-3 font-medium"><span className="sr-only">選ぶ</span></th>}
               <th className="px-3 py-3 font-medium">タイトル</th>
-              <th className="w-28 px-3 py-3 font-medium">作成日</th>
-              <th className="hidden w-20 px-3 py-3 text-right font-medium md:table-cell">中項目</th>
+              {/* 作成日は「12月1日」か「2025年12月1日」なので、年つきでも入る幅にする */}
+              <th className="w-40 px-3 py-3 font-medium">作成日</th>
               <th className="w-24 px-3 py-3 font-medium md:w-48">操作</th>
             </tr>
           </thead>
@@ -140,9 +141,9 @@ export function DeckList({
                     </button>
                   </td>
                 )}
-                <td className="break-words px-3 py-3 font-medium">{d.title}</td>
-                <td className="px-3 py-3 text-sm text-[var(--muted)]">{d.createdLabel}</td>
-                <td className="hidden px-3 py-3 text-right md:table-cell">{d.sectionCount}件</td>
+                {/* タイトルは大きく太く、作成日もはっきり読める大きさにする（タイトルと作成日の間が空いて見えないように） */}
+                <td className="break-words px-3 py-3.5 text-lg font-bold">{d.title}</td>
+                <td className="px-3 py-3.5 text-base font-medium tabular-nums text-[var(--muted)]">{d.createdLabel}</td>
                 <td className="px-3 py-3">
                   <div className="flex flex-wrap gap-2">
                     {/* 文字を押して開く形にはしない（画面移動はボタンで行う。2026-10-22 ユーザーの指示） */}
