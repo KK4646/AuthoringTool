@@ -31,7 +31,9 @@ export function OutlineEditor({
     setSections((list) => list.map((s) => (s.id === id ? patch(s) : s)));
 
   return (
-    <div className="flex flex-col gap-3">
+    // 構成全体の幅を PC で 40rem までにする。カードの色が入力欄の右の空白まで伸びないよう、
+    // 入力欄を半分に絞るのをやめ、カードそのものを狭くした（ユーザーの指摘、2026-12-01）
+    <div className="flex flex-col gap-3 md:max-w-[40rem]">
           <div className="flex flex-col gap-3">
             {sections.map((s, i) => (
               <SectionCard
@@ -97,8 +99,8 @@ function SectionCard({
         <span className="w-8 shrink-0 text-center text-lg font-bold tabular-nums tracking-tight text-[var(--accent)]">
           {String(index + 1).padStart(2, "0")}
         </span>
-        {/* 中項目の入力欄は PC で半分の幅にする（横に長すぎたため。ユーザーの指示、2026-12-01） */}
-        <div className="min-w-0 flex-1 md:max-w-[50%]">
+        {/* 中項目の入力欄はカードの幅いっぱい（カードは構成全体の幅 40rem で止める） */}
+        <div className="min-w-0 flex-1">
           <input className={`${inputClass} font-medium`} value={section.text} onChange={(e) => onText(e.target.value)} placeholder="中項目を入力" />
         </div>
         <button type="button" onClick={onRemove} disabled={!removable} aria-label={`中項目${index + 1}を取り除く`} className={iconButton}>
@@ -149,8 +151,8 @@ function SubRow({ sub, label, onText, onRemove }: { sub: TextInput; label: strin
     <div className="animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-lg duration-200">
       {/* 小項目の番号は中項目（text-lg・太字・テーマカラー）より一段控えめに、本文と同じ大きさの太字にする */}
       <span className="w-9 shrink-0 text-sm font-bold tabular-nums text-[var(--accent)]/80">{label}</span>
-      {/* 小項目の入力欄も PC で今の半分くらいの幅にする（ユーザーの指示、2026-12-01） */}
-      <div className="min-w-0 flex-1 md:max-w-[50%]">
+      {/* 小項目の入力欄もカードの幅いっぱい */}
+      <div className="min-w-0 flex-1">
         <input className={inputClass} value={sub.text} onChange={(e) => onText(e.target.value)} placeholder="小項目を入力" />
       </div>
       <button type="button" onClick={onRemove} aria-label={`小項目${label}を取り除く`} className={`${iconButton} h-7 w-7`}>
