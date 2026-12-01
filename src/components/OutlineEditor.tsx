@@ -147,7 +147,8 @@ function SectionCard({
 function SubRow({ sub, label, onText, onRemove }: { sub: TextInput; label: string; onText: (text: string) => void; onRemove: () => void }) {
   return (
     <div className="animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-lg duration-200">
-      <span className="w-8 shrink-0 text-xs tabular-nums text-[var(--muted)]">{label}</span>
+      {/* 小項目の番号は中項目（text-lg・太字・テーマカラー）より一段控えめに、本文と同じ大きさの太字にする */}
+      <span className="w-9 shrink-0 text-sm font-bold tabular-nums text-[var(--accent)]/80">{label}</span>
       {/* 小項目の入力欄も PC で今の半分くらいの幅にする（ユーザーの指示、2026-12-01） */}
       <div className="min-w-0 flex-1 md:max-w-[50%]">
         <input className={inputClass} value={sub.text} onChange={(e) => onText(e.target.value)} placeholder="小項目を入力" />
