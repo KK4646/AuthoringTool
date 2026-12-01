@@ -84,16 +84,15 @@ function SectionCard({
     // 中項目のカードは薄いテーマカラーの背景にし、白い「構成」の枠から浮き出るようにする（くっきり見せる。ユーザーの指示）
     <div className="animate-in fade-in slide-in-from-top-1 flex flex-col rounded-xl border border-[var(--accent)]/20 bg-[var(--accent)]/[0.06] p-3 duration-200">
       <div className="flex items-center gap-2">
-        {/* 小項目の欄を開閉するトグル。中項目の左に置く（ユーザーの指示）。小項目の数も出す */}
+        {/* 小項目の欄を開閉するトグル。中項目の左に置く（ユーザーの指示）。矢印だけで、小項目の数は出さない */}
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-label={`中項目${index + 1}の小項目を${open ? "閉じる" : "開く"}`}
-          className={`${iconButton} w-11 gap-0.5 text-xs tabular-nums`}
+          className={iconButton}
         >
           <ChevronDown size={16} aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "" : "-rotate-90"}`} />
-          {section.subs.length}
         </button>
         {/* 中項目の番号は丸で囲まず、2桁の大きめの数字にする（丸数字が続くと質素に見えるため。ユーザーの指摘、2026-12-01） */}
         <span className="w-8 shrink-0 text-center text-lg font-bold tabular-nums tracking-tight text-[var(--accent)]">
@@ -119,9 +118,9 @@ function SectionCard({
       >
       {/* 閉じたときに隙間が残らないよう、中項目の行との間は内側の余白（pt-2）で取る */}
       <div className="pt-2">
-      {/* 小項目は、中項目の入力欄の始まり（トグル 2.75rem＋間 0.5rem＋番号 2rem＋間 0.5rem＝5.75rem）にそろえて字下げし、
+      {/* 小項目は、中項目の入力欄の始まり（トグル 2rem＋間 0.5rem＋番号 2rem＋間 0.5rem＝5rem）にそろえて字下げし、
           その内側から番号と入力欄を始める。中項目と横に並んで見えないよう、必ず中項目の文字より右から始める */}
-      <div className="ml-[5.75rem] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-3">
+      <div className="ml-[5rem] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-3">
             {section.subs.map((sub, j) => (
               <SubRow
                 key={sub.id}
