@@ -382,7 +382,8 @@ export function DeckForm({
   const pickerColumn = (step: number, label: string, children: React.ReactNode, scroll = false) => (
     // 列の幅は中身（いちばん長い名前）に合わせる。空のときの案内文は幅に数えず（contain）、最低 8rem は取る
     <div className={`flex min-w-0 flex-col md:min-w-32 ${step > 0 ? "border-t border-[var(--border)] md:border-t-0 md:border-l" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
-      <div className={`flex items-center gap-2 border-b border-[var(--border)] px-3 py-2 text-xs font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
+      {/* 見出しの高さは固定する。「ここを選ぶ」の札が出る列だけ高くなると、その列のボタンが上下にずれるため */}
+      <div className={`flex h-10 items-center gap-2 border-b border-[var(--border)] px-3 text-xs font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
         {label}
         {pickerStep === step && <span className={`${badgeClass} bg-[var(--accent)]/15 text-[var(--accent)]`}>ここを選ぶ</span>}
       </div>

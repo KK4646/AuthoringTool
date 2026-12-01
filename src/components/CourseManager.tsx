@@ -116,12 +116,11 @@ export function ClientList({ clients }: { clients: Client[] }) {
         <PageHeader
           title="クライアント"
           actions={
-            <button type="button" className={primaryButton} onClick={() => setAdding(true)}>
+            <button type="button" className={primaryButton} disabled={adding} onClick={() => setAdding(true)}>
               ＋ クライアントを追加
             </button>
           }
         />
-        {adding && <ClientEditor onClose={() => setAdding(false)} />}
       </div>
       <div ref={tableRef} className="relative">
         <SelectionBar
@@ -143,7 +142,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
             </tr>
           </thead>
           <tbody>
-            {clients.length === 0 && (
+            {clients.length === 0 && !adding && (
               <tr>
                 <td colSpan={5}>
                   <EmptyState
@@ -178,6 +177,8 @@ export function ClientList({ clients }: { clients: Client[] }) {
                 <td aria-hidden />
               </tr>
             ))}
+            {/* 「＋ クライアントを追加」を押すと、別の入力画面を出さず、表の一番下に1行足してその場で名前を打つ */}
+            {adding && <NewClientRow onDone={() => setAdding(false)} />}
           </tbody>
         </table>
       </div>
@@ -592,6 +593,35 @@ function NewCourseRow({ clientId, onDone }: { clientId: string; onDone: () => vo
         <InlineEditable value="" startEditing onSave={save} onEnd={onDone} label="新しい授業の名前" placeholder="授業名" />
       </td>
       <td colSpan={4} />
+    </tr>
+  );
+}
+
+/**
+ * クライアントを足すときの、表の一番下の新しい行（授業を足すときの NewCourseRow と同じ形）。
+ * Enter かほかの所を押すと追加、Esc で取り消し。何も入れなければ何も足さずに閉じる
+ */
+function NewClientRow({ onDone }: { onDone: () => void }) {
+  const [, startTransition] = useTransition();
+
+  function save(next: string) {
+    return new Promise<boolean>((resolve) =>
+      startTransition(async () => {
+        const res = await saveClientAction(next);
+        if (res.error) toast.error(res.error);
+        onDone();
+        resolve(!res.error);
+      }),
+    );
+  }
+
+  return (
+    <tr className="border-t border-[var(--border)]">
+      <td />
+      <td className={`${td} font-bold`}>
+        <InlineEditable value="" startEditing onSave={save} onEnd={onDone} label="新しいクライアントの名前" placeholder="クライアント名" maxChars={MAX_NAME} />
+      </td>
+      <td colSpan={3} />
     </tr>
   );
 }
