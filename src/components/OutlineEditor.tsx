@@ -147,8 +147,9 @@ function SectionCard({
           <ChevronDown size={16} aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "" : "-rotate-90"}`} />
           {section.subs.length}
         </button>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full num-center tabular-nums bg-[var(--accent)] text-xs font-bold text-[var(--accent-foreground)]">
-          {index + 1}
+        {/* 中項目の番号は丸で囲まず、2桁の大きめの数字にする（丸数字が続くと質素に見えるため。ユーザーの指摘、2026-12-01） */}
+        <span className="w-8 shrink-0 text-center text-lg font-bold tabular-nums tracking-tight text-[var(--accent)]">
+          {String(index + 1).padStart(2, "0")}
         </span>
         {/* 中項目の入力欄は PC で半分の幅にする（横に長すぎたため。ユーザーの指示、2026-12-01） */}
         <div className="min-w-0 flex-1 md:max-w-[50%]">

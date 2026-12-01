@@ -629,18 +629,22 @@ export function DeckForm({
 
       {card(3, <>
       <div className="flex flex-col gap-4 text-sm">
-        {/* 上の1行に、テンプレートから選ぶ・テンプレートに保存・AI の提案をまとめる */}
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--accent)]/5 p-2">
-          {templates.length > 0 && (
-            <div className="w-full sm:w-56">
-              <OriginalDropdown
-                value={templateId}
-                onChange={applyTemplate}
-                options={templates.map((t) => ({ value: t.id, label: t.name }))}
-                placeholder="テンプレートから選ぶ"
-              />
-            </div>
-          )}
+        {/* テンプレートから選ぶ欄は、構成を埋める入口なので上に置く */}
+        {templates.length > 0 && (
+          <div className="w-full sm:w-56">
+            <OriginalDropdown
+              value={templateId}
+              onChange={applyTemplate}
+              options={templates.map((t) => ({ value: t.id, label: t.name }))}
+              placeholder="テンプレートから選ぶ"
+            />
+          </div>
+        )}
+
+        <OutlineEditor sections={sectionInputs} setSections={setSectionInputs} nextId={nextId} />
+
+        {/* テンプレートに保存・AI の提案は、構成を入れ終えてから使うので下に置く（ユーザーの指示、2026-12-01） */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => (saving ? setSaving(false) : openSaveTemplate())}
@@ -654,7 +658,7 @@ export function DeckForm({
             type="button"
             onClick={handlePropose}
             disabled={proposing || loading}
-            className="flex items-center gap-1.5 rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--accent)] transition-[transform,background-color] duration-150 hover:bg-[var(--accent)]/8 active:scale-95 disabled:opacity-50 sm:ml-auto"
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--accent)] transition-[transform,background-color] duration-150 hover:bg-[var(--accent)]/8 active:scale-95 disabled:opacity-50"
           >
             {proposing ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
             {proposing ? "提案を考えています…" : "AI に構成を提案してもらう"}
@@ -700,7 +704,6 @@ export function DeckForm({
         {proposalError && <p className="text-sm text-red-600">{proposalError}</p>}
         {proposal && <ProposalDiff proposal={proposal} current={sections} onAdopt={adoptProposal} onDismiss={() => setProposal(null)} />}
 
-        <OutlineEditor sections={sectionInputs} setSections={setSectionInputs} nextId={nextId} />
       </div>
 
       {confirmingOverwrite && (
