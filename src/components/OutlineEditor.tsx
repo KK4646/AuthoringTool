@@ -136,6 +136,17 @@ function SectionCard({
         >
           <GripVertical size={18} aria-hidden />
         </button>
+        {/* 小項目の欄を開閉するトグル。中項目の左に置く（ユーザーの指示）。小項目の数も出す */}
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={`中項目${index + 1}の小項目を${open ? "閉じる" : "開く"}`}
+          className={`${iconButton} w-auto gap-0.5 px-1.5 text-xs tabular-nums`}
+        >
+          <ChevronDown size={16} aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "" : "-rotate-90"}`} />
+          {section.subs.length}
+        </button>
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full num-center tabular-nums bg-[var(--accent)] text-xs font-bold text-[var(--accent-foreground)]">
           {index + 1}
         </span>
@@ -143,17 +154,6 @@ function SectionCard({
         <div className="min-w-0 flex-1 md:max-w-[50%]">
           <input className={`${inputClass} font-medium`} value={section.text} onChange={(e) => onText(e.target.value)} placeholder="中項目を入力" />
         </div>
-        {/* 小項目の欄を開閉するトグル。閉じているときは小項目の数を出す */}
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-label={`中項目${index + 1}の小項目を${open ? "閉じる" : "開く"}`}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-md border border-[var(--border)] px-2 text-xs text-[var(--muted)] transition-[transform,background-color,border-color,color] duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-95"
-        >
-          小項目 {section.subs.length}
-          <ChevronDown size={16} aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "" : "-rotate-90"}`} />
-        </button>
         <button type="button" onClick={onRemove} disabled={!removable} aria-label={`中項目${index + 1}を取り除く`} className={iconButton}>
           <X size={18} aria-hidden />
         </button>
