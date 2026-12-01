@@ -2,7 +2,7 @@
 
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { motion } from "motion/react";
-import { ChevronDown, Plus, X } from "lucide-react";
+import { Plus, Triangle, X } from "lucide-react";
 
 export type TextInput = { id: number; text: string };
 // 中項目1つ分の入力欄。subs は小項目（任意）
@@ -90,9 +90,10 @@ function SectionCard({
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-label={`中項目${index + 1}の小項目を${open ? "閉じる" : "開く"}`}
-          className={iconButton}
+          // カーソルを乗せても四角の枠や背景は出さず、三角の色だけ変える。番号に近づけるため右の間を詰める（-mr-1.5）
+          className="-mr-1.5 flex h-8 w-5 shrink-0 items-center justify-center text-[var(--muted)] transition-[transform,color] duration-150 hover:text-[var(--accent)] active:scale-90"
         >
-          <ChevronDown size={16} aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "" : "-rotate-90"}`} />
+          <Triangle size={10} fill="currentColor" aria-hidden className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "rotate-180" : "rotate-90"}`} />
         </button>
         {/* 中項目の番号は丸で囲まず、2桁の大きめの数字にする（丸数字が続くと質素に見えるため。ユーザーの指摘、2026-12-01） */}
         <span className="w-8 shrink-0 text-center text-lg font-bold tabular-nums tracking-tight text-[var(--accent)]">
@@ -118,9 +119,9 @@ function SectionCard({
       >
       {/* 閉じたときに隙間が残らないよう、中項目の行との間は内側の余白（pt-2）で取る */}
       <div className="pt-2">
-      {/* 小項目は、中項目の入力欄の始まり（トグル 2rem＋間 0.5rem＋番号 2rem＋間 0.5rem＝5rem）にそろえて字下げし、
+      {/* 小項目は、中項目の入力欄の始まり（トグル 1.25rem＋間 0.125rem＋番号 2rem＋間 0.5rem＝3.875rem）にそろえて字下げし、
           その内側から番号と入力欄を始める。中項目と横に並んで見えないよう、必ず中項目の文字より右から始める */}
-      <div className="ml-[5rem] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-3">
+      <div className="ml-[3.875rem] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-3">
             {section.subs.map((sub, j) => (
               <SubRow
                 key={sub.id}
