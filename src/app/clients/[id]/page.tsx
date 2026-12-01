@@ -21,7 +21,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         className="inline-flex w-fit items-center gap-1 text-sm text-[var(--accent)] underline-offset-4 hover:underline"
       >
         <ArrowLeft size={16} aria-hidden />
-        クライアント一覧
+        学校一覧
       </Link>
       <CourseManager clients={[client]} single />
     </main>

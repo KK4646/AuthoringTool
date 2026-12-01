@@ -63,7 +63,7 @@ export function CourseManager({ clients, title = "", single = false }: { clients
           title={title}
           actions={
             <button type="button" className={primaryButton} onClick={() => setPanel({ kind: "client" })}>
-              ＋ クライアントを追加
+              ＋ 学校を追加
             </button>
           }
         />
@@ -73,8 +73,8 @@ export function CourseManager({ clients, title = "", single = false }: { clients
 
       {!single && clients.length === 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold text-[var(--muted)]">クライアント</h2>
-          <CourseTable courses={[]} empty="クライアントはありません" addClient={() => setPanel({ kind: "client" })} />
+          <h2 className="text-lg font-bold text-[var(--muted)]">学校</h2>
+          <CourseTable courses={[]} empty="学校はありません" addClient={() => setPanel({ kind: "client" })} />
         </section>
       )}
       {clients.map((s) => (
@@ -114,10 +114,10 @@ export function ClientList({ clients }: { clients: Client[] }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <PageHeader
-          title="クライアント"
+          title="学校"
           actions={
             <button type="button" className={primaryButton} disabled={adding} onClick={() => setAdding(true)}>
-              ＋ クライアントを追加
+              ＋ 学校を追加
             </button>
           }
         />
@@ -125,7 +125,7 @@ export function ClientList({ clients }: { clients: Client[] }) {
       <div ref={tableRef} className="relative">
         <SelectionBar
           count={selection.count}
-          what="クライアント（とその授業）"
+          what="学校（とその授業）"
           onDelete={() => deleteAll(selection.ids(), deleteClientAction, selection.clear)}
         />
         <table className={`w-full border-collapse ${tableBox}`}>
@@ -133,9 +133,9 @@ export function ClientList({ clients }: { clients: Client[] }) {
             <tr className="border-b border-[var(--border)]">
               {/* 名前の列は20文字が入る幅に固定し、余った幅は右端の空きの列に回す（名前と数の間を空けすぎない） */}
               <th className="w-12 px-4">
-                <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={clients.length === 0} aria-label="クライアントをすべて選ぶ" />
+                <Checkbox checked={selection.allState} onCheckedChange={selection.toggleAll} disabled={clients.length === 0} aria-label="学校をすべて選ぶ" />
               </th>
-              <th className={`${th} w-96`}>クライアント名</th>
+              <th className={`${th} w-96`}>学校名</th>
               <th className={`${th} w-28`}>授業</th>
               <th className={`${th} w-32`}>作った資料</th>
               <th aria-hidden className={th} />
@@ -147,9 +147,9 @@ export function ClientList({ clients }: { clients: Client[] }) {
                 <td colSpan={5}>
                   <EmptyState
                     icon={<ClientIcon active size={28} />}
-                    title="クライアントはありません"
-                    description="請け負っている学校や会社をクライアントとして足し、その中に授業を足します。"
-                    action={{ label: "＋ クライアントを追加", onClick: () => setAdding(true) }}
+                    title="学校はありません"
+                    description="請け負っている学校を足し、その中に授業を足します。"
+                    action={{ label: "＋ 学校を追加", onClick: () => setAdding(true) }}
                   />
                 </td>
               </tr>
@@ -194,7 +194,7 @@ function ClientNameCell({ client }: { client: Client }) {
       maxChars={MAX_NAME}
       href={`/clients/${client.id}`}
       value={client.name}
-      label="クライアント名"
+      label="学校名"
       onSave={(next) =>
         new Promise<boolean>((resolve) =>
           startTransition(async () => {
@@ -328,8 +328,8 @@ function CourseTable({
                 <EmptyState
                   icon={<ClientIcon active size={28} />}
                   title={empty}
-                  description={addClient ? "クライアントを足し、その中に授業を足します。" : "下の「＋ 授業を追加」で、請け負っている授業を足すと、回ごとにスライドを作れます。"}
-                  action={addClient ? { label: "＋ クライアントを追加", onClick: addClient } : undefined}
+                  description={addClient ? "学校を足し、その中に授業を足します。" : "下の「＋ 授業を追加」で、請け負っている授業を足すと、回ごとにスライドを作れます。"}
+                  action={addClient ? { label: "＋ 学校を追加", onClick: addClient } : undefined}
                 />
               </td>
             </tr>
@@ -364,7 +364,7 @@ function ClientHeading({ client, large = false }: { client: Client; large?: bool
 
   return (
     <h2 className={`mr-auto font-bold ${large ? "text-2xl tracking-tight" : "text-lg text-[var(--accent)]"}`}>
-      <InlineEditable value={client.name} onSave={save} label="クライアント名" maxChars={MAX_NAME} />
+      <InlineEditable value={client.name} onSave={save} label="学校名" maxChars={MAX_NAME} />
     </h2>
   );
 }
@@ -619,7 +619,7 @@ function NewClientRow({ onDone }: { onDone: () => void }) {
     <tr className="border-t border-[var(--border)]">
       <td />
       <td className={`${td} font-bold`}>
-        <InlineEditable value="" startEditing onSave={save} onEnd={onDone} label="新しいクライアントの名前" placeholder="クライアント名" maxChars={MAX_NAME} />
+        <InlineEditable value="" startEditing onSave={save} onEnd={onDone} label="新しい学校の名前" placeholder="学校名" maxChars={MAX_NAME} />
       </td>
       <td colSpan={3} />
     </tr>
@@ -654,9 +654,9 @@ function ClientEditor({ client, onClose }: { client?: Client; onClose: () => voi
 
   return (
     <section className="flex max-w-xl flex-col gap-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/5 p-5">
-      <h2 className="font-bold text-[var(--accent)]">{client ? "クライアントを編集" : "クライアントを追加"}</h2>
+      <h2 className="font-bold text-[var(--accent)]">{client ? "学校を編集" : "学校を追加"}</h2>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">クライアント名</span>
+        <span className="font-medium">学校名</span>
         <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} placeholder="例: 〇〇株式会社" autoFocus />
       </label>
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -675,7 +675,7 @@ function ClientEditor({ client, onClose }: { client?: Client; onClose: () => voi
       </div>
       {confirming && client && (
         <ConfirmDialog
-          message={`クライアント「${client.name}」と、その授業${client.courses.length}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
+          message={`学校「${client.name}」と、その授業${client.courses.length}件を削除しますか？作った資料は履歴に残ります。元に戻せません。`}
           onConfirm={remove}
           onCancel={() => setConfirming(false)}
         />

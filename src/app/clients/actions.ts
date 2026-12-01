@@ -11,8 +11,8 @@ import { listCoursesOf, trimPlans, MAX_NAME, SaveCourseSchema, type Course, type
 const ClientNameSchema = z
   .string()
   .trim()
-  .min(1, "クライアント名を入力してください")
-  .max(MAX_NAME, `クライアント名は${MAX_NAME}文字までにしてください`);
+  .min(1, "学校名を入力してください")
+  .max(MAX_NAME, `学校名は${MAX_NAME}文字までにしてください`);
 
 function done() {
   // 一覧・クライアントごとの画面に加えて、左のタブの子タブ（クライアント名）も描き直す
@@ -29,7 +29,7 @@ export async function saveClientAction(name: string, id?: string): Promise<{ err
   const { error } = id
     ? await supabase.from("clients").update({ name: parsed.data }).eq("id", id)
     : await supabase.from("clients").insert({ name: parsed.data });
-  if (error) return { error: error.code === "23505" ? "同じ名前のクライアントがあります。" : "クライアントの保存に失敗しました。" };
+  if (error) return { error: error.code === "23505" ? "同じ名前の学校があります。" : "学校の保存に失敗しました。" };
   done();
   return {};
 }
@@ -39,7 +39,7 @@ export async function deleteClientAction(id: string): Promise<{ error?: string }
   await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("clients").delete().eq("id", id);
-  if (error) return { error: "クライアントの削除に失敗しました。" };
+  if (error) return { error: "学校の削除に失敗しました。" };
   done();
   return {};
 }
@@ -66,7 +66,7 @@ export async function saveCourseAction(input: SaveCourse): Promise<{ error?: str
   const { error } = c.id
     ? await supabase.from("courses").update(row).eq("id", c.id)
     : await supabase.from("courses").insert(row);
-  if (error) return { error: error.code === "23505" ? "このクライアントに同じ名前の授業があります。" : "授業の保存に失敗しました。" };
+  if (error) return { error: error.code === "23505" ? "この学校に同じ名前の授業があります。" : "授業の保存に失敗しました。" };
   done();
   return {};
 }

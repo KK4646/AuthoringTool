@@ -478,7 +478,7 @@ export function DeckForm({
           {/* 4列（クライアント・授業・期・回）。PC は各列をいちばん長い名前の幅にそろえ、スマホでは列を上から下へ積む */}
           <div>
             <div className="grid grid-cols-1 rounded-lg border border-[var(--border)] md:w-fit md:max-w-full md:grid-cols-[repeat(4,max-content)]">
-              {pickerColumn(0, "クライアント", (
+              {pickerColumn(0, "学校名", (
                 clients.map((s) => (
                   <button key={s.id} type="button" onClick={() => selectClient(s.id)} className={rowClass(s.id === clientId)}>
                     <span className="truncate">{s.name}</span>
@@ -487,7 +487,7 @@ export function DeckForm({
                 ))
               ))}
               {pickerColumn(1, "授業", (
-                !clientId ? <p className="px-1 text-[var(--muted)] [contain:inline-size]">クライアントを選ぶと出ます</p>
+                !clientId ? <p className="px-1 text-[var(--muted)] [contain:inline-size]">学校を選ぶと出ます</p>
                 : coursesLoading ? (
                   // 読み込み中は、行の形をした薄い箱を出す（読み終えたときに位置がずれないよう、行と同じ高さ）
                   <div role="status" aria-label="授業を読み込み中" className="flex flex-col gap-1">
@@ -500,7 +500,7 @@ export function DeckForm({
                     loadCourses(clientId);
                   }} className={rowClass(false)}>読み込めませんでした。もう一度読む</button>
                 )
-                : courses!.length === 0 ? <p className="px-1 text-[var(--muted)] [contain:inline-size]">クライアントタブで授業を足してください</p>
+                : courses!.length === 0 ? <p className="px-1 text-[var(--muted)] [contain:inline-size]">学校タブで授業を足してください</p>
                 : courses!.map((c) => (
                   <button key={c.id} type="button" onClick={() => selectCourse(c)} className={rowClass(c.id === courseId)}>
                     <span className="truncate">{c.name}</span>
@@ -508,7 +508,7 @@ export function DeckForm({
                   </button>
                 ))
               ))}
-              {pickerColumn(2, "期", (
+              {pickerColumn(2, "学期", (
                 !course ? <p className="px-1 text-[var(--muted)] [contain:inline-size]">授業を選ぶと出ます</p>
                 : TERMS.map((t) => (
                   <button key={t.key} type="button" onClick={() => selectTerm(t.key)} className={rowClass(t.key === term)}>
@@ -517,9 +517,9 @@ export function DeckForm({
                   </button>
                 ))
               ))}
-              {pickerColumn(3, "回", (
+              {pickerColumn(3, "授業回", (
                 !course || !term ? <p className="px-1 text-[var(--muted)] [contain:inline-size]">前期・後期を選ぶと出ます</p>
-                : termSessions(course, term) === 0 ? <p className="px-1 text-[var(--muted)] [contain:inline-size]">クライアントタブで{termLabel(term)}の回数を入れてください</p>
+                : termSessions(course, term) === 0 ? <p className="px-1 text-[var(--muted)] [contain:inline-size]">学校タブで{termLabel(term)}の回数を入れてください</p>
                 : Array.from({ length: termSessions(course, term) }, (_, i) => i + 1).map((no) => (
                   <button key={no} type="button" onClick={() => chooseSession(no)} title={plans[no - 1]?.theme} className={rowClass(no === sessionNo)}>
                     {/* 回のタイトルを入れてあれば並べて出す。作成済みの回には印を付ける */}
@@ -537,7 +537,7 @@ export function DeckForm({
         </div>
       )}
       {clients.length === 0 && (
-        <p className="text-sm text-[var(--muted)]">クライアントタブでクライアントと授業を足すと、ここで選べます。選ばずに次へ進んでも作れます。</p>
+        <p className="text-sm text-[var(--muted)]">学校タブで学校と授業を足すと、ここで選べます。選ばずに次へ進んでも作れます。</p>
       )}
       </>, pathParts.join(" › "))}
 
@@ -548,7 +548,7 @@ export function DeckForm({
         <div className="flex flex-col gap-1 text-sm">
           <span className="font-medium">タイトル</span>
           <p className="text-base font-bold">{sessionTitle}</p>
-          <p className="text-[var(--muted)]">授業回のタイトルを使います。直すときはクライアント画面の「タイトルを入れる」から直してください。</p>
+          <p className="text-[var(--muted)]">授業回のタイトルを使います。直すときは学校画面の「タイトルを入れる」から直してください。</p>
         </div>
       ) : (
         <label className="flex flex-col gap-1 text-sm md:w-3/10">
