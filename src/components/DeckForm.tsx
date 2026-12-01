@@ -395,7 +395,8 @@ export function DeckForm({
   const card = (n: number, children: React.ReactNode, summary?: string) => (
     <section
       key={n}
-      className={`flex flex-col rounded-xl bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] transition-opacity duration-300 md:p-6 ${n > reached ? "opacity-50" : "opacity-100"}`}
+      // まだ進んでいない枠も、枠の背景は薄くしない（枠ごと薄くすると背景色が消えたように見えるため）。薄くするのは中の文字だけ
+      className="flex flex-col rounded-xl bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] md:p-6"
     >
       {/* 見出しを押すと枠を畳む・開く（入力を終えた枠を閉じて縦の長さを減らすため） */}
       <button
@@ -406,7 +407,7 @@ export function DeckForm({
           setReached((r) => Math.max(r, n));
         }}
         aria-expanded={!closed[n]}
-        className="-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-base font-bold text-[var(--accent)] transition-colors duration-200 hover:bg-[var(--accent)]/10 active:bg-[var(--accent)]/15"
+        className={`-m-2 flex items-center gap-3 rounded-lg p-2 text-left text-base font-bold text-[var(--accent)] transition-[color,background-color,opacity] duration-200 hover:bg-[var(--accent)]/10 active:bg-[var(--accent)]/15 ${n > reached ? "opacity-50" : "opacity-100"}`}
       >
         {/* 入力を終えた枠は番号をチェックの印にする */}
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full num-center tabular-nums bg-[var(--accent)] text-sm text-[var(--accent-foreground)]">{done[n] ? <Check size={16} strokeWidth={2.5} aria-hidden /> : n + 1}</span>
