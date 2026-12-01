@@ -33,7 +33,7 @@ export function OutlineEditor({
   return (
     // 構成全体の幅を PC で 40rem までにする。カードの色が入力欄の右の空白まで伸びないよう、
     // 入力欄を半分に絞るのをやめ、カードそのものを狭くした（ユーザーの指摘、2026-12-01）
-    <div className="flex flex-col gap-3 md:max-w-[40rem]">
+    <div className="@container flex flex-col gap-3 md:max-w-[40rem]">
           <div className="flex flex-col gap-3">
             {sections.map((s, i) => (
               <SectionCard
@@ -119,9 +119,10 @@ function SectionCard({
       >
       {/* 閉じたときに隙間が残らないよう、中項目の行との間は内側の余白（pt-2）で取る */}
       <div className="pt-2">
-      {/* 左の線は、中項目の番号の真下から伸ばす（トグル 1.25rem＋間 0.125rem＋番号の半分 1.125rem＝2.5rem）。
+      {/* 枠が狭い（24rem 未満）ときは字下げを小さくして、小項目の入力欄がつぶれないようにする。
+          左の線は、中項目の番号の真下から伸ばす（トグル 1.25rem＋間 0.125rem＋番号の半分 1.125rem＝2.5rem）。
           小項目の番号と入力欄は線の内側から、中項目の文字より右（4.5rem あたり）から始める */}
-      <div className="ml-[calc(2.5rem-1px)] flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-[2rem]">
+      <div className="ml-2 flex flex-col gap-2 border-l-2 border-[var(--accent)]/25 pl-2 @min-[24rem]:ml-[calc(2.5rem-1px)] @min-[24rem]:pl-[2rem]">
             {section.subs.map((sub, j) => (
               <SubRow
                 key={sub.id}

@@ -381,7 +381,7 @@ export function DeckForm({
   // 列。今選んでいる列は見出しを色付きにして「選択中」と出す
   const pickerColumn = (step: number, label: string, children: React.ReactNode, scroll = false) => (
     // 列の幅は中身（いちばん長い名前）に合わせる。空のときの案内文は幅に数えず（contain）、最低 8rem は取る
-    <div className={`flex min-w-0 flex-col md:min-w-32 ${step > 0 ? "border-t border-[var(--border)] md:border-t-0 md:border-l" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
+    <div className={`flex min-w-0 flex-col @min-[52rem]:min-w-32 ${step > 0 ? "border-t border-[var(--border)] @min-[52rem]:border-t-0 @min-[52rem]:border-l" : ""} ${pickerStep === step ? "bg-[var(--accent)]/5" : ""}`}>
       {/* 見出しの高さは固定する。「ここを選ぶ」の札が出る列だけ高くなると、その列のボタンが上下にずれるため */}
       <div className={`flex h-11 items-center gap-2 border-b border-[var(--border)] px-3.5 text-base font-bold ${pickerStep === step ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
         {label}
@@ -476,9 +476,12 @@ export function DeckForm({
               </span>
             ))}
           </div>
-          {/* 4列（クライアント・授業・期・回）。PC は各列をいちばん長い名前の幅にそろえ、スマホでは列を上から下へ積む */}
-          <div>
-            <div className="grid grid-cols-1 rounded-lg border border-[var(--border)] md:w-fit md:max-w-full md:grid-cols-[repeat(4,max-content)]">
+          {/* 4列（学校名・授業・学期・授業回）。各列はいちばん長い名前の幅にそろえる */}
+          {/* 4列を横に並べるかは、画面の幅ではなくこの枠の幅で決める（@container）。左のタブがある分、
+              画面が広くても枠が狭いことがあり、文字を大きくしてから4列がはみ出していたため（ユーザーの指摘）。
+              枠が 52rem 以上なら横に並べ、足りなければ縦に積む。横に並べても入りきらないときは列が縮んで名前を省略する */}
+          <div className="@container">
+            <div className="grid grid-cols-1 rounded-lg border border-[var(--border)] @min-[52rem]:w-fit @min-[52rem]:max-w-full @min-[52rem]:grid-cols-[repeat(4,minmax(0,max-content))]">
               {pickerColumn(0, "学校名", (
                 clients.map((s) => (
                   <button key={s.id} type="button" onClick={() => selectClient(s.id)} className={rowClass(s.id === clientId)}>
