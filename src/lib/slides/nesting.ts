@@ -25,8 +25,14 @@ export function nestLines(items: { heading: string; details: string[] }[]): stri
   });
 }
 
-// 説明行の文字の大きさ（見出し行より2pt小さく）。pptx とプレビューで同じにする
-export const subFontSize = (size: number): number => Math.max(size - 2, 9);
+// 説明行の文字の大きさ（見出し行より4pt小さく。参考資料は見出し行28・説明行24、2026-12-09）。pptx とプレビューで同じにする
+export const subFontSize = (size: number): number => Math.max(size - 4, 9);
+
+// 見出し行は、画面と pptx に出すときだけ最後に「：」を付ける（保存する文字には付けない。参考資料に合わせる、2026-12-09）
+export const withColon = (line: string, nested: boolean): string => {
+  const text = lineText(line);
+  return nested && !isSub(line) && text && !/[：:]$/.test(text) ? `${text}：` : text;
+};
 
 // 行 i の下の空き（pt）。見出し行はすぐ下の説明行に寄せ、1組が終わるところで大きく空ける
 export function paragraphGap(lines: string[], i: number): number {

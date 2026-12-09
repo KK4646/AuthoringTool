@@ -1,7 +1,7 @@
 "use client";
 
 import { breaksOf, splitRunsAt } from "@/lib/slides/wrap";
-import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
+import { hasNesting, isSub, lineText, paragraphGap, subFontSize, withColon } from "@/lib/slides/nesting";
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import type { TextBox } from "@/lib/slides/layout";
@@ -289,8 +289,8 @@ export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
               }}
             >
               <Runs
-                text={lineText(line)}
-                breaks={editing || !item.bullet ? [] : breaksOf(lineText(line), item.box.w - 0.8 - (sub ? 0.4 : 0), sub ? subFontSize(item.box.fontSize) : item.box.fontSize)}
+                text={editing ? lineText(line) : withColon(line, nested)}
+                breaks={editing || !item.bullet ? [] : breaksOf(withColon(line, nested), item.box.w - 0.8 - (sub ? 0.4 : 0), sub ? subFontSize(item.box.fontSize) : item.box.fontSize)}
               />
             </div>
           );

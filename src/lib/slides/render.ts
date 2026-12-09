@@ -73,8 +73,8 @@ function nestedHeight(lines: string[], size: number, boxWidth: number): number {
 const NESTED_MIN_PT = 11;
 const NESTED_MAX_PT = 28;
 function fitNested(box: TextBox, lines: string[]): number {
-  // 余白があれば設定の大きさより大きくする（枠に収まる範囲で最大。上限は 28pt まで、設定の1.3倍まで）
-  let size = Math.max(box.fontSize, Math.min(NESTED_MAX_PT, Math.round(box.fontSize * 1.3)));
+  // 見出し行は 28pt から始め、枠に収まるまで小さくする（参考資料の最大 28・説明行 24。2026-12-09）
+  let size = Math.max(box.fontSize, NESTED_MAX_PT);
   while (size > NESTED_MIN_PT && nestedHeight(lines, size, box.w) > box.h) size--;
   return size;
 }
