@@ -206,3 +206,20 @@ describe("見出しの前の名前（テンプレート）", () => {
     expect(subs.every((s) => s.heading === "B1")).toBe(true);
   });
 });
+
+describe("コードのみの置き方", () => {
+  const limits = { maxBullets: 5, maxCodeBullets: 3, maxCodeLines: 10, maxCodeOnlyLines: 20 };
+  const raw = (layout: "code" | "code-only") => ({
+    layout, bullets: ["説明"], right: [], leftLabel: "", rightLabel: "", caption: "", bubbles: [],
+    code: Array.from({ length: 25 }, (_, i) => `x${i} = ${i}`).join("\n"),
+  });
+  it("コードのみは箇条書きを持たず、20行まで残す", () => {
+    const body = normalizeSlide(raw("code-only"), limits);
+    expect(body.layout).toBe("code-only");
+    expect(body.bullets).toEqual([]);
+    expect(body.code!.split("\n")).toHaveLength(20);
+  });
+  it("ふつうのコードは10行まで", () => {
+    expect(normalizeSlide(raw("code"), limits).code!.split("\n")).toHaveLength(10);
+  });
+});

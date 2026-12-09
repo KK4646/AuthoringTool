@@ -63,6 +63,7 @@ export type Layout = {
     maxBubbleSmallChars: number;
     maxCodeBullets: number;
     maxCodeLines: number;
+    maxCodeOnlyLines: number; // コードのみの置き方は行数を多く取れる（2026-12-09）
     maxCodeLineChars: number;
   };
   // 本文スライドの置き方ごとの背景と文字枠。枠がある項目だけ描く

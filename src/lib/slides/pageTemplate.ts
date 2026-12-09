@@ -20,7 +20,7 @@ export const DEFAULT_PAGE_TEMPLATE: PageRole[] = [
   },
   {
     key: "code",
-    focus: "テストプログラム全体のソースコード。layout は code にし、code に動くプログラムを書く。各行の意味はコード内のコメントで短く書く",
+    focus: "テストプログラム全体のソースコード。layout は code-only にし、bullets は空、code に動くプログラムを書く。各行の意味はコード内のコメントで短く書く",
   },
   {
     key: "explain",

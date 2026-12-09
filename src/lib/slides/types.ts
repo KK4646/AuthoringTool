@@ -18,6 +18,7 @@ export const SLIDE_LAYOUTS = [
   "content-with-caption",
   "bubbles",
   "code",
+  "code-only",
 ] as const;
 export type SlideLayout = (typeof SLIDE_LAYOUTS)[number];
 
@@ -31,6 +32,7 @@ export const SLIDE_LAYOUT_LABELS: Record<SlideLayout, string> = {
   "content-with-caption": "タイトル付きのコンテンツ",
   bubbles: "吹き出しコンテンツ",
   code: "コード",
+  "code-only": "コードのみ",
 };
 
 // 図解は 2026-11-28 に廃止した。図解の置き方で保存された古い履歴は、読むときに図を外し、

@@ -197,6 +197,7 @@ export const AI_LAYOUTS = [
   "content-with-caption",
   "bubbles",
   "code",
+  "code-only",
 ] as const;
 type AiLayout = (typeof AI_LAYOUTS)[number];
 
@@ -220,6 +221,7 @@ type SlideLimits = {
   maxBullets: number;
   maxCodeBullets: number;
   maxCodeLines: number;
+  maxCodeOnlyLines?: number; // コードのみの置き方の行数の上限（無ければ maxCodeLines）
   maxHeadings?: number; // 無ければ maxBullets
   maxDetails?: number; // 無ければ説明行は付けない
 };
@@ -266,7 +268,7 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
     .join("\n")
     .replace(/^\n+|\n+$/g, "")
     .split("\n")
-    .slice(0, limits.maxCodeLines)
+    .slice(0, raw.layout === "code-only" ? (limits.maxCodeOnlyLines ?? limits.maxCodeLines) : limits.maxCodeLines)
     .join("\n");
 
   switch (raw.layout) {
@@ -287,6 +289,9 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
       break;
     case "code":
       if (code) return { layout: "code", bullets: bullets.slice(0, limits.maxCodeBullets), code };
+      break;
+    case "code-only":
+      if (code) return { layout: "code-only", bullets: [], code };
       break;
   }
   // 「1つのコンテンツ」は見出し行と、その下の説明行（入れ子）にする。説明行が無ければ今までどおり平らな箇条書き
@@ -374,6 +379,8 @@ skip は、話題に「書くことが無ければ skip を true にする」と
   bubbles に[大きい吹き出し（全角${limits.maxBubbleLargeChars}文字以内）, 小さい吹き出し（全角${limits.maxBubbleSmallChars}文字以内）]の2つ
 - code: コード例を見せるスライド。bullets に${limits.maxCodeBullets}項目以内の短い説明（1項目全角${limits.maxCharsPerBullet}文字以内）、
   code にコード（${limits.maxCodeLines}行以内・1行半角${limits.maxCodeLineChars}文字以内。改行と字下げはそのまま。説明は // などのコメントで短く）
+- code-only: コードだけを大きく見せるスライド。bullets は []、code にコード（${limits.maxCodeOnlyLines}行以内・1行半角${limits.maxCodeLineChars}文字以内。
+  改行と字下げはそのまま。各行の意味は // などのコメントで短く）。話題に「テストプログラム全体のソースコード」とあるときはこの置き方にする
 - 選んだ置き方で使わない項目は空（"" や []）にする。details は content のときだけ使い、それ以外は []
 
 書き方
