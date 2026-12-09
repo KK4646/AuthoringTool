@@ -2,6 +2,7 @@ import type { ContentLayout, Layout, TextBox } from "@/lib/slides/layout";
 import { splitRuns } from "@/lib/slides/emphasis";
 import { rowsOf } from "@/lib/slides/wrap";
 import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
+import { headingWithLabel } from "@/lib/slides/pageTemplate";
 import { allSources, type Deck, type Source, type Subsection } from "@/lib/slides/types";
 
 // 本文スライドの文字枠のキー（config/layout.json の layouts.<置き方> のキーと同じ）
@@ -278,7 +279,11 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
 
   const contentSlide = (content: Subsection, source: RenderedSlide["source"]): RenderedSlide => {
     const c = layout.layouts[content.layout ?? "content"];
-    return { background: c.background, backgroundColor: c.backgroundColor, items: contentSlideItems(c, content), source };
+    // 見出しには、何を説明する枚かの名前を前に付ける。編集画面は contentSlideItems を直接使うので、保存される見出しには混ざらない
+    const items = contentSlideItems(c, content).map((it) =>
+      it.key === "heading" && it.kind === "text" ? { ...it, text: headingWithLabel(it.text, content.label) } : it,
+    );
+    return { background: c.background, backgroundColor: c.backgroundColor, items: fitItems(items), source };
   };
   deck.sections.forEach((section, i) => {
     const subsections = section.subsections ?? [];
@@ -286,7 +291,14 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
       slides.push(contentSlide(section, { i }));
       return;
     }
-    // 中項目の見出しだけの区切りのスライドは出さない（ユーザーの指示、2026-11-28）。小項目のスライドをそのまま並べる
+    // 中項目の見出しだけの区切りのスライドを、小項目のスライドの前に1枚入れる
+    // （2026-11-28 に一度外したが、2026-12-09 のユーザーの指示で復活）
+    const d = layout.divider;
+    slides.push({
+      background: d.background,
+      backgroundColor: d.backgroundColor,
+      items: fitItems([{ key: "heading", box: d.heading, kind: "text", text: section.heading }]),
+    });
     subsections.forEach((sub, j) => slides.push(contentSlide(sub, { i, j })));
   });
 

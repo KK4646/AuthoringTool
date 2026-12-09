@@ -65,11 +65,18 @@ export function DeckSlides({
           title: deck.title,
           heading: section.heading,
           subheading: pos.j === undefined ? undefined : target.heading,
+          role: target.role,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "作り直しに失敗しました。");
-      const replace = (slide: Subsection): Subsection => ({ heading: slide.heading, sources: slide.sources, ...data.body });
+      const replace = (slide: Subsection): Subsection => ({
+        heading: slide.heading,
+        sources: slide.sources,
+        ...(slide.role ? { role: slide.role } : {}),
+        ...(slide.label ? { label: slide.label } : {}),
+        ...data.body,
+      });
       const sections = deck.sections.map((s, si) => {
         if (si !== pos.i) return s;
         // 古い項目（置き方ごとの右の段・コードなど）は残さず、新しい中身に置き換える

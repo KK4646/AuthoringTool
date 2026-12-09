@@ -1,7 +1,7 @@
 import type { TextBox } from "./layout";
 import { describe, expect, it } from "vitest";
 import { loadLayout } from "@/lib/slides/layout";
-import { contentSlideItems } from "@/lib/slides/render";
+import { contentSlideItems, renderDeck } from "@/lib/slides/render";
 
 describe("contentSlideItems（文字の大きさの調整）", () => {
   const layout = loadLayout();
@@ -74,5 +74,24 @@ describe("全ての置き方の設定（config/layout.json）", () => {
     const { SLIDE_LAYOUTS } = await import("@/lib/slides/types");
     const layouts = loadLayout().layouts;
     for (const key of SLIDE_LAYOUTS) expect(layouts[key], key).toBeDefined();
+  });
+});
+
+describe("renderDeck（区切りと見出しの名前）", () => {
+  it("中項目の区切りが小項目の前に入り、名前つきの見出しは「名前｜小項目名」になる", () => {
+    const layout = loadLayout();
+    const slide = (heading: string, label?: string) => ({ heading, bullets: ["a"], sources: [], ...(label ? { label } : {}) });
+    const deck = {
+      title: "T",
+      subtitle: "",
+      sources: [],
+      sections: [{ heading: "中A", bullets: [], sources: [], subsections: [slide("小1", "概要説明"), slide("小1")] }],
+    };
+    const texts = renderDeck(deck, layout).map((s) => {
+      const h = s.items.find((i) => i.key === "heading" && i.kind === "text");
+      return h && h.kind === "text" ? h.text : undefined;
+    });
+    // 表紙（見出し枠なし）・目次・区切り・小項目2枚
+    expect(texts).toEqual([undefined, "アジェンダ", "中A", "概要説明｜小1", "小1"]);
   });
 });

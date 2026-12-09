@@ -63,6 +63,8 @@ const slideFields = {
   rightLabel: z.string().optional(), // 比較の右の小見出し
   caption: z.string().optional(), // タイトル付きのコンテンツの左の説明文
   bubbles: z.array(z.string()).optional(), // 吹き出しの文（[大きい吹き出し, 小さい吹き出し]）
+  role: z.string().optional(), // 小項目の流れ（pageTemplate.ts）の中での役割。作り直しの指示に使う
+  label: z.string().optional(), // 見出しの前に付ける、何を説明する枚かの名前（pageTemplate.ts）
   code: z.string().optional(), // コードの置き方のコード（改行・字下げをそのまま保つ）
 };
 

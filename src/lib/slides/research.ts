@@ -4,6 +4,7 @@ import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages
 import { z } from "zod";
 import { MINDSET } from "@/lib/slides/mindset";
 import { hasNesting, isSub, nestLines } from "@/lib/slides/nesting";
+import { DEFAULT_PAGE_TEMPLATE, PAGES_PER_SUB, type PageRoleKey } from "@/lib/slides/pageTemplate";
 import { loadLayout } from "@/lib/slides/layout";
 import type { Deck, Outline, ResearchRequest, Section, Source, Subsection } from "@/lib/slides/types";
 
@@ -39,22 +40,14 @@ function createAnthropic() {
 }
 
 // 本文スライド1枚分の話題。topic は AI への説明用、heading はスライドの見出し
-export type SlideTopic = { topic: string; heading: string; optional?: boolean };
+export type SlideTopic = { topic: string; heading: string; optional?: boolean; role?: PageRoleKey };
 
 // 中項目・小項目の一覧を、本文スライドの並び順の話題の一覧にする。
-// 小項目があれば小項目ごとに PAGES_PER_SUB 枚（中項目そのものは調べない）、無ければ中項目1枚。
-// 小項目1つを次の流れの5枚にする（ユーザーの指示、2026-12-01。以前は概要→使い方→応用の3枚）。
-// 2〜4枚目は同じ1つのプログラムを扱う。5枚目の豆知識は、書くことが無ければ省く（skip）
-export const PAGES_PER_SUB = 5;
-const PAGE_FOCUS = [
-  "用語や概念の説明。layout は content。新しく出てくるプログラミング用語は、2枚目のコードのどの書き方に当たるかと結びつけて説明する",
-  "プログラムのソースコード。layout は code にし、code に動くプログラムを書く。各行の意味はコード内のコメントで短く書く",
-  "2枚目のプログラムの実行結果。layout は code にし、code に実行したときの画面の出力をそのまま書く（コメントは書かない）。bullets には何が出力されたかを短く",
-  "2枚目のプログラムの解説。layout は content にし、処理の流れと大事な行の意味を説明する。1枚目で出た用語が、コードのどの行で使われているかを示す",
-  "このプログラムに関連する豆知識。layout は content か bubbles。書くことが無ければ skip を true にする",
-];
-// 省いてよい枚（豆知識）の番号（0始まり）
-const OPTIONAL_PAGES = new Set([4]);
+// 小項目があれば小項目ごとにテンプレート（pageTemplate.ts）の枚数、無ければ中項目1枚。
+// 流れは概要説明 → テストプログラム → その解説 → 実行結果の解説 → 補足（2026-12-09 に並べ替え）。
+// 2〜4枚目は同じ1つのプログラムを扱う。補足は、書くことが無ければ省く（skip）
+export { PAGES_PER_SUB };
+
 export function listSlideTopics(outlines: Outline[], pagesPerSub = PAGES_PER_SUB): SlideTopic[] {
   return outlines.flatMap(({ heading, subheadings }) =>
     subheadings.length === 0
@@ -62,11 +55,15 @@ export function listSlideTopics(outlines: Outline[], pagesPerSub = PAGES_PER_SUB
       : subheadings.flatMap((sub) =>
           pagesPerSub === 1
             ? [{ topic: `中項目「${heading}」の小項目「${sub}」`, heading: sub }]
-            : Array.from({ length: pagesPerSub }, (_, k) => ({
-                topic: `中項目「${heading}」の小項目「${sub}」の${k + 1}/${pagesPerSub}枚目（${PAGE_FOCUS[k] ?? "さらに踏み込んだ内容"}。同じ小項目のほかの枚と内容を重ねない）`,
-                heading: sub,
-                optional: OPTIONAL_PAGES.has(k),
-              })),
+            : Array.from({ length: pagesPerSub }, (_, k) => {
+                const role = DEFAULT_PAGE_TEMPLATE[k];
+                return {
+                  topic: `中項目「${heading}」の小項目「${sub}」の${k + 1}/${pagesPerSub}枚目（${role?.focus ?? "さらに踏み込んだ内容"}。同じ小項目のほかの枚と内容を重ねない）`,
+                  heading: sub,
+                  optional: role?.optional ?? false,
+                  role: role?.key,
+                };
+              }),
         ),
   );
 }
@@ -215,6 +212,7 @@ type ComposedSlide = {
   caption: string;
   bubbles: string[];
   code: string;
+  supplementLabel?: string; // 補足の枚だけ、補足している内容を表す短い名前
 };
 
 // normalizeSlide で切りそろえる上限（config/layout.json の content）
@@ -324,6 +322,8 @@ async function composeSlides(
         caption: z.string(),
         bubbles: z.array(z.string()),
         code: z.string(),
+        // 補足の枚だけ、補足している内容を表す短い名前。ほかは ""
+        supplementLabel: z.string(),
         // 省いてよい枚（豆知識）で、書くことが無いとき true
         skip: z.boolean(),
       }),
@@ -398,7 +398,10 @@ ${notes}
     const slide = byNumber.get(i + 1);
     if (!slide) throw new Error(`${t.topic}の本文を作れませんでした。もう一度試してください。`);
     if (t.optional && slide.skip) return null;
-    return normalizeSlide(slide, limits);
+    const body = normalizeSlide(slide, limits);
+    // 補足の枚は、補足している内容に合わせた名前を見出しの前に付ける（総称の「補足」だけなら付けない）
+    const label = stripPeriod(slide.supplementLabel ?? "").slice(0, 16);
+    return t.role === "supplement" && label && label !== "補足" ? { ...body, label } : body;
   });
 }
 
@@ -412,10 +415,18 @@ export function assembleSections(outlines: Outline[], bodies: (SlideBody | null)
     }
     // 小項目1つ分の複数枚は、同じ見出しの小項目として並べる。省いた枚（null）は並べない
     const subsections = subheadings.flatMap((sub) =>
-      Array.from({ length: pagesPerSub }, () => bodies[i++])
-        .filter((b): b is SlideBody => b !== null)
-        .flatMap(splitNested)
-        .map((b) => ({ heading: sub, ...b, sources: [] })),
+      Array.from({ length: pagesPerSub }, (_, k) => ({ b: bodies[i++], role: pagesPerSub > 1 ? DEFAULT_PAGE_TEMPLATE[k] : undefined }))
+        .flatMap(({ b, role }) =>
+          b === null
+            ? []
+            : splitNested(b).map((page) => ({
+                heading: sub,
+                ...page,
+                // 見出しの前の名前。補足は AI が付けた名前、ほかはテンプレートの名前
+                ...(role ? { role: role.key, label: role.label ?? page.label } : {}),
+                sources: [],
+              })),
+        ),
     );
     return { heading, bullets: [], sources: [], subsections };
   });
@@ -453,9 +464,14 @@ export async function researchSlide(req: {
   title: string;
   heading: string;
   subheading?: string;
+  role?: string; // 小項目の流れの中の役割（pageTemplate.ts）。あれば、その役割の指示で作り直す
 }): Promise<{ body: SlideBody; sources: Source[] }> {
   // 1枚だけ作り直すので、小項目でも1枚分だけ
-  const topics = listSlideTopics([{ heading: req.heading, subheadings: req.subheading ? [req.subheading] : [] }], 1);
+  const outline = [{ heading: req.heading, subheadings: req.subheading ? [req.subheading] : [] }];
+  const role = req.subheading ? DEFAULT_PAGE_TEMPLATE.find((r) => r.key === req.role) : undefined;
+  const topics: SlideTopic[] = role
+    ? [{ topic: `中項目「${req.heading}」の小項目「${req.subheading}」の1枚（${role.focus}）`, heading: req.subheading!, role: role.key }]
+    : listSlideTopics(outline, 1);
   const { notes, sources } = await researchAll(req.title, topics, SINGLE_SLIDE_SEARCHES);
   const [body] = await composeSlides(req.title, topics, notes);
   // 1枚だけ作り直すときは省いてよい枚が無いので、null にはならない

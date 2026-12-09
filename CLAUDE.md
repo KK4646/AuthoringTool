@@ -48,6 +48,13 @@ DB（共有Supabase）のルールは ../db-schemas/CLAUDE.md を参照。
 - スライドの「枠と中身」は `renderDeck()`（`src/lib/slides/render.ts`）が正本。pptx（`pptx.ts`）と詳細画面の
   プレビュー（`SlidePreview`）はどちらもこれを描くので、枠を足すときは render.ts を直す
 
+- 小項目1つ分の流れ（2026-12-09 ユーザー指示）は `src/lib/slides/pageTemplate.ts` のテンプレートだけで決める。順番は
+  概要説明 → テストプログラム（全体のコード） → テストプログラムの解説 → 実行結果の解説 → 補足（補足は AI が内容に合った名前を付け、無ければ省く）。
+  各枚は `role`（役割）と `label`（見出しの前の名前）を持ち、見出しは表示のときだけ「名前｜小項目名」にする（`headingWithLabel`。保存する `heading` は小項目名のまま）。
+  コードの枚は名前なし。1枚作り直すときは `role` の指示で作る。中項目の区切りスライドは 2026-12-09 に復活（小項目の前に1枚）。
+  「1つのコンテンツ」の見出し行が3つ以上なら、生成時に2つずつ別の枚へ分ける（`splitNested`）。箇条書きの行末の「。」は付けない（`stripPeriod`）。
+  どちらも保存済みの資料には効かない
+
 - クライアント（`clients`）→ 授業（`courses`）→ 回（`decks.course_id` + `session_no`）の3段（0131、2026-11-28）。授業は全回の内容を
   `curriculum` (jsonb、`[{theme, topics, excludes}]`、配列の順番が第何回か) に持ち、読むときは `parseCurriculum()` を通す。
   回を作るときは `courseContext()`（`src/lib/slides/courses.ts`）で、その回の範囲・前の回までの要約・次の回の予定を調べる指示に足す。

@@ -5,14 +5,15 @@ import { assembleSections, attributeSources, listSlideTopics, normalizeSlide, sp
 const outline = (heading: string, subheadings: string[] = []) => ({ heading, subheadings });
 
 describe("listSlideTopics", () => {
-  it("小項目があれば小項目ごとに5枚（説明→コード→実行結果→解説→豆知識）、無ければ中項目1枚", () => {
+  it("小項目があれば小項目ごとに5枚（概要→コード→解説→実行結果→補足）、無ければ中項目1枚", () => {
     const topics = listSlideTopics([outline("A"), outline("B", ["B1"])]);
     expect(topics.map((t) => t.heading)).toEqual(["A", "B1", "B1", "B1", "B1", "B1"]);
     expect(topics[1].topic).toContain("1/5枚目（用語や概念の説明");
     expect(topics[2].topic).toContain("ソースコード");
-    expect(topics[3].topic).toContain("実行結果");
-    expect(topics[4].topic).toContain("解説");
-    expect(topics[5].topic).toContain("豆知識");
+    expect(topics[3].topic).toContain("解説");
+    expect(topics[4].topic).toContain("実行結果");
+    expect(topics[5].topic).toContain("補足");
+    expect(topics[5].role).toBe("supplement");
     // 省いてよいのは豆知識だけ
     expect(topics.map((t) => !!t.optional)).toEqual([false, false, false, false, false, true]);
   });
@@ -192,5 +193,16 @@ describe("行末の句点と見出し行の分割", () => {
       ["a", "\t説明a", "b", "\t説明b"],
       ["c", "\t説明c", "d", "\t説明d"],
     ]);
+  });
+});
+
+describe("見出しの前の名前（テンプレート）", () => {
+  it("小項目の各枚に役割と名前が付き、コードの枚は名前なし・補足は AI の名前", () => {
+    const b = (n: string) => ({ layout: "content" as const, bullets: [n] });
+    const bodies = [b("1"), b("2"), b("3"), b("4"), { ...b("5"), label: "よくある間違い" }];
+    const subs = assembleSections([outline("B", ["B1"])], bodies, 5)[0].subsections!;
+    expect(subs.map((s) => s.label)).toEqual(["概要説明", undefined, "テストプログラムの解説", "実行結果の解説", "よくある間違い"]);
+    expect(subs.map((s) => s.role)).toEqual(["overview", "code", "explain", "result", "supplement"]);
+    expect(subs.every((s) => s.heading === "B1")).toBe(true);
   });
 });
