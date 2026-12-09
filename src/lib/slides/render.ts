@@ -1,7 +1,7 @@
 import type { ContentLayout, Layout, TextBox } from "@/lib/slides/layout";
 import { splitRuns } from "@/lib/slides/emphasis";
 import { rowsOf } from "@/lib/slides/wrap";
-import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
+import { hasNesting, isSub, levelOf, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
 import { headingWithLabel } from "@/lib/slides/pageTemplate";
 import { allSources, type Deck, type Source, type Subsection } from "@/lib/slides/types";
 
@@ -61,7 +61,7 @@ function nestedHeight(lines: string[], size: number, boxWidth: number): number {
   const pt = lines.reduce((sum, line, i) => {
     const sub = isSub(line);
     const fs = sub ? subFontSize(size) : size;
-    const avail = boxWidth - 0.8 - (sub ? 0.4 : 0);
+    const avail = boxWidth - 0.8 - 0.4 * levelOf(line);
     const rows = rowsOf(lineText(line), avail, fs);
     return sum + rows * fs * 1.25 + paragraphGap(lines, i);
   }, 0);

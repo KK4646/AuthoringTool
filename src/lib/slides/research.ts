@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
 import { MINDSET } from "@/lib/slides/mindset";
-import { hasNesting, isSub, nestLines } from "@/lib/slides/nesting";
+import { GLOSSARY_TITLE, hasNesting, isGlossaryHeading, isSub, levelOf, nestLines, withLevel } from "@/lib/slides/nesting";
 import { DEFAULT_PAGE_TEMPLATE, PAGES_PER_SUB, type PageRoleKey } from "@/lib/slides/pageTemplate";
 import { loadLayout } from "@/lib/slides/layout";
 import type { Deck, Outline, ResearchRequest, Section, Source, Subsection } from "@/lib/slides/types";
@@ -198,6 +198,7 @@ export const AI_LAYOUTS = [
   "bubbles",
   "code",
   "code-only",
+  "code-top",
 ] as const;
 type AiLayout = (typeof AI_LAYOUTS)[number];
 
@@ -213,6 +214,7 @@ type ComposedSlide = {
   caption: string;
   bubbles: string[];
   code: string;
+  glossary?: { term: string; description: string; points: string[] }[]; // 概要説明の枚だけ。新出単語
   supplementLabel?: string; // 補足の枚だけ、補足している内容を表す短い名前
 };
 
@@ -232,6 +234,23 @@ export type SlideBody = Omit<Subsection, "heading" | "sources">;
 // 箇条書きの行の最後の「。」は付けない（ユーザーの指示、2026-12-09）
 export const stripPeriod = (t: string): string => t.trim().replace(/[。．]+$/, "");
 
+// 新出単語の解説の行。「単語解説」の見出し行の下に、短い説明なら「用語：説明」を1行（説明行）、
+// 長い説明（points）なら「用語：」の下に2段目の行で並べる（2026-12-09。添付の見本の形）。単語が無ければ空
+const MAX_GLOSSARY_TERMS = 4;
+export function glossaryLines(glossary: NonNullable<ComposedSlide["glossary"]>, limits: SlideLimits): string[] {
+  const lines = glossary
+    .slice(0, MAX_GLOSSARY_TERMS)
+    .flatMap(({ term, description, points }) => {
+      const t = term.trim().replace(/[：:]$/, "");
+      const d = stripPeriod(description);
+      const ps = points.map(stripPeriod).filter(Boolean).slice(0, limits.maxDetails ?? 3);
+      if (!t) return [];
+      if (ps.length > 0) return [withLevel(`${t}：`, 1), ...[...(d ? [d] : []), ...ps].map((x) => withLevel(x, 2))];
+      return d ? [withLevel(`${t}：${d}`, 1)] : [];
+    });
+  return lines.length > 0 ? [GLOSSARY_TITLE, ...lines] : [];
+}
+
 // 「1つのコンテンツ」の見出し行が多いと、文字の大きさが枚ごとに変わりすぎるので、見出し行2つずつで枚を分ける
 // （ユーザーの指示、2026-12-09。2つのときの大きさにそろえる）
 export const HEADINGS_PER_SLIDE = 2;
@@ -243,6 +262,11 @@ export function splitNested(body: SlideBody): SlideBody[] {
     else groups[groups.length - 1].push(line);
   }
   const pages: SlideBody[] = [];
+  // 説明が長い単語（2段目の行がある）の単語解説は、1枚を使ってゆったり見せる
+  if (isGlossaryHeading(groups[0][0]) && groups[0].some((l) => levelOf(l) === 2) && groups.length > 1) {
+    pages.push({ ...body, bullets: groups[0] });
+    groups.shift();
+  }
   for (let k = 0; k < groups.length; k += HEADINGS_PER_SLIDE) {
     pages.push({ ...body, bullets: groups.slice(k, k + HEADINGS_PER_SLIDE).flat() });
   }
@@ -293,15 +317,19 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
     case "code-only":
       if (code) return { layout: "code-only", bullets: [], code };
       break;
+    case "code-top":
+      if (code) return { layout: "code-top", bullets: bullets.slice(0, limits.maxCodeBullets), code };
+      break;
   }
   // 「1つのコンテンツ」は見出し行と、その下の説明行（入れ子）にする。説明行が無ければ今までどおり平らな箇条書き
-  if (raw.layout === "content" && (raw.details ?? []).some((d) => d.some((t) => t.trim()))) {
+  const glossary = glossaryLines(raw.glossary ?? [], limits);
+  if (raw.layout === "content" && (glossary.length > 0 || (raw.details ?? []).some((d) => d.some((t) => t.trim())))) {
     const headings = raw.bullets.map((t) => t.trim());
     const items = headings
       .map((heading, i) => ({ heading, details: (raw.details?.[i] ?? []).map(stripPeriod).slice(0, limits.maxDetails ?? 0) }))
       .filter((it) => it.heading)
       .slice(0, limits.maxHeadings ?? maxBullets);
-    return { layout: "content", bullets: nestLines(items) };
+    return { layout: "content", bullets: [...glossary, ...nestLines(items)] };
   }
   return { layout: "content", bullets: [...bullets, ...right].slice(0, maxBullets) };
 }
@@ -327,6 +355,8 @@ async function composeSlides(
         caption: z.string(),
         bubbles: z.array(z.string()),
         code: z.string(),
+        // 概要説明の枚だけ、新出単語の解説。ほかは []
+        glossary: z.array(z.object({ term: z.string(), description: z.string(), points: z.array(z.string()) })),
         // 補足の枚だけ、補足している内容を表す短い名前。ほかは ""
         supplementLabel: z.string(),
         // 省いてよい枚（豆知識）で、書くことが無いとき true
@@ -379,8 +409,12 @@ skip は、話題に「書くことが無ければ skip を true にする」と
   bubbles に[大きい吹き出し（全角${limits.maxBubbleLargeChars}文字以内）, 小さい吹き出し（全角${limits.maxBubbleSmallChars}文字以内）]の2つ
 - code: コード例を見せるスライド。bullets に${limits.maxCodeBullets}項目以内の短い説明（1項目全角${limits.maxCharsPerBullet}文字以内）、
   code にコード（${limits.maxCodeLines}行以内・1行半角${limits.maxCodeLineChars}文字以内。改行と字下げはそのまま。説明は // などのコメントで短く）
+- code-top: 上にコード、下に説明。実行結果の枚で使う。code に実行したときの画面の出力、bullets に${limits.maxCodeBullets}項目以内の説明（1項目全角${limits.maxCharsPerBullet}文字以内）。話題に「実行結果」とあるときはこの置き方にする
 - code-only: コードだけを大きく見せるスライド。bullets は []、code にコード（${limits.maxCodeOnlyLines}行以内・1行半角${limits.maxCodeLineChars}文字以内。
   改行と字下げはそのまま。各行の意味は // などのコメントで短く）。話題に「テストプログラム全体のソースコード」とあるときはこの置き方にする
+- glossary は、話題に「新出単語」とある概要説明の枚（content）だけで使い、ほかの枚は []。その小項目で初めて出る用語を2〜4個挙げる。
+  term に用語名、description に1行（全角${limits.maxDetailChars}文字以内）の意味。クラスとインスタンスのように説明が長くなりそうな用語は、
+  description に要点を1行、points に2〜3行の詳しい説明（1行全角${limits.maxDetailChars}文字以内）を書く。用語は文章の流れに埋めず、ここに並べる
 - 選んだ置き方で使わない項目は空（"" や []）にする。details は content のときだけ使い、それ以外は []
 
 書き方

@@ -16,7 +16,7 @@ export const DEFAULT_PAGE_TEMPLATE: PageRole[] = [
   {
     key: "overview",
     label: "概要説明",
-    focus: "用語や概念の説明。layout は content。新しく出てくるプログラミング用語は、2枚目のコードのどの書き方に当たるかと結びつけて説明する",
+    focus: "プログラムの要件（こんなプログラムを書きたい）と、用語や概念の説明。layout は content。新出単語（新しく出てくるプログラミング用語）は glossary に並べ、2枚目のコードのどの書き方に当たるかと結びつけて説明する",
   },
   {
     key: "code",
@@ -30,7 +30,7 @@ export const DEFAULT_PAGE_TEMPLATE: PageRole[] = [
   {
     key: "result",
     label: "実行結果の解説",
-    focus: "2枚目のプログラムの実行結果。layout は code にし、code に実行したときの画面の出力をそのまま書く（コメントは書かない）。bullets には何が出力されたか、なぜその結果になるかを短く",
+    focus: "2枚目のプログラムの実行結果。layout は code-top にし、code に実行したときの画面の出力をそのまま書く（コメントは書かない）。bullets には何が出力されたか、なぜその結果になるかを短く（コードが上、説明が下に並ぶ）",
   },
   {
     key: "supplement",

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import PptxGenJS from "pptxgenjs";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
-import { hasNesting, isSub, lineText, paragraphGap, subFontSize, withColon } from "@/lib/slides/nesting";
+import { hasNesting, isSub, levelOf, lineText, paragraphGap, subFontSize, withColon } from "@/lib/slides/nesting";
 import { breaksOf, splitRunsAt } from "@/lib/slides/wrap";
 import { loadLayout, type TextBox } from "@/lib/slides/layout";
 import { toRenderedSlides, type FreeSlide } from "@/lib/slides/elements";
@@ -60,13 +60,13 @@ function listLines(lines: string[], bullet: boolean, fontSize: number, boxW: num
     const sub = isSub(line);
     const gap = nested ? paragraphGap(lines, i) : bullet ? 8 : 4;
     const paragraph: TextProps = bullet
-      ? { bullet: true, paraSpaceAfter: gap, ...(sub ? { indentLevel: 1 } : {}) }
+      ? { bullet: true, paraSpaceAfter: gap, ...(sub ? { indentLevel: levelOf(line) } : {}) }
       : { paraSpaceAfter: gap };
     const every: TextProps = nested ? (sub ? { fontSize: subFontSize(fontSize) } : { bold: true }) : {};
     // 点と字下げの分（0.8、説明行は +0.4）を除いた幅で、読みやすい位置に折り返す。出典のように改行を含む行は枠まかせ
     const size = sub ? subFontSize(fontSize) : fontSize;
     const shown = withColon(line, nested);
-    const breaks = bullet ? breaksOf(shown, boxW - 0.8 - (sub ? 0.4 : 0), size) : [];
+    const breaks = bullet ? breaksOf(shown, boxW - 0.8 - 0.4 * levelOf(line), size) : [];
     const parts = runs(shown, paragraph, every, breaks);
     // 改行は1項目の最後の区切りに付ける
     parts[parts.length - 1].options = { ...parts[parts.length - 1].options, breakLine: true };

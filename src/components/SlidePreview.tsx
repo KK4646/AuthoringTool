@@ -1,7 +1,7 @@
 "use client";
 
 import { breaksOf, splitRunsAt } from "@/lib/slides/wrap";
-import { hasNesting, isSub, lineText, paragraphGap, subFontSize, withColon } from "@/lib/slides/nesting";
+import { hasNesting, isSub, levelOf, lineText, paragraphGap, subFontSize, withColon } from "@/lib/slides/nesting";
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { codeLines, CODE_COLORS } from "@/lib/slides/codeHighlight";
 import type { TextBox } from "@/lib/slides/layout";
@@ -279,18 +279,18 @@ export function Box({ item, editing }: { item: SlideItem; editing: boolean }) {
           return (
             <div
               key={i}
-              data-level={sub ? 1 : 0}
+              data-level={levelOf(line)}
               className={item.bullet && !placeholder ? "relative pl-[1.1em] before:absolute before:left-[0.2em] before:content-['•']" : ""}
               style={{
                 marginBottom: fontSize(nested ? paragraphGap(lines, i) : item.bullet ? 8 : 4),
                 whiteSpace: "pre-wrap",
-                ...(sub ? { marginLeft: "1.3em", fontSize: fontSize(subFontSize(item.box.fontSize)) } : {}),
+                ...(sub ? { marginLeft: `${1.3 * levelOf(line)}em`, fontSize: fontSize(subFontSize(item.box.fontSize)) } : {}),
                 ...(nested && !sub ? { fontWeight: 700 } : {}),
               }}
             >
               <Runs
                 text={editing ? lineText(line) : withColon(line, nested)}
-                breaks={editing || !item.bullet ? [] : breaksOf(withColon(line, nested), item.box.w - 0.8 - (sub ? 0.4 : 0), sub ? subFontSize(item.box.fontSize) : item.box.fontSize)}
+                breaks={editing || !item.bullet ? [] : breaksOf(withColon(line, nested), item.box.w - 0.8 - 0.4 * levelOf(line), sub ? subFontSize(item.box.fontSize) : item.box.fontSize)}
               />
             </div>
           );

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSections } from "@/lib/slides/types";
+import { paragraphGap } from "./nesting";
 import { assembleSections, attributeSources, listSlideTopics, normalizeSlide, splitNested, stripPeriod } from "./research";
 
 const outline = (heading: string, subheadings: string[] = []) => ({ heading, subheadings });
@@ -8,7 +9,7 @@ describe("listSlideTopics", () => {
   it("小項目があれば小項目ごとに5枚（概要→コード→解説→実行結果→補足）、無ければ中項目1枚", () => {
     const topics = listSlideTopics([outline("A"), outline("B", ["B1"])]);
     expect(topics.map((t) => t.heading)).toEqual(["A", "B1", "B1", "B1", "B1", "B1"]);
-    expect(topics[1].topic).toContain("1/5枚目（用語や概念の説明");
+    expect(topics[1].topic).toContain("1/5枚目（プログラムの要件");
     expect(topics[2].topic).toContain("ソースコード");
     expect(topics[3].topic).toContain("解説");
     expect(topics[4].topic).toContain("実行結果");
@@ -221,5 +222,25 @@ describe("コードのみの置き方", () => {
   });
   it("ふつうのコードは10行まで", () => {
     expect(normalizeSlide(raw("code"), limits).code!.split("\n")).toHaveLength(10);
+  });
+});
+
+describe("単語解説", () => {
+  const limits = { maxBullets: 5, maxCodeBullets: 3, maxCodeLines: 10, maxHeadings: 4, maxDetails: 3 };
+  const base = { layout: "content" as const, bullets: ["要件"], details: [["説明"]], right: [], leftLabel: "", rightLabel: "", caption: "", bubbles: [], code: "" };
+  it("短い単語は1行、長い単語は「用語：」の下に2段目で並ぶ", () => {
+    const body = normalizeSlide(
+      { ...base, glossary: [{ term: "リスト", description: "値を順に並べたもの。", points: [] }, { term: "クラス", description: "", points: ["設計図。", "型の元になる"] }] },
+      limits,
+    );
+    expect(body.bullets).toEqual(["単語解説", "\tリスト：値を順に並べたもの", "\tクラス：", "\t\t設計図", "\t\t型の元になる", "要件", "\t説明"]);
+  });
+  it("単語解説のまとまりの後ろだけ、1行ぶん多く空ける", () => {
+    const lines = ["単語解説", "\tA：a", "要件", "\t説明"];
+    expect(paragraphGap(lines, 1)).toBeGreaterThan(paragraphGap(lines, 3));
+  });
+  it("説明が長い単語は、単語解説だけで1枚になる", () => {
+    const body = { layout: "content" as const, bullets: ["単語解説", "\tクラス：", "\t\t設計図", "要件", "\t説明"] };
+    expect(splitNested(body).map((p) => p.bullets)).toEqual([["単語解説", "\tクラス：", "\t\t設計図"], ["要件", "\t説明"]]);
   });
 });
