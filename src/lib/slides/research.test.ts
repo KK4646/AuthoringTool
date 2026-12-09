@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSections } from "@/lib/slides/types";
-import { assembleSections, attributeSources, listSlideTopics, normalizeSlide } from "./research";
+import { assembleSections, attributeSources, listSlideTopics, normalizeSlide, splitNested, stripPeriod } from "./research";
 
 const outline = (heading: string, subheadings: string[] = []) => ({ heading, subheadings });
 
@@ -179,5 +179,18 @@ describe("attributeSources", () => {
   it("番号の見出しが無い・範囲外のときは usedIn を付けない", () => {
     expect(attributeSources([{ text: "見出しなし", cited: [a] }], topics)).toEqual([a]);
     expect(attributeSources([{ text: "【9】範囲外", cited: [a] }], topics)).toEqual([a]);
+  });
+});
+
+describe("行末の句点と見出し行の分割", () => {
+  it("最後の「。」を外す", () => {
+    expect(stripPeriod("値を入れる。")).toBe("値を入れる");
+  });
+  it("見出し行が4つなら2枚に分ける", () => {
+    const body = { layout: "content" as const, bullets: ["a", "\t説明a", "b", "\t説明b", "c", "\t説明c", "d", "\t説明d"] };
+    expect(splitNested(body).map((p) => p.bullets)).toEqual([
+      ["a", "\t説明a", "b", "\t説明b"],
+      ["c", "\t説明c", "d", "\t説明d"],
+    ]);
   });
 });

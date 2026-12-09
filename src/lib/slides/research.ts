@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
 import { MINDSET } from "@/lib/slides/mindset";
-import { nestLines } from "@/lib/slides/nesting";
+import { hasNesting, isSub, nestLines } from "@/lib/slides/nesting";
 import { loadLayout } from "@/lib/slides/layout";
 import type { Deck, Outline, ResearchRequest, Section, Source, Subsection } from "@/lib/slides/types";
 
@@ -229,12 +229,32 @@ type SlideLimits = {
 // 本文スライドの見出し・出典以外の中身
 export type SlideBody = Omit<Subsection, "heading" | "sources">;
 
+// 箇条書きの行の最後の「。」は付けない（ユーザーの指示、2026-12-09）
+export const stripPeriod = (t: string): string => t.trim().replace(/[。．]+$/, "");
+
+// 「1つのコンテンツ」の見出し行が多いと、文字の大きさが枚ごとに変わりすぎるので、見出し行2つずつで枚を分ける
+// （ユーザーの指示、2026-12-09。2つのときの大きさにそろえる）
+export const HEADINGS_PER_SLIDE = 2;
+export function splitNested(body: SlideBody): SlideBody[] {
+  if (body.layout !== "content" || !hasNesting(body.bullets)) return [body];
+  const groups: string[][] = [];
+  for (const line of body.bullets) {
+    if (!isSub(line) || groups.length === 0) groups.push([line]);
+    else groups[groups.length - 1].push(line);
+  }
+  const pages: SlideBody[] = [];
+  for (let k = 0; k < groups.length; k += HEADINGS_PER_SLIDE) {
+    pages.push({ ...body, bullets: groups.slice(k, k + HEADINGS_PER_SLIDE).flat() });
+  }
+  return pages;
+}
+
 // AI の返した1枚を、置き方に必要な項目がそろった形に直す。足りなければ1つのコンテンツに戻し、
 // 置き方で使わない項目は捨てる
 export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBody {
   const { maxBullets } = limits;
   const clean = (list: string[]) =>
-    list.map((t) => t.trim()).filter(Boolean).slice(0, maxBullets);
+    list.map((t) => stripPeriod(t.trim())).filter(Boolean).slice(0, maxBullets);
   const bullets = clean(raw.bullets);
   const right = clean(raw.right);
   const leftLabel = raw.leftLabel.trim();
@@ -275,7 +295,7 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
   if (raw.layout === "content" && (raw.details ?? []).some((d) => d.some((t) => t.trim()))) {
     const headings = raw.bullets.map((t) => t.trim());
     const items = headings
-      .map((heading, i) => ({ heading, details: (raw.details?.[i] ?? []).slice(0, limits.maxDetails ?? 0) }))
+      .map((heading, i) => ({ heading, details: (raw.details?.[i] ?? []).map(stripPeriod).slice(0, limits.maxDetails ?? 0) }))
       .filter((it) => it.heading)
       .slice(0, limits.maxHeadings ?? maxBullets);
     return { layout: "content", bullets: nestLines(items) };
@@ -394,6 +414,7 @@ export function assembleSections(outlines: Outline[], bodies: (SlideBody | null)
     const subsections = subheadings.flatMap((sub) =>
       Array.from({ length: pagesPerSub }, () => bodies[i++])
         .filter((b): b is SlideBody => b !== null)
+        .flatMap(splitNested)
         .map((b) => ({ heading: sub, ...b, sources: [] })),
     );
     return { heading, bullets: [], sources: [], subsections };
