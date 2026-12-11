@@ -226,7 +226,7 @@ function stackCode(c: ContentLayout, content: Subsection): ContentLayout {
 // コードが一番上にある置き方（コードのみ・コード（上）＋説明）は、コード枠の高さを行数に合わせて縮める
 // （1行の実行結果に広い枠を取らない。ユーザーの指示、2026-12-09）。下に説明の枠があれば、コード枠のすぐ下に詰める。
 // 題の帯（bar）がある枠は、帯の分だけ下げる。収まらない行数は fitItems が文字を小さくする
-const BAR_H = 0.38;
+const BAR_H = 0.45;
 const CODE_MIN_H = 0.9;
 function compactCode(c: ContentLayout, content: Subsection): ContentLayout {
   const code = c.code;
@@ -235,7 +235,8 @@ function compactCode(c: ContentLayout, content: Subsection): ContentLayout {
   const bar = code.bar ? BAR_H : 0;
   const lines = content.code.split("\n").length;
   const inset = (code.inset ?? 0.1) * 2;
-  const h = Math.min(code.h, Math.max((lines * code.fontSize * 1.25) / 72 + inset, CODE_MIN_H));
+  // 枠線（1px）の分の余裕を足す。ぴったりだと画面で「あふれ」と判定される
+  const h = Math.min(code.h, Math.max((lines * code.fontSize * 1.25) / 72 + inset + 0.08, CODE_MIN_H));
   const next: ContentLayout = { ...c, code: { ...code, y: code.y + bar, h } };
   if (text) {
     const key = c.left ? "left" : "body";
@@ -273,7 +274,7 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
             key: "codeBar",
             kind: "text",
             text: bar,
-            box: { ...c.code, y: c.code.y - BAR_H, h: BAR_H, fontSize: 14, color: "B4BBCB", fill: "2A2D36", fontFace: undefined, inset: 0.08, valign: "middle", bold: false },
+            box: { ...c.code, y: c.code.y - BAR_H, h: BAR_H, fontSize: 14, color: "B4BBCB", fill: "2A2D36", fontFace: undefined, inset: 0.05, valign: "middle", bold: false },
           },
         ]
       : [];
