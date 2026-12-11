@@ -72,6 +72,15 @@ const slideFields = {
   code: z.string().optional(), // コードの置き方のコード（改行・字下げをそのまま保つ）
 };
 
+// 中項目ごとのまとめ課題（コードの穴埋め。2026-12-10）。code は空欄 ____①____ 入り、answer は空欄を埋めた完全なコード。
+// 資料の最後のスライドとノート（.ipynb）の両方に使う。解説のコードは穴あきにしない
+export const TaskSchema = z.object({
+  prompt: z.string(),
+  code: z.string(),
+  answer: z.string(),
+});
+export type Task = z.infer<typeof TaskSchema>;
+
 // 小項目1つ分のスライド内容（本文スライド1枚）
 export const SubsectionSchema = z.preprocess(withoutDiagram, z.object(slideFields));
 
@@ -83,6 +92,7 @@ export const SectionSchema = z.preprocess(
   z.object({
     ...slideFields,
     subsections: z.array(SubsectionSchema).optional(),
+    task: TaskSchema.optional(), // まとめ課題（小項目のコードを内包する。無い履歴・コードの無い中項目には無い）
   }),
 );
 

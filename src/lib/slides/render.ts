@@ -322,10 +322,30 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
     );
     return { background: c.background, backgroundColor: c.backgroundColor, items: fitItems(items), source };
   };
+  // 中項目のまとめ課題（コードの穴埋め）。小項目のスライドの後ろに1枚。解く場所はノート（.ipynb）
+  let taskNo = 0;
+  const pushTask = (section: Deck["sections"][number]) => {
+    if (!section.task) return;
+    taskNo++;
+    const task = layout.layouts.code;
+    const content: Subsection = {
+      heading: section.heading,
+      label: `まとめ課題${taskNo}`,
+      layout: "code",
+      bullets: [section.task.prompt, "空欄を埋めて実行しよう（ノートを開く）"],
+      code: section.task.code,
+      sources: [],
+    };
+    const items = contentSlideItems(task, content).map((it) =>
+      it.key === "heading" && it.kind === "text" ? { ...it, text: headingWithLabel(it.text, content.label) } : it,
+    );
+    slides.push({ background: task.background, backgroundColor: task.backgroundColor, items: fitItems(items) });
+  };
   deck.sections.forEach((section, i) => {
     const subsections = section.subsections ?? [];
     if (subsections.length === 0) {
       slides.push(contentSlide(section, { i }));
+      pushTask(section);
       return;
     }
     // 中項目の見出しだけの区切りのスライドを、小項目のスライドの前に1枚入れる
@@ -337,6 +357,7 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
       items: fitItems([{ key: "heading", box: d.heading, kind: "text", text: section.heading }]),
     });
     subsections.forEach((sub, j) => slides.push(contentSlide(sub, { i, j })));
+    pushTask(section);
   });
 
   // 出典（多いときは複数枚に分ける）。どのスライドで使ったかが分かれば、題の後ろに添える

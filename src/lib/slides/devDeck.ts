@@ -45,6 +45,11 @@ export const DEV_DECK: Deck = {
       heading: "リスト（小項目の流れの見本）",
       bullets: [],
       sources: [],
+      task: {
+        prompt: "値段のリストの合計を求めて表示しよう",
+        code: "prices = [100, 250, 80]\ntotal = 0\nfor price in ____①____:\n    total = total + ____②____\nprint(total)",
+        answer: "prices = [100, 250, 80]\ntotal = 0\nfor price in prices:\n    total = total + price\nprint(total)",
+      },
       subsections: [
         slide({
           heading: "リストの基本",

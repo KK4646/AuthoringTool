@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { updateDeckSectionsAction } from "@/app/decks/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DownloadButton } from "@/components/DownloadButton";
+import { NotebookButton } from "@/components/NotebookButton";
 import { OriginalDropdown } from "@/components/OriginalDropdown";
 import { SlideEditor } from "@/components/SlideEditor";
 import { SlidePreview } from "@/components/SlidePreview";
@@ -156,7 +157,10 @@ export function DeckSlides({
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 border-b border-[var(--border)] bg-[var(--background)] px-4 py-2">
         <div className="flex flex-wrap items-center gap-2">
           {readOnly ? (
-            <DownloadButton deck={deck} layout={layout} />
+            <>
+              <DownloadButton deck={deck} layout={layout} />
+              <NotebookButton deck={deck} />
+            </>
           ) : (
             <>
               {/* 置き方・文字の変更はその場で保存しているので、ここでは保存が終わるのを待ってから作る */}
@@ -167,6 +171,7 @@ export function DeckSlides({
                 disabled={editing !== null}
                 beforeDownload={() => lastSave.current}
               />
+              <NotebookButton deck={deck} />
               <button
                 type="button"
                 onClick={undo}

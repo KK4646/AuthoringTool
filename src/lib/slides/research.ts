@@ -4,9 +4,10 @@ import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages
 import { z } from "zod";
 import { MINDSET } from "@/lib/slides/mindset";
 import { GLOSSARY_TITLE, hasNesting, isGlossaryHeading, isSub, levelOf, nestLines, withLevel } from "@/lib/slides/nesting";
+import { normalizeTask, sectionCodes } from "@/lib/slides/tasks";
 import { DEFAULT_PAGE_TEMPLATE, PAGES_PER_SUB, type PageRoleKey } from "@/lib/slides/pageTemplate";
 import { loadLayout } from "@/lib/slides/layout";
-import type { Deck, Outline, ResearchRequest, Section, Source, Subsection } from "@/lib/slides/types";
+import type { Deck, Outline, ResearchRequest, Section, Source, Subsection, Task } from "@/lib/slides/types";
 
 // API 料金を抑えるため、調べる部分は Sonnet、置き方を選んで本文に整える部分は Haiku を使う（2026-10-08）
 const RESEARCH_MODEL = "claude-sonnet-5-5";
@@ -473,6 +474,60 @@ export function assembleSections(outlines: Outline[], bodies: (SlideBody | null)
   });
 }
 
+// 中項目ごとのまとめ課題（コードの穴埋め）を、1回の依頼でまとめて作る。解説のコードは穴あきにせず、課題だけに使う。
+// コードのある中項目だけが対象。失敗しても資料づくり全体は止めない（課題なしで返す）
+async function composeTasks(title: string, sections: Section[]): Promise<Map<number, Task>> {
+  const targets = sections.flatMap((s, i) => {
+    const codes = sectionCodes(s);
+    return codes.length > 0 ? [{ number: i + 1, heading: s.heading, codes }] : [];
+  });
+  if (targets.length === 0) return new Map();
+  const schema = z.object({
+    tasks: z.array(z.object({ number: z.number().int(), skip: z.boolean(), prompt: z.string(), code: z.string(), answer: z.string() })),
+  });
+  const material = targets
+    .map((t) => `【${t.number}】${t.heading}\n${t.codes.map((c) => `--- ${c.heading}\n${c.code}`).join("\n")}`)
+    .join("\n\n");
+  try {
+    const response = await createAnthropic().beta.messages.parse(
+      {
+        model: BULLETS_MODEL,
+        max_tokens: 1500 + targets.length * 900,
+        output_config: { effort: "low", format: betaZodOutputFormat(schema) },
+        messages: [
+          {
+            role: "user",
+            content: `プレゼン資料「${title}」の中項目ごとに、学習のまとめ課題（コードの穴埋め）を1つずつ作ります。
+次が、中項目ごとの授業で見せたテストプログラムです。
+
+${material}
+
+ルール
+- 中項目ごとに、上のコードのうち1つ（短くしてよい）を選んで課題にする。number は【】の番号
+- code は空欄入りのコード。空欄は ____①____ ____②____ の形で、1〜3か所。コードは15行以内・1行半角50文字以内。改行と字下げはそのまま
+- answer は、空欄を埋めた完全なコード（空欄の印は残さない）
+- prompt は課題文（全角45文字以内。何をするプログラムか・何が表示されるかを書く）
+- 空欄にするのは、授業のコードに出てきた書き方だけ。調べないと分からないものは空欄にしない
+- 空欄を埋めると、授業のコードと同じ働きをする形にする
+- 課題にできない中項目は skip を true にし、ほかは空にする`,
+          },
+        ],
+      },
+      REQUEST_OPTIONS,
+    );
+    if (!response.parsed_output) return new Map();
+    const tasks = new Map<number, Task>();
+    for (const t of response.parsed_output.tasks) {
+      const task = t.skip ? null : normalizeTask(t);
+      if (task) tasks.set(t.number - 1, task);
+    }
+    return tasks;
+  } catch (err) {
+    console.error("まとめ課題を作れませんでした（課題なしで続けます）", err);
+    return new Map();
+  }
+}
+
 // 全スライド分を1回で調べ、1回で置き方を選んで本文を作り、スライド全体の内容を作る。
 // 出典はスライドごとに分けず、全体で1つの一覧にする
 // onStage は、画面に進み具合を出すための通知（調べ始め・本文づくり始め）
@@ -489,10 +544,12 @@ export async function researchDeck(
   const { notes, sources } = await researchAll(req.title, topics, MAX_SEARCHES, { ...req, course });
   onStage?.("compose");
   const bodies = await composeSlides(req.title, topics, notes);
+  const sections = assembleSections(req.sections, bodies);
+  const tasks = await composeTasks(req.title, sections);
   return {
     title: req.title,
     subtitle: req.subtitle,
-    sections: assembleSections(req.sections, bodies),
+    sections: sections.map((s, i) => (tasks.has(i) ? { ...s, task: tasks.get(i) } : s)),
     sources,
   };
 }

@@ -1,4 +1,5 @@
 import type { FreeSlide } from "@/lib/slides/elements";
+import { buildNotebook } from "@/lib/slides/notebook";
 import type { Layout } from "@/lib/slides/layout";
 import type { Deck } from "@/lib/slides/types";
 
@@ -12,6 +13,19 @@ export async function downloadPptx(deck: Deck, layout?: Layout): Promise<void> {
 // 自由編集用のスライドからダウンロードする
 export async function downloadFreePptx(title: string, slides: FreeSlide[]): Promise<void> {
   await requestPptx(title, { title, slides });
+}
+
+// まとめ課題のノート（.ipynb）をブラウザで作ってダウンロードさせる。課題が無ければ何もせず false
+export function downloadNotebook(deck: Deck): boolean {
+  const notebook = buildNotebook(deck);
+  if (!notebook) return false;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(notebook, null, 1)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${deck.title}_まとめ課題.ipynb`;
+  a.click();
+  URL.revokeObjectURL(url);
+  return true;
 }
 
 async function requestPptx(title: string, body: object): Promise<void> {
