@@ -34,7 +34,7 @@ export const DEFAULT_PAGE_TEMPLATE: PageRole[] = [
   },
   {
     key: "supplement",
-    focus: "このプログラムに関連する補足（豆知識・よくある間違い・別の書き方など）。layout は content か bubbles。補足している内容を表す短い名前（全角12文字以内。「補足」「豆知識」のような総称は避け、例: よくある間違い・別の書き方）を supplementLabel に書く。書くことが無ければ skip を true にする",
+    focus: "このプログラムに関連する補足（豆知識・よくある間違い・別の書き方など）。layout は content か bubbles。補足している内容を表す短い名前（全角12文字以内。「補足」「豆知識」のような総称は避け、例: よくある間違い・別の書き方）を supplementLabel に書く。見出し行は2つまで。書くことが無ければ skip を true にする",
     optional: true,
   },
 ];

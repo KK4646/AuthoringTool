@@ -244,3 +244,15 @@ describe("単語解説", () => {
     expect(splitNested(body).map((p) => p.bullets)).toEqual([["単語解説", "\tクラス：", "\t\t設計図"], ["要件", "\t説明"]]);
   });
 });
+
+describe("補足は1枚にまとめる", () => {
+  it("見出し行が4つあっても、補足の枚は分けずに最初の2つだけ残す", () => {
+    const four = { layout: "content" as const, bullets: ["a", "\t1", "b", "\t2", "c", "\t3", "d", "\t4"], label: "よくある間違い" };
+    const none = { layout: "content" as const, bullets: ["x"] };
+    const subs = assembleSections([outline("B", ["B1"])], [none, none, none, none, four], 5)[0].subsections!;
+    const supplements = subs.filter((s) => s.role === "supplement");
+    expect(supplements).toHaveLength(1);
+    expect(supplements[0].bullets).toEqual(["a", "\t1", "b", "\t2"]);
+    expect(supplements[0].label).toBe("よくある間違い");
+  });
+});

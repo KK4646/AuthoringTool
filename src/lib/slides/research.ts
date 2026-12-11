@@ -462,7 +462,8 @@ export function assembleSections(outlines: Outline[], bodies: (SlideBody | null)
         .flatMap(({ b, role }) =>
           b === null
             ? []
-            : splitNested(b).map((page) => ({
+            : // 補足は分けず1枚にする（見出し行は2つまで。多い分は捨てる。2026-12-10）
+              (role?.key === "supplement" ? splitNested(b).slice(0, 1) : splitNested(b)).map((page) => ({
                 heading: sub,
                 ...page,
                 // 見出しの前の名前。補足は AI が付けた名前、ほかはテンプレートの名前
