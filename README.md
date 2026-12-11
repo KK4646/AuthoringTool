@@ -2,6 +2,8 @@
 
 テーマと中項目から Web 検索して、背景画像に合わせた .pptx を作る。
 
+本番: https://slide-app-psi.vercel.app（Vercel プロジェクト `slide-app`）
+
 ```
 cp .env.example .env.local   # 値を入れる（ANTHROPIC_API_KEY も）
 npm install
