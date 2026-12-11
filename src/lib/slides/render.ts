@@ -236,8 +236,13 @@ function compactCode(c: ContentLayout, content: Subsection): ContentLayout {
   const lines = content.code.split("\n").length;
   const inset = (code.inset ?? 0.1) * 2;
   // 枠線（1px）の分の余裕を足す。ぴったりだと画面で「あふれ」と判定される
-  const h = Math.min(code.h, Math.max((lines * code.fontSize * 1.25) / 72 + inset + 0.08, CODE_MIN_H));
-  const next: ContentLayout = { ...c, code: { ...code, y: code.y + bar, h } };
+  // 下に説明の枠があるときは、説明の分（0.4）を残してコード枠の高さに上限を設け、出力が長ければコードの文字を小さくして収める
+  const cap = text ? Math.max(code.h - 0.4, CODE_MIN_H) : code.h;
+  let size = code.fontSize;
+  const need = (s: number) => (lines * s * 1.25) / 72 + inset + 0.08;
+  while (size > 12 && need(size) > cap) size--;
+  const h = Math.min(cap, Math.max(need(size), CODE_MIN_H));
+  const next: ContentLayout = { ...c, code: { ...code, fontSize: size, y: code.y + bar, h } };
   if (text) {
     const key = c.left ? "left" : "body";
     const y = code.y + bar + h + 0.25;

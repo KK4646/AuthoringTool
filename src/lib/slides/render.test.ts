@@ -95,3 +95,15 @@ describe("renderDeck（区切りと見出しの名前）", () => {
     expect(texts).toEqual([undefined, "アジェンダ", "中A", "概要説明｜小1", "小1"]);
   });
 });
+
+describe("コード（上）＋説明（出力が長いとき）", () => {
+  it("出力が8行でも、コード枠は上限で止まり、説明の枠が1.9インチ以上残る", () => {
+    const layout = loadLayout().layouts["code-top"];
+    const code = Array.from({ length: 8 }, (_, i) => `${i} 行目の出力`).join("\n");
+    const items = contentSlideItems(layout, { heading: "h", layout: "code-top", bullets: ["a", "b", "c"], code, sources: [] });
+    const box = (key: string) => items.find((i) => i.key === key)!.box as TextBox;
+    expect(box("code").fontSize).toBeLessThan(19);
+    expect(box("code").y + box("code").h).toBeLessThanOrEqual(box("body").y);
+    expect(box("body").h).toBeGreaterThanOrEqual(1.9);
+  });
+});
