@@ -16,7 +16,7 @@ export const DEFAULT_PAGE_TEMPLATE: PageRole[] = [
   {
     key: "overview",
     label: "概要説明",
-    focus: "プログラムの要件（こんなプログラムを書きたい）と、用語や概念の説明。layout は content。新出単語（新しく出てくるプログラミング用語）は glossary に並べ、2枚目のコードのどの書き方に当たるかと結びつけて説明する",
+    focus: "プログラムの要件（こんなプログラムを書きたい）と、用語や概念の説明。layout は content。新出単語（新しく出てくるプログラミング用語）は glossary に並べ、この小項目のテストプログラムのどの行・どの書き方に当たるかと結びつけて説明する",
   },
   {
     key: "code",
@@ -25,12 +25,12 @@ export const DEFAULT_PAGE_TEMPLATE: PageRole[] = [
   {
     key: "explain",
     label: "テストプログラムの解説",
-    focus: "2枚目のテストプログラムの解説。layout は content にし、処理の流れと大事な行の意味を説明する。1枚目で出た用語が、コードのどの行で使われているかを示す",
+    focus: "この小項目のテストプログラムの解説。layout は content にし、処理の流れと大事な行の意味を説明する。概要説明で出た用語が、コードのどの行で使われているかを示す",
   },
   {
     key: "result",
     label: "実行結果の解説",
-    focus: "2枚目のプログラムの実行結果。layout は code-top にし、code に実行したときの画面の出力をそのまま書く（コメントは書かない）。bullets には何が出力されたか、なぜその結果になるかを短く（コードが上、説明が下に並ぶ）",
+    focus: "この小項目のテストプログラムの実行結果。layout は code-top にし、code に実行したときの画面の出力をそのまま書く（コメントは書かない）。bullets には何が出力されたか、なぜその結果になるかを短く（コードが上、説明が下に並ぶ）",
   },
   {
     key: "supplement",
