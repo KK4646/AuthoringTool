@@ -16,6 +16,8 @@ export type TextBox = {
   valign: "top" | "middle" | "bottom";
   fontFace?: string; // 枠だけ別のフォントにするとき（コード枠の等幅フォントなど）
   fill?: string; // 枠の塗りつぶし色（コード枠など）
+  line?: string; // 枠の線の色（ターミナル風の枠）
+  bar?: string; // 枠の上に付ける題の帯の文字（ターミナル風の枠の「実行結果」）
   inset?: number; // 枠の端と文字の間の余白（インチ。無ければ pptx の既定の 0.05〜0.1）
 };
 
@@ -63,6 +65,7 @@ export type Layout = {
     maxBubbleSmallChars: number;
     maxCodeBullets: number;
     maxCodeLines: number;
+    maxCodeOnlyLines: number; // コードのみの置き方は行数を多く取れる（2026-12-09）
     maxCodeLineChars: number;
   };
   // 本文スライドの置き方ごとの背景と文字枠。枠がある項目だけ描く

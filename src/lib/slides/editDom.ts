@@ -41,8 +41,8 @@ export function readLines(root: HTMLElement): string[] {
     if (isBlock) {
       flush();
       current = Array.from(node.childNodes).map(inlineToMarked).join("");
-      // 入れ子の説明行は data-level="1"（Enter で増えた行も同じ印を引き継ぐ）
-      flush(node.dataset.level === "1" ? 1 : 0);
+      // 入れ子の説明行は data-level="1" か "2"（Enter で増えた行も同じ印を引き継ぐ）
+      flush(Number(node.dataset.level) || 0);
     } else {
       current += inlineToMarked(node);
     }

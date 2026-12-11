@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { updateDeckSectionsAction } from "@/app/decks/actions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DownloadButton } from "@/components/DownloadButton";
+import { NotebookButton } from "@/components/NotebookButton";
 import { OriginalDropdown } from "@/components/OriginalDropdown";
 import { SlideEditor } from "@/components/SlideEditor";
 import { SlidePreview } from "@/components/SlidePreview";
@@ -65,11 +66,18 @@ export function DeckSlides({
           title: deck.title,
           heading: section.heading,
           subheading: pos.j === undefined ? undefined : target.heading,
+          role: target.role,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "作り直しに失敗しました。");
-      const replace = (slide: Subsection): Subsection => ({ heading: slide.heading, sources: slide.sources, ...data.body });
+      const replace = (slide: Subsection): Subsection => ({
+        heading: slide.heading,
+        sources: slide.sources,
+        ...(slide.role ? { role: slide.role } : {}),
+        ...(slide.label ? { label: slide.label } : {}),
+        ...data.body,
+      });
       const sections = deck.sections.map((s, si) => {
         if (si !== pos.i) return s;
         // 古い項目（置き方ごとの右の段・コードなど）は残さず、新しい中身に置き換える
@@ -149,7 +157,10 @@ export function DeckSlides({
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 border-b border-[var(--border)] bg-[var(--background)] px-4 py-2">
         <div className="flex flex-wrap items-center gap-2">
           {readOnly ? (
-            <DownloadButton deck={deck} layout={layout} />
+            <>
+              <DownloadButton deck={deck} layout={layout} />
+              <NotebookButton deck={deck} />
+            </>
           ) : (
             <>
               {/* 置き方・文字の変更はその場で保存しているので、ここでは保存が終わるのを待ってから作る */}
@@ -160,6 +171,7 @@ export function DeckSlides({
                 disabled={editing !== null}
                 beforeDownload={() => lastSave.current}
               />
+              <NotebookButton deck={deck} />
               <button
                 type="button"
                 onClick={undo}

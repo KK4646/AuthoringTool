@@ -9,6 +9,7 @@ const RequestSchema = z.object({
   title: z.string().trim().min(1),
   heading: z.string().trim().min(1),
   subheading: z.string().trim().optional(),
+  role: z.string().trim().optional(),
 });
 
 // スライド1枚だけを調べ直して作り直す。結果は返すだけで、保存は画面側（元に戻せる形）でする

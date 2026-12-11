@@ -3,9 +3,11 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
 import { MINDSET } from "@/lib/slides/mindset";
-import { nestLines } from "@/lib/slides/nesting";
+import { GLOSSARY_TITLE, hasNesting, isGlossaryHeading, isSub, levelOf, nestLines, withLevel } from "@/lib/slides/nesting";
+import { normalizeTask, sectionCodes } from "@/lib/slides/tasks";
+import { DEFAULT_PAGE_TEMPLATE, PAGES_PER_SUB, type PageRoleKey } from "@/lib/slides/pageTemplate";
 import { loadLayout } from "@/lib/slides/layout";
-import type { Deck, Outline, ResearchRequest, Section, Source, Subsection } from "@/lib/slides/types";
+import type { Deck, Outline, ResearchRequest, Section, Source, Subsection, Task } from "@/lib/slides/types";
 
 // API 料金を抑えるため、調べる部分は Sonnet、置き方を選んで本文に整える部分は Haiku を使う（2026-10-08）
 const RESEARCH_MODEL = "claude-sonnet-5-5";
@@ -39,22 +41,14 @@ function createAnthropic() {
 }
 
 // 本文スライド1枚分の話題。topic は AI への説明用、heading はスライドの見出し
-export type SlideTopic = { topic: string; heading: string; optional?: boolean };
+export type SlideTopic = { topic: string; heading: string; optional?: boolean; role?: PageRoleKey };
 
 // 中項目・小項目の一覧を、本文スライドの並び順の話題の一覧にする。
-// 小項目があれば小項目ごとに PAGES_PER_SUB 枚（中項目そのものは調べない）、無ければ中項目1枚。
-// 小項目1つを次の流れの5枚にする（ユーザーの指示、2026-12-01。以前は概要→使い方→応用の3枚）。
-// 2〜4枚目は同じ1つのプログラムを扱う。5枚目の豆知識は、書くことが無ければ省く（skip）
-export const PAGES_PER_SUB = 5;
-const PAGE_FOCUS = [
-  "用語や概念の説明。layout は content。新しく出てくるプログラミング用語は、2枚目のコードのどの書き方に当たるかと結びつけて説明する",
-  "プログラムのソースコード。layout は code にし、code に動くプログラムを書く。各行の意味はコード内のコメントで短く書く",
-  "2枚目のプログラムの実行結果。layout は code にし、code に実行したときの画面の出力をそのまま書く（コメントは書かない）。bullets には何が出力されたかを短く",
-  "2枚目のプログラムの解説。layout は content にし、処理の流れと大事な行の意味を説明する。1枚目で出た用語が、コードのどの行で使われているかを示す",
-  "このプログラムに関連する豆知識。layout は content か bubbles。書くことが無ければ skip を true にする",
-];
-// 省いてよい枚（豆知識）の番号（0始まり）
-const OPTIONAL_PAGES = new Set([4]);
+// 小項目があれば小項目ごとにテンプレート（pageTemplate.ts）の枚数、無ければ中項目1枚。
+// 流れは概要説明 → テストプログラム → その解説 → 実行結果の解説 → 補足（2026-12-09 に並べ替え）。
+// 2〜4枚目は同じ1つのプログラムを扱う。補足は、書くことが無ければ省く（skip）
+export { PAGES_PER_SUB };
+
 export function listSlideTopics(outlines: Outline[], pagesPerSub = PAGES_PER_SUB): SlideTopic[] {
   return outlines.flatMap(({ heading, subheadings }) =>
     subheadings.length === 0
@@ -62,11 +56,15 @@ export function listSlideTopics(outlines: Outline[], pagesPerSub = PAGES_PER_SUB
       : subheadings.flatMap((sub) =>
           pagesPerSub === 1
             ? [{ topic: `中項目「${heading}」の小項目「${sub}」`, heading: sub }]
-            : Array.from({ length: pagesPerSub }, (_, k) => ({
-                topic: `中項目「${heading}」の小項目「${sub}」の${k + 1}/${pagesPerSub}枚目（${PAGE_FOCUS[k] ?? "さらに踏み込んだ内容"}。同じ小項目のほかの枚と内容を重ねない）`,
-                heading: sub,
-                optional: OPTIONAL_PAGES.has(k),
-              })),
+            : Array.from({ length: pagesPerSub }, (_, k) => {
+                const role = DEFAULT_PAGE_TEMPLATE[k];
+                return {
+                  topic: `中項目「${heading}」の小項目「${sub}」の${k + 1}/${pagesPerSub}枚目（${role?.focus ?? "さらに踏み込んだ内容"}。同じ小項目のほかの枚と内容を重ねない）`,
+                  heading: sub,
+                  optional: role?.optional ?? false,
+                  role: role?.key,
+                };
+              }),
         ),
   );
 }
@@ -104,7 +102,7 @@ ${context.course ? `${context.course}\n` : ""}${context.target ? `- 資料を読
 - 具体的な事実・数値・年を優先し、信頼できる情報源（公的機関・論文・大手報道など）を使う
 - 情報が古い可能性があるものは時点を明記する
 - プログラミングなどコードで示すと分かりやすい話題は、短いコード例もメモに含める
-- 小項目ごとに「用語や概念の説明 → ソースコード（コメントつき）→ 実行結果 → 解説 → 豆知識（あれば）」の順で作るので、
+- 小項目ごとに「概要説明（要件と新出単語）→ テストプログラム（コメントつき）→ その解説 → 実行結果 → 補足（あれば）」の順で作るので、
   そのまま動く短いプログラムと、その実行結果（画面の出力）もメモに書く
 - プログラミングの新しい用語は、そのプログラムのどの書き方・どの行に当たるかもメモに書く（用語とコードを結びつけて解説するため）`,
     },
@@ -200,6 +198,8 @@ export const AI_LAYOUTS = [
   "content-with-caption",
   "bubbles",
   "code",
+  "code-only",
+  "code-top",
 ] as const;
 type AiLayout = (typeof AI_LAYOUTS)[number];
 
@@ -215,6 +215,8 @@ type ComposedSlide = {
   caption: string;
   bubbles: string[];
   code: string;
+  glossary?: { term: string; description: string; points: string[] }[]; // 概要説明の枚だけ。新出単語
+  supplementLabel?: string; // 補足の枚だけ、補足している内容を表す短い名前
 };
 
 // normalizeSlide で切りそろえる上限（config/layout.json の content）
@@ -222,6 +224,7 @@ type SlideLimits = {
   maxBullets: number;
   maxCodeBullets: number;
   maxCodeLines: number;
+  maxCodeOnlyLines?: number; // コードのみの置き方の行数の上限（無ければ maxCodeLines）
   maxHeadings?: number; // 無ければ maxBullets
   maxDetails?: number; // 無ければ説明行は付けない
 };
@@ -229,12 +232,54 @@ type SlideLimits = {
 // 本文スライドの見出し・出典以外の中身
 export type SlideBody = Omit<Subsection, "heading" | "sources">;
 
+// 箇条書きの行の最後の「。」は付けない（ユーザーの指示、2026-12-09）
+export const stripPeriod = (t: string): string => t.trim().replace(/[。．]+$/, "");
+
+// 新出単語の解説の行。「単語解説」の見出し行の下に、短い説明なら「用語：説明」を1行（説明行）、
+// 長い説明（points）なら「用語：」の下に2段目の行で並べる（2026-12-09。添付の見本の形）。単語が無ければ空
+const MAX_GLOSSARY_TERMS = 4;
+export function glossaryLines(glossary: NonNullable<ComposedSlide["glossary"]>, limits: SlideLimits): string[] {
+  const lines = glossary
+    .slice(0, MAX_GLOSSARY_TERMS)
+    .flatMap(({ term, description, points }) => {
+      const t = term.trim().replace(/[：:]$/, "");
+      const d = stripPeriod(description);
+      const ps = points.map(stripPeriod).filter(Boolean).slice(0, limits.maxDetails ?? 3);
+      if (!t) return [];
+      if (ps.length > 0) return [withLevel(`${t}：`, 1), ...[...(d ? [d] : []), ...ps].map((x) => withLevel(x, 2))];
+      return d ? [withLevel(`${t}：${d}`, 1)] : [];
+    });
+  return lines.length > 0 ? [GLOSSARY_TITLE, ...lines] : [];
+}
+
+// 「1つのコンテンツ」の見出し行が多いと、文字の大きさが枚ごとに変わりすぎるので、見出し行2つずつで枚を分ける
+// （ユーザーの指示、2026-12-09。2つのときの大きさにそろえる）
+export const HEADINGS_PER_SLIDE = 2;
+export function splitNested(body: SlideBody): SlideBody[] {
+  if (body.layout !== "content" || !hasNesting(body.bullets)) return [body];
+  const groups: string[][] = [];
+  for (const line of body.bullets) {
+    if (!isSub(line) || groups.length === 0) groups.push([line]);
+    else groups[groups.length - 1].push(line);
+  }
+  const pages: SlideBody[] = [];
+  // 説明が長い単語（2段目の行がある）の単語解説は、1枚を使ってゆったり見せる
+  if (isGlossaryHeading(groups[0][0]) && groups[0].some((l) => levelOf(l) === 2) && groups.length > 1) {
+    pages.push({ ...body, bullets: groups[0] });
+    groups.shift();
+  }
+  for (let k = 0; k < groups.length; k += HEADINGS_PER_SLIDE) {
+    pages.push({ ...body, bullets: groups.slice(k, k + HEADINGS_PER_SLIDE).flat() });
+  }
+  return pages;
+}
+
 // AI の返した1枚を、置き方に必要な項目がそろった形に直す。足りなければ1つのコンテンツに戻し、
 // 置き方で使わない項目は捨てる
 export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBody {
   const { maxBullets } = limits;
   const clean = (list: string[]) =>
-    list.map((t) => t.trim()).filter(Boolean).slice(0, maxBullets);
+    list.map((t) => stripPeriod(t.trim())).filter(Boolean).slice(0, maxBullets);
   const bullets = clean(raw.bullets);
   const right = clean(raw.right);
   const leftLabel = raw.leftLabel.trim();
@@ -248,7 +293,7 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
     .join("\n")
     .replace(/^\n+|\n+$/g, "")
     .split("\n")
-    .slice(0, limits.maxCodeLines)
+    .slice(0, raw.layout === "code-only" ? (limits.maxCodeOnlyLines ?? limits.maxCodeLines) : limits.maxCodeLines)
     .join("\n");
 
   switch (raw.layout) {
@@ -270,15 +315,22 @@ export function normalizeSlide(raw: ComposedSlide, limits: SlideLimits): SlideBo
     case "code":
       if (code) return { layout: "code", bullets: bullets.slice(0, limits.maxCodeBullets), code };
       break;
+    case "code-only":
+      if (code) return { layout: "code-only", bullets: [], code };
+      break;
+    case "code-top":
+      if (code) return { layout: "code-top", bullets: bullets.slice(0, limits.maxCodeBullets), code };
+      break;
   }
   // 「1つのコンテンツ」は見出し行と、その下の説明行（入れ子）にする。説明行が無ければ今までどおり平らな箇条書き
-  if (raw.layout === "content" && (raw.details ?? []).some((d) => d.some((t) => t.trim()))) {
+  const glossary = glossaryLines(raw.glossary ?? [], limits);
+  if (raw.layout === "content" && (glossary.length > 0 || (raw.details ?? []).some((d) => d.some((t) => t.trim())))) {
     const headings = raw.bullets.map((t) => t.trim());
     const items = headings
-      .map((heading, i) => ({ heading, details: (raw.details?.[i] ?? []).slice(0, limits.maxDetails ?? 0) }))
+      .map((heading, i) => ({ heading, details: (raw.details?.[i] ?? []).map(stripPeriod).slice(0, limits.maxDetails ?? 0) }))
       .filter((it) => it.heading)
       .slice(0, limits.maxHeadings ?? maxBullets);
-    return { layout: "content", bullets: nestLines(items) };
+    return { layout: "content", bullets: [...glossary, ...nestLines(items)] };
   }
   return { layout: "content", bullets: [...bullets, ...right].slice(0, maxBullets) };
 }
@@ -304,6 +356,10 @@ async function composeSlides(
         caption: z.string(),
         bubbles: z.array(z.string()),
         code: z.string(),
+        // 概要説明の枚だけ、新出単語の解説。ほかは []
+        glossary: z.array(z.object({ term: z.string(), description: z.string(), points: z.array(z.string()) })),
+        // 補足の枚だけ、補足している内容を表す短い名前。ほかは ""
+        supplementLabel: z.string(),
         // 省いてよい枚（豆知識）で、書くことが無いとき true
         skip: z.boolean(),
       }),
@@ -354,6 +410,13 @@ skip は、話題に「書くことが無ければ skip を true にする」と
   bubbles に[大きい吹き出し（全角${limits.maxBubbleLargeChars}文字以内）, 小さい吹き出し（全角${limits.maxBubbleSmallChars}文字以内）]の2つ
 - code: コード例を見せるスライド。bullets に${limits.maxCodeBullets}項目以内の短い説明（1項目全角${limits.maxCharsPerBullet}文字以内）、
   code にコード（${limits.maxCodeLines}行以内・1行半角${limits.maxCodeLineChars}文字以内。改行と字下げはそのまま。説明は // などのコメントで短く）
+- code-top: 上にコード、下に説明。実行結果の枚で使う。code に実行したときの画面の出力、bullets に${limits.maxCodeBullets}項目以内の説明（1項目全角${limits.maxCharsPerBullet}文字以内）。話題に「実行結果」とあるときはこの置き方にする
+- code-only: コードだけを大きく見せるスライド。bullets は []、code にコード（${limits.maxCodeOnlyLines}行以内・1行半角${limits.maxCodeLineChars}文字以内。
+  改行と字下げはそのまま。各行の意味は // などのコメントで短く）。話題に「テストプログラム全体のソースコード」とあるときはこの置き方にする
+- glossary は、話題に「新出単語」とある概要説明の枚（content）だけで使い、ほかの枚は []。その小項目で初めて出る用語を2〜4個挙げる。
+  term に用語名、description に1行（全角${limits.maxDetailChars}文字以内）の意味。クラスとインスタンスのように説明が長くなりそうな用語は、
+  description に要点を1行、points に2〜3行の詳しい説明（1行全角${limits.maxDetailChars}文字以内）を書く。
+  points を使ってよいのは、1つの単語解説の中で最大1〜2個の用語だけ。ほかの用語は points を [] にして description の1行で済ませ、詰め込みすぎない。用語は文章の流れに埋めず、ここに並べる
 - 選んだ置き方で使わない項目は空（"" や []）にする。details は content のときだけ使い、それ以外は []
 
 書き方
@@ -361,6 +424,7 @@ skip は、話題に「書くことが無ければ skip を true にする」と
 - コードや記号の並び（{ } ; = + - など）を、箇条書き・説明文・吹き出しに書かない。コードを見せたいときは
   code の置き方を選んで code に書く。他の置き方では、コードの意味を日本語で説明する
 - メモにない情報は加えない
+- 「2枚目」「下の用語」のように、スライドの番号や位置を文面に書かない（並びが変わると嘘になる）。コードを指すときは「3行目」のように行で示す。「〜を覚える」のような学び方の指示や、資料の作り方の説明も書かない
 - 考え方のメタな言い回し（「〜してもらう」「〜を示す」など）と、ターゲットへの呼びかけ（「皆さん」「〜な方」「あなた」など）は、見出し・説明行・要約・吹き出しのどこにも書かない
 
 <notes>
@@ -378,7 +442,10 @@ ${notes}
     const slide = byNumber.get(i + 1);
     if (!slide) throw new Error(`${t.topic}の本文を作れませんでした。もう一度試してください。`);
     if (t.optional && slide.skip) return null;
-    return normalizeSlide(slide, limits);
+    const body = normalizeSlide(slide, limits);
+    // 補足の枚は、補足している内容に合わせた名前を見出しの前に付ける（総称の「補足」だけなら付けない）
+    const label = stripPeriod(slide.supplementLabel ?? "").slice(0, 16);
+    return t.role === "supplement" && label && label !== "補足" ? { ...body, label } : body;
   });
 }
 
@@ -392,12 +459,77 @@ export function assembleSections(outlines: Outline[], bodies: (SlideBody | null)
     }
     // 小項目1つ分の複数枚は、同じ見出しの小項目として並べる。省いた枚（null）は並べない
     const subsections = subheadings.flatMap((sub) =>
-      Array.from({ length: pagesPerSub }, () => bodies[i++])
-        .filter((b): b is SlideBody => b !== null)
-        .map((b) => ({ heading: sub, ...b, sources: [] })),
+      Array.from({ length: pagesPerSub }, (_, k) => ({ b: bodies[i++], role: pagesPerSub > 1 ? DEFAULT_PAGE_TEMPLATE[k] : undefined }))
+        .flatMap(({ b, role }) =>
+          b === null
+            ? []
+            : // 補足は分けず1枚にする（見出し行は2つまで。多い分は捨てる。2026-12-10）
+              (role?.key === "supplement" ? splitNested(b).slice(0, 1) : splitNested(b)).map((page) => ({
+                heading: sub,
+                ...page,
+                // 見出しの前の名前。補足は AI が付けた名前、ほかはテンプレートの名前
+                ...(role ? { role: role.key, label: role.label ?? page.label } : {}),
+                sources: [],
+              })),
+        ),
     );
     return { heading, bullets: [], sources: [], subsections };
   });
+}
+
+// 中項目ごとのまとめ課題（コードの穴埋め）を、1回の依頼でまとめて作る。解説のコードは穴あきにせず、課題だけに使う。
+// コードのある中項目だけが対象。失敗しても資料づくり全体は止めない（課題なしで返す）
+async function composeTasks(title: string, sections: Section[]): Promise<Map<number, Task>> {
+  const targets = sections.flatMap((s, i) => {
+    const codes = sectionCodes(s);
+    return codes.length > 0 ? [{ number: i + 1, heading: s.heading, codes }] : [];
+  });
+  if (targets.length === 0) return new Map();
+  const schema = z.object({
+    tasks: z.array(z.object({ number: z.number().int(), skip: z.boolean(), prompt: z.string(), code: z.string(), answer: z.string() })),
+  });
+  const material = targets
+    .map((t) => `【${t.number}】${t.heading}\n${t.codes.map((c) => `--- ${c.heading}\n${c.code}`).join("\n")}`)
+    .join("\n\n");
+  try {
+    const response = await createAnthropic().beta.messages.parse(
+      {
+        model: BULLETS_MODEL,
+        max_tokens: 1500 + targets.length * 900,
+        output_config: { effort: "low", format: betaZodOutputFormat(schema) },
+        messages: [
+          {
+            role: "user",
+            content: `プレゼン資料「${title}」の中項目ごとに、学習のまとめ課題（コードの穴埋め）を1つずつ作ります。
+次が、中項目ごとの授業で見せたテストプログラムです。
+
+${material}
+
+ルール
+- 中項目ごとに課題を1つ作る。number は【】の番号。中項目の中に小項目のコードが複数あるときは、それぞれの要点を1つの短いプログラムにまとめ、
+  各小項目から1か所ずつ空欄にする（空欄は全体で3か所まで。1つの小項目だけに偏らせない）
+- code は空欄入りのコード。空欄は ____①____ ____②____ の形で、1〜3か所。コードは15行以内・1行半角50文字以内。改行と字下げはそのまま
+- answer は、空欄を埋めた完全なコード（空欄の印は残さない）
+- prompt は課題文（全角45文字以内。何をするプログラムか・何が表示されるかを書く）
+- 空欄にするのは、授業のコードに出てきた書き方だけ。調べないと分からないものは空欄にしない
+- 空欄を埋めると、授業のコードと同じ働きをする形にする
+- 課題にできない中項目は skip を true にし、ほかは空にする`,
+          },
+        ],
+      },
+      REQUEST_OPTIONS,
+    );
+    if (!response.parsed_output) return new Map();
+    const tasks = new Map<number, Task>();
+    for (const t of response.parsed_output.tasks) {
+      const task = t.skip ? null : normalizeTask(t);
+      if (task) tasks.set(t.number - 1, task);
+    }
+    return tasks;
+  } catch (err) {
+    console.error("まとめ課題を作れませんでした（課題なしで続けます）", err);
+    return new Map();
+  }
 }
 
 // 全スライド分を1回で調べ、1回で置き方を選んで本文を作り、スライド全体の内容を作る。
@@ -416,10 +548,12 @@ export async function researchDeck(
   const { notes, sources } = await researchAll(req.title, topics, MAX_SEARCHES, { ...req, course });
   onStage?.("compose");
   const bodies = await composeSlides(req.title, topics, notes);
+  const sections = assembleSections(req.sections, bodies);
+  const tasks = await composeTasks(req.title, sections);
   return {
     title: req.title,
     subtitle: req.subtitle,
-    sections: assembleSections(req.sections, bodies),
+    sections: sections.map((s, i) => (tasks.has(i) ? { ...s, task: tasks.get(i) } : s)),
     sources,
   };
 }
@@ -432,9 +566,14 @@ export async function researchSlide(req: {
   title: string;
   heading: string;
   subheading?: string;
+  role?: string; // 小項目の流れの中の役割（pageTemplate.ts）。あれば、その役割の指示で作り直す
 }): Promise<{ body: SlideBody; sources: Source[] }> {
   // 1枚だけ作り直すので、小項目でも1枚分だけ
-  const topics = listSlideTopics([{ heading: req.heading, subheadings: req.subheading ? [req.subheading] : [] }], 1);
+  const outline = [{ heading: req.heading, subheadings: req.subheading ? [req.subheading] : [] }];
+  const role = req.subheading ? DEFAULT_PAGE_TEMPLATE.find((r) => r.key === req.role) : undefined;
+  const topics: SlideTopic[] = role
+    ? [{ topic: `中項目「${req.heading}」の小項目「${req.subheading}」の1枚（${role.focus}）`, heading: req.subheading!, role: role.key }]
+    : listSlideTopics(outline, 1);
   const { notes, sources } = await researchAll(req.title, topics, SINGLE_SLIDE_SEARCHES);
   const [body] = await composeSlides(req.title, topics, notes);
   // 1枚だけ作り直すときは省いてよい枚が無いので、null にはならない

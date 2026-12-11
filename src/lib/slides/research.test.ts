@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { parseSections } from "@/lib/slides/types";
-import { assembleSections, attributeSources, listSlideTopics, normalizeSlide } from "./research";
+import { paragraphGap } from "./nesting";
+import { assembleSections, attributeSources, listSlideTopics, normalizeSlide, splitNested, stripPeriod } from "./research";
 
 const outline = (heading: string, subheadings: string[] = []) => ({ heading, subheadings });
 
 describe("listSlideTopics", () => {
-  it("小項目があれば小項目ごとに5枚（説明→コード→実行結果→解説→豆知識）、無ければ中項目1枚", () => {
+  it("小項目があれば小項目ごとに5枚（概要→コード→解説→実行結果→補足）、無ければ中項目1枚", () => {
     const topics = listSlideTopics([outline("A"), outline("B", ["B1"])]);
     expect(topics.map((t) => t.heading)).toEqual(["A", "B1", "B1", "B1", "B1", "B1"]);
-    expect(topics[1].topic).toContain("1/5枚目（用語や概念の説明");
+    expect(topics[1].topic).toContain("1/5枚目（プログラムの要件");
     expect(topics[2].topic).toContain("ソースコード");
-    expect(topics[3].topic).toContain("実行結果");
-    expect(topics[4].topic).toContain("解説");
-    expect(topics[5].topic).toContain("豆知識");
+    expect(topics[3].topic).toContain("解説");
+    expect(topics[4].topic).toContain("実行結果");
+    expect(topics[5].topic).toContain("補足");
+    expect(topics[5].role).toBe("supplement");
     // 省いてよいのは豆知識だけ
     expect(topics.map((t) => !!t.optional)).toEqual([false, false, false, false, false, true]);
   });
@@ -179,5 +181,78 @@ describe("attributeSources", () => {
   it("番号の見出しが無い・範囲外のときは usedIn を付けない", () => {
     expect(attributeSources([{ text: "見出しなし", cited: [a] }], topics)).toEqual([a]);
     expect(attributeSources([{ text: "【9】範囲外", cited: [a] }], topics)).toEqual([a]);
+  });
+});
+
+describe("行末の句点と見出し行の分割", () => {
+  it("最後の「。」を外す", () => {
+    expect(stripPeriod("値を入れる。")).toBe("値を入れる");
+  });
+  it("見出し行が4つなら2枚に分ける", () => {
+    const body = { layout: "content" as const, bullets: ["a", "\t説明a", "b", "\t説明b", "c", "\t説明c", "d", "\t説明d"] };
+    expect(splitNested(body).map((p) => p.bullets)).toEqual([
+      ["a", "\t説明a", "b", "\t説明b"],
+      ["c", "\t説明c", "d", "\t説明d"],
+    ]);
+  });
+});
+
+describe("見出しの前の名前（テンプレート）", () => {
+  it("小項目の各枚に役割と名前が付き、コードの枚は名前なし・補足は AI の名前", () => {
+    const b = (n: string) => ({ layout: "content" as const, bullets: [n] });
+    const bodies = [b("1"), b("2"), b("3"), b("4"), { ...b("5"), label: "よくある間違い" }];
+    const subs = assembleSections([outline("B", ["B1"])], bodies, 5)[0].subsections!;
+    expect(subs.map((s) => s.label)).toEqual(["概要説明", undefined, "テストプログラムの解説", "実行結果の解説", "よくある間違い"]);
+    expect(subs.map((s) => s.role)).toEqual(["overview", "code", "explain", "result", "supplement"]);
+    expect(subs.every((s) => s.heading === "B1")).toBe(true);
+  });
+});
+
+describe("コードのみの置き方", () => {
+  const limits = { maxBullets: 5, maxCodeBullets: 3, maxCodeLines: 10, maxCodeOnlyLines: 20 };
+  const raw = (layout: "code" | "code-only") => ({
+    layout, bullets: ["説明"], right: [], leftLabel: "", rightLabel: "", caption: "", bubbles: [],
+    code: Array.from({ length: 25 }, (_, i) => `x${i} = ${i}`).join("\n"),
+  });
+  it("コードのみは箇条書きを持たず、20行まで残す", () => {
+    const body = normalizeSlide(raw("code-only"), limits);
+    expect(body.layout).toBe("code-only");
+    expect(body.bullets).toEqual([]);
+    expect(body.code!.split("\n")).toHaveLength(20);
+  });
+  it("ふつうのコードは10行まで", () => {
+    expect(normalizeSlide(raw("code"), limits).code!.split("\n")).toHaveLength(10);
+  });
+});
+
+describe("単語解説", () => {
+  const limits = { maxBullets: 5, maxCodeBullets: 3, maxCodeLines: 10, maxHeadings: 4, maxDetails: 3 };
+  const base = { layout: "content" as const, bullets: ["要件"], details: [["説明"]], right: [], leftLabel: "", rightLabel: "", caption: "", bubbles: [], code: "" };
+  it("短い単語は1行、長い単語は「用語：」の下に2段目で並ぶ", () => {
+    const body = normalizeSlide(
+      { ...base, glossary: [{ term: "リスト", description: "値を順に並べたもの。", points: [] }, { term: "クラス", description: "", points: ["設計図。", "型の元になる"] }] },
+      limits,
+    );
+    expect(body.bullets).toEqual(["単語解説", "\tリスト：値を順に並べたもの", "\tクラス：", "\t\t設計図", "\t\t型の元になる", "要件", "\t説明"]);
+  });
+  it("単語解説のまとまりの後ろだけ、1行ぶん多く空ける", () => {
+    const lines = ["単語解説", "\tA：a", "要件", "\t説明"];
+    expect(paragraphGap(lines, 1)).toBeGreaterThan(paragraphGap(lines, 3));
+  });
+  it("説明が長い単語は、単語解説だけで1枚になる", () => {
+    const body = { layout: "content" as const, bullets: ["単語解説", "\tクラス：", "\t\t設計図", "要件", "\t説明"] };
+    expect(splitNested(body).map((p) => p.bullets)).toEqual([["単語解説", "\tクラス：", "\t\t設計図"], ["要件", "\t説明"]]);
+  });
+});
+
+describe("補足は1枚にまとめる", () => {
+  it("見出し行が4つあっても、補足の枚は分けずに最初の2つだけ残す", () => {
+    const four = { layout: "content" as const, bullets: ["a", "\t1", "b", "\t2", "c", "\t3", "d", "\t4"], label: "よくある間違い" };
+    const none = { layout: "content" as const, bullets: ["x"] };
+    const subs = assembleSections([outline("B", ["B1"])], [none, none, none, none, four], 5)[0].subsections!;
+    const supplements = subs.filter((s) => s.role === "supplement");
+    expect(supplements).toHaveLength(1);
+    expect(supplements[0].bullets).toEqual(["a", "\t1", "b", "\t2"]);
+    expect(supplements[0].label).toBe("よくある間違い");
   });
 });

@@ -18,6 +18,8 @@ export const SLIDE_LAYOUTS = [
   "content-with-caption",
   "bubbles",
   "code",
+  "code-only",
+  "code-top",
 ] as const;
 export type SlideLayout = (typeof SLIDE_LAYOUTS)[number];
 
@@ -31,6 +33,8 @@ export const SLIDE_LAYOUT_LABELS: Record<SlideLayout, string> = {
   "content-with-caption": "タイトル付きのコンテンツ",
   bubbles: "吹き出しコンテンツ",
   code: "コード",
+  "code-only": "コードのみ",
+  "code-top": "コード（上）＋説明",
 };
 
 // 図解は 2026-11-28 に廃止した。図解の置き方で保存された古い履歴は、読むときに図を外し、
@@ -63,8 +67,19 @@ const slideFields = {
   rightLabel: z.string().optional(), // 比較の右の小見出し
   caption: z.string().optional(), // タイトル付きのコンテンツの左の説明文
   bubbles: z.array(z.string()).optional(), // 吹き出しの文（[大きい吹き出し, 小さい吹き出し]）
+  role: z.string().optional(), // 小項目の流れ（pageTemplate.ts）の中での役割。作り直しの指示に使う
+  label: z.string().optional(), // 見出しの前に付ける、何を説明する枚かの名前（pageTemplate.ts）
   code: z.string().optional(), // コードの置き方のコード（改行・字下げをそのまま保つ）
 };
+
+// 中項目ごとのまとめ課題（コードの穴埋め。2026-12-10）。code は空欄 ____①____ 入り、answer は空欄を埋めた完全なコード。
+// 資料の最後のスライドとノート（.ipynb）の両方に使う。解説のコードは穴あきにしない
+export const TaskSchema = z.object({
+  prompt: z.string(),
+  code: z.string(),
+  answer: z.string(),
+});
+export type Task = z.infer<typeof TaskSchema>;
 
 // 小項目1つ分のスライド内容（本文スライド1枚）
 export const SubsectionSchema = z.preprocess(withoutDiagram, z.object(slideFields));
@@ -77,6 +92,7 @@ export const SectionSchema = z.preprocess(
   z.object({
     ...slideFields,
     subsections: z.array(SubsectionSchema).optional(),
+    task: TaskSchema.optional(), // まとめ課題（小項目のコードを内包する。無い履歴・コードの無い中項目には無い）
   }),
 );
 

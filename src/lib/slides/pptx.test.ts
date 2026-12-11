@@ -83,13 +83,13 @@ describe("buildPptx", () => {
         },
       ],
     };
-    // 表紙1 + 目次1 + A 1 + 小項目2 + 出典1（区切りは 2026-11-28 に廃止）
-    expect(slideCount(await buildPptx(deck))).toBe(6);
+    // 表紙1 + 目次1 + A 1 + 区切り1 + 小項目2 + 出典1（区切りは 2026-12-09 に復活）
+    expect(slideCount(await buildPptx(deck))).toBe(7);
   });
 
   it("サンプルは置き方ごとに1枚ずつ本文を作る", async () => {
-    // 表紙1 + 目次1 + 本文5（図解を除いた置き方）+ 小項目1 + 出典1（図解・区切りは 2026-11-28 に廃止）
-    expect(slideCount(await buildPptx(SAMPLE_DECK))).toBe(12);
+    // 表紙1 + 目次1 + 本文5（図解を除いた置き方）+ 小項目1 + 区切り1 + 出典1（図解は 2026-11-28 に廃止、区切りは 2026-12-09 に復活）
+    expect(slideCount(await buildPptx(SAMPLE_DECK))).toBe(13);
   });
 
   it("置き方の枠にある項目だけを書く（1段の置き方では右の段を書かない）", async () => {

@@ -1,7 +1,8 @@
 import type { ContentLayout, Layout, TextBox } from "@/lib/slides/layout";
 import { splitRuns } from "@/lib/slides/emphasis";
 import { rowsOf } from "@/lib/slides/wrap";
-import { hasNesting, isSub, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
+import { hasNesting, isSub, levelOf, lineText, paragraphGap, subFontSize } from "@/lib/slides/nesting";
+import { headingWithLabel } from "@/lib/slides/pageTemplate";
 import { allSources, type Deck, type Source, type Subsection } from "@/lib/slides/types";
 
 // 本文スライドの文字枠のキー（config/layout.json の layouts.<置き方> のキーと同じ）
@@ -16,6 +17,7 @@ export type BoxKey =
   | "bubbleLarge"
   | "bubbleSmall"
   | "code"
+  | "codeBar"
   | "panel";
 
 // 1枚のスライドに置く文字。list は箇条書き（1要素が1項目。出典の一覧は点なし）、text は1つの文
@@ -60,7 +62,7 @@ function nestedHeight(lines: string[], size: number, boxWidth: number): number {
   const pt = lines.reduce((sum, line, i) => {
     const sub = isSub(line);
     const fs = sub ? subFontSize(size) : size;
-    const avail = boxWidth - 0.8 - (sub ? 0.4 : 0);
+    const avail = boxWidth - 0.8 - 0.4 * levelOf(line);
     const rows = rowsOf(lineText(line), avail, fs);
     return sum + rows * fs * 1.25 + paragraphGap(lines, i);
   }, 0);
@@ -72,8 +74,8 @@ function nestedHeight(lines: string[], size: number, boxWidth: number): number {
 const NESTED_MIN_PT = 11;
 const NESTED_MAX_PT = 28;
 function fitNested(box: TextBox, lines: string[]): number {
-  // 余白があれば設定の大きさより大きくする（枠に収まる範囲で最大。上限は 28pt まで、設定の1.3倍まで）
-  let size = Math.max(box.fontSize, Math.min(NESTED_MAX_PT, Math.round(box.fontSize * 1.3)));
+  // 見出し行は 28pt から始め、枠に収まるまで小さくする（参考資料の最大 28・説明行 24。2026-12-09）
+  let size = Math.max(box.fontSize, NESTED_MAX_PT);
   while (size > NESTED_MIN_PT && nestedHeight(lines, size, box.w) > box.h) size--;
   return size;
 }
@@ -221,10 +223,38 @@ function stackCode(c: ContentLayout, content: Subsection): ContentLayout {
   };
 }
 
+// コードが一番上にある置き方（コードのみ・コード（上）＋説明）は、コード枠の高さを行数に合わせて縮める
+// （1行の実行結果に広い枠を取らない。ユーザーの指示、2026-12-09）。下に説明の枠があれば、コード枠のすぐ下に詰める。
+// 題の帯（bar）がある枠は、帯の分だけ下げる。収まらない行数は fitItems が文字を小さくする
+const BAR_H = 0.45;
+const CODE_MIN_H = 0.9;
+function compactCode(c: ContentLayout, content: Subsection): ContentLayout {
+  const code = c.code;
+  const text = c.left ?? c.body;
+  if (!code || !content.code || (text && code.y > text.y)) return c;
+  const bar = code.bar ? BAR_H : 0;
+  const lines = content.code.split("\n").length;
+  const inset = (code.inset ?? 0.1) * 2;
+  // 枠線（1px）の分の余裕を足す。ぴったりだと画面で「あふれ」と判定される
+  // 下に説明の枠があるときは、説明の分（0.4）を残してコード枠の高さに上限を設け、出力が長ければコードの文字を小さくして収める
+  const cap = text ? Math.max(code.h - 0.4, CODE_MIN_H) : code.h;
+  let size = code.fontSize;
+  const need = (s: number) => (lines * s * 1.25) / 72 + inset + 0.08;
+  while (size > 12 && need(size) > cap) size--;
+  const h = Math.min(cap, Math.max(need(size), CODE_MIN_H));
+  const next: ContentLayout = { ...c, code: { ...code, fontSize: size, y: code.y + bar, h } };
+  if (text) {
+    const key = c.left ? "left" : "body";
+    const y = code.y + bar + h + 0.25;
+    next[key] = { ...text, y, h: Math.max(text.y + text.h - y, 1) };
+  }
+  return next;
+}
+
 // 本文スライド1枚分の文字枠と中身の対応。pptx もプレビューもこれを描く。
 // includeEmpty を付けると中身が空の枠も返す（編集画面で空の枠に書き込めるようにするため）
 export function contentSlideItems(layoutDef: ContentLayout, content: Subsection, includeEmpty = false): SlideItem[] {
-  const c = stackCode(growParagraphs(growLists(layoutDef, content), content), content);
+  const c = stackCode(compactCode(growParagraphs(growLists(layoutDef, content), content), content), content);
   const texts: [BoxKey, TextBox | undefined, string | undefined][] = [
     ["heading", c.heading, content.heading],
     ["leftLabel", c.leftLabel, content.leftLabel],
@@ -240,7 +270,21 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
     ["left", c.left, content.bullets],
     ["right", c.right, content.right],
   ];
+  // コード枠の上の題の帯（ターミナル風の枠）。直接編集の画面では出さない
+  const bar = layoutDef.code?.bar;
+  const barItems: SlideItem[] =
+    bar && c.code && content.code && !includeEmpty
+      ? [
+          {
+            key: "codeBar",
+            kind: "text",
+            text: bar,
+            box: { ...c.code, y: c.code.y - BAR_H, h: BAR_H, fontSize: 14, color: "B4BBCB", fill: "2A2D36", fontFace: undefined, inset: 0.05, valign: "middle", bold: false },
+          },
+        ]
+      : [];
   return fitItems([
+    ...barItems,
     ...texts.flatMap(([key, box, text]) =>
       box && (text || includeEmpty) ? [{ key, box, kind: "text" as const, text: text ?? "" }] : [],
     ),
@@ -278,16 +322,48 @@ export function renderDeck(deck: Deck, layout: Layout): RenderedSlide[] {
 
   const contentSlide = (content: Subsection, source: RenderedSlide["source"]): RenderedSlide => {
     const c = layout.layouts[content.layout ?? "content"];
-    return { background: c.background, backgroundColor: c.backgroundColor, items: contentSlideItems(c, content), source };
+    // 見出しには、何を説明する枚かの名前を前に付ける。編集画面は contentSlideItems を直接使うので、保存される見出しには混ざらない
+    const items = contentSlideItems(c, content).map((it) =>
+      it.key === "heading" && it.kind === "text" ? { ...it, text: headingWithLabel(it.text, content.label) } : it,
+    );
+    return { background: c.background, backgroundColor: c.backgroundColor, items: fitItems(items), source };
+  };
+  // 中項目のまとめ課題（コードの穴埋め）。小項目のスライドの後ろに1枚。解く場所はノート（.ipynb）
+  let taskNo = 0;
+  const pushTask = (section: Deck["sections"][number]) => {
+    if (!section.task) return;
+    taskNo++;
+    const task = layout.layouts.code;
+    const content: Subsection = {
+      heading: section.heading,
+      label: `まとめ課題${taskNo}`,
+      layout: "code",
+      bullets: [section.task.prompt, "空欄を埋めて実行しよう（ノートを開く）"],
+      code: section.task.code,
+      sources: [],
+    };
+    const items = contentSlideItems(task, content).map((it) =>
+      it.key === "heading" && it.kind === "text" ? { ...it, text: headingWithLabel(it.text, content.label) } : it,
+    );
+    slides.push({ background: task.background, backgroundColor: task.backgroundColor, items: fitItems(items) });
   };
   deck.sections.forEach((section, i) => {
     const subsections = section.subsections ?? [];
     if (subsections.length === 0) {
       slides.push(contentSlide(section, { i }));
+      pushTask(section);
       return;
     }
-    // 中項目の見出しだけの区切りのスライドは出さない（ユーザーの指示、2026-11-28）。小項目のスライドをそのまま並べる
+    // 中項目の見出しだけの区切りのスライドを、小項目のスライドの前に1枚入れる
+    // （2026-11-28 に一度外したが、2026-12-09 のユーザーの指示で復活）
+    const d = layout.divider;
+    slides.push({
+      background: d.background,
+      backgroundColor: d.backgroundColor,
+      items: fitItems([{ key: "heading", box: d.heading, kind: "text", text: section.heading }]),
+    });
     subsections.forEach((sub, j) => slides.push(contentSlide(sub, { i, j })));
+    pushTask(section);
   });
 
   // 出典（多いときは複数枚に分ける）。どのスライドで使ったかが分かれば、題の後ろに添える
