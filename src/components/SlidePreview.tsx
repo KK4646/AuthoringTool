@@ -44,6 +44,7 @@ export function boxStyle(box: TextBox): CSSProperties {
       : `${(0.05 / SLIDE_H) * 100}cqh ${(0.1 / SLIDE_W) * 100}cqw`,
     overflow: "hidden",
     ...(box.fill ? { backgroundColor: `#${box.fill}` } : {}),
+    ...(box.line ? { border: `1px solid #${box.line}` } : {}),
     ...(box.fontFace ? { fontFamily: `"${box.fontFace}", ui-monospace, monospace`, whiteSpace: "pre" } : {}),
   };
 }

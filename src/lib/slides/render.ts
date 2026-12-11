@@ -17,6 +17,7 @@ export type BoxKey =
   | "bubbleLarge"
   | "bubbleSmall"
   | "code"
+  | "codeBar"
   | "panel";
 
 // 1枚のスライドに置く文字。list は箇条書き（1要素が1項目。出典の一覧は点なし）、text は1つの文
@@ -222,10 +223,32 @@ function stackCode(c: ContentLayout, content: Subsection): ContentLayout {
   };
 }
 
+// コードが一番上にある置き方（コードのみ・コード（上）＋説明）は、コード枠の高さを行数に合わせて縮める
+// （1行の実行結果に広い枠を取らない。ユーザーの指示、2026-12-09）。下に説明の枠があれば、コード枠のすぐ下に詰める。
+// 題の帯（bar）がある枠は、帯の分だけ下げる。収まらない行数は fitItems が文字を小さくする
+const BAR_H = 0.38;
+const CODE_MIN_H = 0.9;
+function compactCode(c: ContentLayout, content: Subsection): ContentLayout {
+  const code = c.code;
+  const text = c.left ?? c.body;
+  if (!code || !content.code || (text && code.y > text.y)) return c;
+  const bar = code.bar ? BAR_H : 0;
+  const lines = content.code.split("\n").length;
+  const inset = (code.inset ?? 0.1) * 2;
+  const h = Math.min(code.h, Math.max((lines * code.fontSize * 1.25) / 72 + inset, CODE_MIN_H));
+  const next: ContentLayout = { ...c, code: { ...code, y: code.y + bar, h } };
+  if (text) {
+    const key = c.left ? "left" : "body";
+    const y = code.y + bar + h + 0.25;
+    next[key] = { ...text, y, h: Math.max(text.y + text.h - y, 1) };
+  }
+  return next;
+}
+
 // 本文スライド1枚分の文字枠と中身の対応。pptx もプレビューもこれを描く。
 // includeEmpty を付けると中身が空の枠も返す（編集画面で空の枠に書き込めるようにするため）
 export function contentSlideItems(layoutDef: ContentLayout, content: Subsection, includeEmpty = false): SlideItem[] {
-  const c = stackCode(growParagraphs(growLists(layoutDef, content), content), content);
+  const c = stackCode(compactCode(growParagraphs(growLists(layoutDef, content), content), content), content);
   const texts: [BoxKey, TextBox | undefined, string | undefined][] = [
     ["heading", c.heading, content.heading],
     ["leftLabel", c.leftLabel, content.leftLabel],
@@ -241,7 +264,21 @@ export function contentSlideItems(layoutDef: ContentLayout, content: Subsection,
     ["left", c.left, content.bullets],
     ["right", c.right, content.right],
   ];
+  // コード枠の上の題の帯（ターミナル風の枠）。直接編集の画面では出さない
+  const bar = layoutDef.code?.bar;
+  const barItems: SlideItem[] =
+    bar && c.code && content.code && !includeEmpty
+      ? [
+          {
+            key: "codeBar",
+            kind: "text",
+            text: bar,
+            box: { ...c.code, y: c.code.y - BAR_H, h: BAR_H, fontSize: 14, color: "B4BBCB", fill: "2A2D36", fontFace: undefined, inset: 0.08, valign: "middle", bold: false },
+          },
+        ]
+      : [];
   return fitItems([
+    ...barItems,
     ...texts.flatMap(([key, box, text]) =>
       box && (text || includeEmpty) ? [{ key, box, kind: "text" as const, text: text ?? "" }] : [],
     ),

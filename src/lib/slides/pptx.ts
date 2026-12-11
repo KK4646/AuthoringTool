@@ -33,6 +33,7 @@ function boxOptions(box: TextBox, fontFace: string): TextProps {
     valign: box.valign,
     fontFace: box.fontFace ?? fontFace,
     ...(box.fill ? { fill: { color: box.fill } } : {}),
+    ...(box.line ? { line: { color: box.line, width: 1 } } : {}),
     ...(box.inset ? { margin: box.inset * 72 } : {}), // pptxgenjs の余白はポイント
     fit: "shrink" as const, // 枠からあふれたら PowerPoint 側で縮小
   };

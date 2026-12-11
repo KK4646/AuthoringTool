@@ -92,7 +92,7 @@
       "background": "backgrounds/04-content.png",
       "backgroundColor": "24365A",
       "heading": { "x": 0.8, "y": 0.2, "w": 11.7, "h": 0.75, "fontSize": 32, "color": "FFFFFF", "bold": true, "align": "left", "valign": "bottom" },
-      "code": { "x": 0.8, "y": 1.4, "w": 11.7, "h": 2.5, "fontSize": 19, "color": "D4D4D4", "bold": false, "align": "left", "valign": "top", "fontFace": "Consolas", "fill": "1E1E1E", "inset": 0.25 },
+      "code": { "x": 0.8, "y": 1.4, "w": 11.7, "h": 3.0, "fontSize": 19, "color": "D4D4D4", "bold": false, "align": "left", "valign": "top", "fontFace": "Consolas", "fill": "0D0F14", "line": "6B7287", "bar": "実行結果", "inset": 0.25 },
       "body": { "x": 0.8, "y": 4.15, "w": 11.7, "h": 2.65, "fontSize": 20, "color": "FFFFFF", "bold": false, "align": "left", "valign": "top" }
     },
     "code-only": {
